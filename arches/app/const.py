@@ -11,7 +11,9 @@ IntegrityCheckDescriptions = {
     1015: _noop("Graphs missing slugs"),
     1016: _noop("Nodes with excess widgets"),
     1017: _noop("Nodes missing widgets"),
+    1018: _noop("Cards with null or duplicate sortorders"),
     1020: _noop("Nodes with invalid default values"),
+    1021: _noop("Card widgets with null or duplicate sortorders"),
 }
 
 
@@ -24,7 +26,9 @@ class IntegrityCheck(Enum):
     GRAPH_MISSING_SLUG = 1015
     TOO_MANY_WIDGETS = 1016
     NO_WIDGETS = 1017
+    NULL_OR_DUPLICATE_CARD_SORTORDER = 1018
     INVALID_DEFAULT_VALUE = 1020
+    NULL_OR_DUPLICATE_WIDGET_SORTORDER = 1021
 
     def __str__(self):
         return _(IntegrityCheckDescriptions[self.value])

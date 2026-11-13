@@ -94,6 +94,9 @@ class ValidateTests(ArchesTestCase):
             for nodegroup in [cls.nodegroup_1, cls.nodegroup_n]
         ]
         cards = CardModel.objects.bulk_create(cards)
+        for i, card in enumerate(cards):
+            card.sortorder = i
+        CardModel.objects.bulk_update(cards, ["sortorder"])
 
         node_widgets = [
             CardXNodeXWidget(
@@ -103,7 +106,14 @@ class ValidateTests(ArchesTestCase):
             )
             for node in [n for n in nodes if n.datatype != "semantic"]
         ]
-        CardXNodeXWidget.objects.bulk_create(node_widgets)
+        node_widgets = CardXNodeXWidget.objects.bulk_create(node_widgets)
+        widgets_by_card = {}
+        for w in node_widgets:
+            widgets_by_card.setdefault(w.card_id, []).append(w)
+        for card_widgets in widgets_by_card.values():
+            for i, w in enumerate(card_widgets):
+                w.sortorder = i
+        CardXNodeXWidget.objects.bulk_update(node_widgets, ["sortorder"])
 
     @classmethod
     def find_default_widget_id(cls, node, datatypes):
@@ -325,3 +335,126 @@ class ValidateTests(ArchesTestCase):
         call_command("validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=out)
         self.assertIn("Could not backfill", out.getvalue())
         self.assertIn("FAIL", out.getvalue())
+
+    # --- 1018: NULL_OR_DUPLICATE_CARD_SORTORDER ---
+
+    def test_card_sortorder_pass(self):
+        """Cards with unique non-null sortorders do not trigger the check."""
+        out = StringIO()
+        call_command(
+            "validate",
+            codes=[IntegrityCheck.NULL_OR_DUPLICATE_CARD_SORTORDER.value],
+            stdout=out,
+        )
+        self.assertIn("PASS", out.getvalue())
+
+    def test_null_card_sortorder_reported(self):
+        """A card with a NULL sortorder is reported as a failure."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        card.sortorder = None
+        card.save()
+        out = StringIO()
+        call_command(
+            "validate",
+            codes=[IntegrityCheck.NULL_OR_DUPLICATE_CARD_SORTORDER.value],
+            stdout=out,
+        )
+        self.assertIn("FAIL", out.getvalue())
+
+    def test_duplicate_card_sortorder_reported(self):
+        """Two sibling cards sharing the same sortorder are reported."""
+        cards = list(CardModel.objects.filter(graph=self.graph, source_identifier=None))
+        for card in cards:
+            card.sortorder = 0
+        CardModel.objects.bulk_update(cards, ["sortorder"])
+        out = StringIO()
+        call_command(
+            "validate",
+            codes=[IntegrityCheck.NULL_OR_DUPLICATE_CARD_SORTORDER.value],
+            stdout=out,
+        )
+        self.assertIn("FAIL", out.getvalue())
+
+    def test_fix_card_sortorders_assigns_sequential_values(self):
+        """Fix action assigns consecutive non-null sortorders within each sibling group."""
+        cards = list(CardModel.objects.filter(graph=self.graph, source_identifier=None))
+        for card in cards:
+            card.sortorder = None
+        CardModel.objects.bulk_update(cards, ["sortorder"])
+
+        call_command(
+            "validate",
+            fix=[IntegrityCheck.NULL_OR_DUPLICATE_CARD_SORTORDER.value],
+            stdout=StringIO(),
+        )
+
+        sortorders = sorted(
+            CardModel.objects.filter(
+                graph=self.graph, source_identifier=None
+            ).values_list("sortorder", flat=True)
+        )
+        self.assertFalse(any(s is None for s in sortorders), "NULL sortorder after fix")
+        self.assertEqual(sortorders, list(range(len(sortorders))))
+
+    # --- 1021: NULL_OR_DUPLICATE_WIDGET_SORTORDER ---
+
+    def test_widget_sortorder_pass(self):
+        """Widgets with unique non-null sortorders per card do not trigger the check."""
+        out = StringIO()
+        call_command(
+            "validate",
+            codes=[IntegrityCheck.NULL_OR_DUPLICATE_WIDGET_SORTORDER.value],
+            stdout=out,
+        )
+        self.assertIn("PASS", out.getvalue())
+
+    def test_null_widget_sortorder_reported(self):
+        """A widget with a NULL sortorder is reported as a failure."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        widget = CardXNodeXWidget.objects.filter(card=card).first()
+        widget.sortorder = None
+        widget.save()
+        out = StringIO()
+        call_command(
+            "validate",
+            codes=[IntegrityCheck.NULL_OR_DUPLICATE_WIDGET_SORTORDER.value],
+            stdout=out,
+        )
+        self.assertIn("FAIL", out.getvalue())
+
+    def test_duplicate_widget_sortorder_reported(self):
+        """Two widgets in the same card sharing a sortorder are reported."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        widgets = list(CardXNodeXWidget.objects.filter(card=card))
+        for widget in widgets:
+            widget.sortorder = 0
+        CardXNodeXWidget.objects.bulk_update(widgets, ["sortorder"])
+        out = StringIO()
+        call_command(
+            "validate",
+            codes=[IntegrityCheck.NULL_OR_DUPLICATE_WIDGET_SORTORDER.value],
+            stdout=out,
+        )
+        self.assertIn("FAIL", out.getvalue())
+
+    def test_fix_widget_sortorders_assigns_sequential_values(self):
+        """Fix action assigns consecutive non-null sortorders within each card."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        widgets = list(CardXNodeXWidget.objects.filter(card=card))
+        for widget in widgets:
+            widget.sortorder = None
+        CardXNodeXWidget.objects.bulk_update(widgets, ["sortorder"])
+
+        call_command(
+            "validate",
+            fix=[IntegrityCheck.NULL_OR_DUPLICATE_WIDGET_SORTORDER.value],
+            stdout=StringIO(),
+        )
+
+        sortorders = sorted(
+            CardXNodeXWidget.objects.filter(card=card).values_list(
+                "sortorder", flat=True
+            )
+        )
+        self.assertFalse(any(s is None for s in sortorders), "NULL sortorder after fix")
+        self.assertEqual(sortorders, list(range(len(sortorders))))
