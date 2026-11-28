@@ -92,7 +92,7 @@ class SKOSReader(SKOSReader):
             # Create lookups for valuetypes used during Concept processing
             value_types = models.DValueType.objects.all()
             skos_value_types = value_types.filter(
-                Q(namespace="skos") | Q(namespace="arches")
+                Q(namespace="skos") | Q(namespace="arches") | Q(namespace="dcterms")
             )
             skos_note_and_label_types = skos_value_types.filter(
                 Q(category="note") | Q(category="label")
@@ -152,9 +152,11 @@ class SKOSReader(SKOSReader):
                         object_language = (
                             allowed_languages[object.language] or default_lang
                         )
-                        relation_or_value_type = predicate.replace(
-                            str(SKOS), ""
-                        ).replace(str(ARCHES), "")
+                        relation_or_value_type = (
+                            predicate.replace(str(SKOS), "")
+                            .replace(str(ARCHES), "")
+                            .replace(str(DCTERMS), "")
+                        )
                         list_item_value = ListItemValue(
                             list_item=list_item,
                             valuetype=skos_value_types.get(relation_or_value_type),
