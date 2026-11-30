@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
-import PrimeVue from "primevue/config";
+import OpenVue from "openvue/config";
 
 import ReferenceCheckboxItem from "@/arches_controlled_lists/widgets/ReferenceCheckboxWidget/components/ReferenceCheckboxItem.vue";
 
@@ -57,7 +57,7 @@ const BASE_PROPS = {
 function mountItem(props: object) {
     return mount(ReferenceCheckboxItem, {
         props: props as InstanceType<typeof ReferenceCheckboxItem>["$props"],
-        global: { plugins: [PrimeVue] },
+        global: { plugins: [OpenVue] },
     });
 }
 
