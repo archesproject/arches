@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import Checkbox from "primevue/checkbox";
-import RadioButton from "primevue/radiobutton";
+import Checkbox from "openvue/checkbox";
+import RadioButton from "openvue/radiobutton";
 
 // Self-import for recursive rendering.
 import ReferenceCheckboxItem from "@/arches_controlled_lists/widgets/ReferenceCheckboxWidget/components/ReferenceCheckboxItem.vue";
