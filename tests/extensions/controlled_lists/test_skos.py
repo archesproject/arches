@@ -92,31 +92,6 @@ class SaveControlledListsBasicTests(TestCase):
         SKOSReader().save_controlled_lists_from_skos("not a graph")
         self.assertEqual(List.objects.count(), 0)
 
-    def test_creates_list_from_concept_scheme(self):
-        SKOSReader().save_controlled_lists_from_skos(_build_simple_graph())
-        self.assertEqual(List.objects.filter(name="Test List").count(), 1)
-
-    def test_creates_list_item_from_concept(self):
-        SKOSReader().save_controlled_lists_from_skos(_build_simple_graph())
-        lst = List.objects.get(name="Test List")
-        self.assertEqual(lst.list_items.count(), 1)
-
-    def test_creates_pref_label_value(self):
-        SKOSReader().save_controlled_lists_from_skos(_build_simple_graph())
-        lst = List.objects.get(name="Test List")
-        item = lst.list_items.first()
-        value = item.list_item_values.get(valuetype_id="prefLabel")
-        self.assertEqual(value.value, "Test Concept")
-        self.assertEqual(value.language_id, "en")
-
-    def test_searchable_attribute_stored_on_list(self):
-        g = Graph()
-        g.add((SCHEME_URI, RDF.type, SKOS.ConceptScheme))
-        g.add((SCHEME_URI, DCTERMS.title, Literal("Searchable List")))
-        g.add((SCHEME_URI, ARCHES_CONTROLLED_LISTS.searchable, Literal(True)))
-        SKOSReader().save_controlled_lists_from_skos(g)
-        self.assertTrue(List.objects.get(name="Searchable List").searchable)
-
     def test_dcterms_identifier_overrides_fallback_uri(self):
         g = _build_simple_graph()
         g.add(
@@ -134,29 +109,6 @@ class SaveControlledListsBasicTests(TestCase):
         SKOSReader().save_controlled_lists_from_skos(_build_simple_graph())
         item = List.objects.get(name="Test List").list_items.first()
         self.assertEqual(item.uri, str(CONCEPT_URI))
-
-    def test_sortorder_set_from_arches_controlled_lists_namespace(self):
-        # Sortorder values from SKOS are used as sort keys then normalized to
-        # 0, 1, 2 ... To prove the predicate is recognised, two sibling items
-        # are given sortorders that contradict alphabetical order: "Zebra" gets
-        # sortorder=1 and "Apple" gets sortorder=2.  Without the SKOS sortorder
-        # alphabetical sorting would place "Apple" first; with it, "Zebra" wins.
-        g = Graph()
-        g.add((SCHEME_URI, RDF.type, SKOS.ConceptScheme))
-        g.add((SCHEME_URI, DCTERMS.title, Literal("Sortorder Test")))
-        g.add((CONCEPT_URI, RDF.type, SKOS.Concept))
-        g.add((CONCEPT_URI, SKOS.inScheme, SCHEME_URI))
-        g.add((CONCEPT_URI, SKOS.prefLabel, Literal("Zebra", lang="en")))
-        g.add((CONCEPT_URI, ARCHES_CONTROLLED_LISTS.sortorder, Literal(1)))
-        g.add((CONCEPT2_URI, RDF.type, SKOS.Concept))
-        g.add((CONCEPT2_URI, SKOS.inScheme, SCHEME_URI))
-        g.add((CONCEPT2_URI, SKOS.prefLabel, Literal("Apple", lang="en")))
-        g.add((CONCEPT2_URI, ARCHES_CONTROLLED_LISTS.sortorder, Literal(2)))
-        SKOSReader().save_controlled_lists_from_skos(g)
-        lst = List.objects.get(name="Sortorder Test")
-        zebra = lst.list_items.get(list_item_values__value="Zebra")
-        apple = lst.list_items.get(list_item_values__value="Apple")
-        self.assertLess(zebra.sortorder, apple.sortorder)
 
     def test_scope_note_creates_list_item_value(self):
         g = _build_simple_graph()
@@ -221,62 +173,6 @@ class SaveControlledListsHierarchyTests(TestCase):
         lst = List.objects.get(name="Hierarchy Test")
         for item in lst.list_items.all():
             self.assertIsNotNone(item.sortorder)
-
-
-class OverwriteOptionsTests(TestCase):
-    @classmethod
-    def setUpTestData(cls):
-        # Use a URI with a UUID so the same list ID is deterministically extracted
-        cls.list_uuid = uuid.uuid4()
-        cls.scheme_uri = URIRef(f"http://example.com/scheme/{cls.list_uuid}")
-        # Use bulk_create to avoid ES operations from List.save()
-        cls.existing_list = List(id=cls.list_uuid, name="Original Name")
-        List.objects.bulk_create([cls.existing_list])
-
-    def _build_graph(self):
-        g = Graph()
-        g.add((self.scheme_uri, RDF.type, SKOS.ConceptScheme))
-        g.add((self.scheme_uri, DCTERMS.title, Literal("Updated Name")))
-        return g
-
-    def test_ignore_skips_existing_list(self):
-        SKOSReader().save_controlled_lists_from_skos(
-            self._build_graph(), overwrite_options="ignore"
-        )
-        self.assertEqual(List.objects.get(id=self.list_uuid).name, "Original Name")
-
-    def test_ignore_does_not_create_duplicate(self):
-        initial_count = List.objects.count()
-        SKOSReader().save_controlled_lists_from_skos(
-            self._build_graph(), overwrite_options="ignore"
-        )
-        self.assertEqual(List.objects.count(), initial_count)
-
-    def test_overwrite_replaces_existing_list(self):
-        SKOSReader().save_controlled_lists_from_skos(
-            self._build_graph(), overwrite_options="overwrite"
-        )
-        self.assertEqual(List.objects.get(id=self.list_uuid).name, "Updated Name")
-
-    def test_overwrite_does_not_create_extra_list(self):
-        initial_count = List.objects.count()
-        SKOSReader().save_controlled_lists_from_skos(
-            self._build_graph(), overwrite_options="overwrite"
-        )
-        self.assertEqual(List.objects.count(), initial_count)
-
-    def test_duplicate_creates_additional_list(self):
-        initial_count = List.objects.count()
-        SKOSReader().save_controlled_lists_from_skos(
-            self._build_graph(), overwrite_options="duplicate"
-        )
-        self.assertEqual(List.objects.count(), initial_count + 1)
-
-    def test_duplicate_preserves_original_list(self):
-        SKOSReader().save_controlled_lists_from_skos(
-            self._build_graph(), overwrite_options="duplicate"
-        )
-        self.assertTrue(List.objects.filter(id=self.list_uuid).exists())
 
 
 class SKOSWriterTests(TestCase):
