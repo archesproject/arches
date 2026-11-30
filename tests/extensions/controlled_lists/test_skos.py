@@ -136,11 +136,27 @@ class SaveControlledListsBasicTests(TestCase):
         self.assertEqual(item.uri, str(CONCEPT_URI))
 
     def test_sortorder_set_from_arches_controlled_lists_namespace(self):
-        g = _build_simple_graph()
-        g.add((CONCEPT_URI, ARCHES_CONTROLLED_LISTS.sortorder, Literal(7)))
+        # Sortorder values from SKOS are used as sort keys then normalized to
+        # 0, 1, 2 ... To prove the predicate is recognised, two sibling items
+        # are given sortorders that contradict alphabetical order: "Zebra" gets
+        # sortorder=1 and "Apple" gets sortorder=2.  Without the SKOS sortorder
+        # alphabetical sorting would place "Apple" first; with it, "Zebra" wins.
+        g = Graph()
+        g.add((SCHEME_URI, RDF.type, SKOS.ConceptScheme))
+        g.add((SCHEME_URI, DCTERMS.title, Literal("Sortorder Test")))
+        g.add((CONCEPT_URI, RDF.type, SKOS.Concept))
+        g.add((CONCEPT_URI, SKOS.inScheme, SCHEME_URI))
+        g.add((CONCEPT_URI, SKOS.prefLabel, Literal("Zebra", lang="en")))
+        g.add((CONCEPT_URI, ARCHES_CONTROLLED_LISTS.sortorder, Literal(1)))
+        g.add((CONCEPT2_URI, RDF.type, SKOS.Concept))
+        g.add((CONCEPT2_URI, SKOS.inScheme, SCHEME_URI))
+        g.add((CONCEPT2_URI, SKOS.prefLabel, Literal("Apple", lang="en")))
+        g.add((CONCEPT2_URI, ARCHES_CONTROLLED_LISTS.sortorder, Literal(2)))
         SKOSReader().save_controlled_lists_from_skos(g)
-        item = List.objects.get(name="Test List").list_items.first()
-        self.assertEqual(item.sortorder, 7)
+        lst = List.objects.get(name="Sortorder Test")
+        zebra = lst.list_items.get(list_item_values__value="Zebra")
+        apple = lst.list_items.get(list_item_values__value="Apple")
+        self.assertLess(zebra.sortorder, apple.sortorder)
 
     def test_scope_note_creates_list_item_value(self):
         g = _build_simple_graph()
