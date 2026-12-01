@@ -148,6 +148,8 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
                 codename=permission.rpartition(".")[2],
             ).values_list("id", flat=True)
         )
+        if not permission_ids:
+            raise ValueError(f"Invalid permission: {permission}")
         group_ids = list(user.groups.values_list("id", flat=True))
         user_grants = UserObjectPermission.objects.filter(
             user_id=user.id,

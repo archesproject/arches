@@ -248,6 +248,14 @@ class ArchesDefaultDenyPermissionTests(ArchesPermissionFrameworkTestCase):
             [self.resource.resourceinstanceid],
         )
 
+    def test_filter_resource_queryset_invalid_permission_raises(self):
+        queryset = ResourceInstance.objects.filter(graph_id=self.data_type_graphid)
+
+        with self.assertRaises(ValueError):
+            self.framework.filter_resource_queryset(
+                self.user, queryset, permission="models.view_resourceinstances"
+            )
+
     def test_filter_resource_queryset_anonymous_user_sees_nothing(self):
         self.framework.assign_perm("view_resourceinstance", self.group, self.resource)
         queryset = ResourceInstance.objects.filter(graph_id=self.data_type_graphid)
