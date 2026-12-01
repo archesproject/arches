@@ -23,6 +23,9 @@ class SearchExportFileTests(ArchesTestCase):
         cls.other_user = User.objects.create_user(
             username="export_other", password="pw"
         )
+        cls.superuser = User.objects.create_superuser(
+            username="export_admin", password="pw"
+        )
         cls.export = SearchExportHistory.objects.create(
             searchexportid=uuid.uuid4(),
             user=cls.owner,
@@ -36,6 +39,15 @@ class SearchExportFileTests(ArchesTestCase):
 
     def test_owner_downloads_their_export(self):
         self.client.force_login(self.owner)
+
+        self.assertRedirects(
+            self.get_export(),
+            settings.MEDIA_URL + EXPORT_PATH,
+            fetch_redirect_response=False,
+        )
+
+    def test_superuser_downloads_any_export(self):
+        self.client.force_login(self.superuser)
 
         self.assertRedirects(
             self.get_export(),
