@@ -135,6 +135,9 @@ class PermissionFramework(metaclass=ABCMeta):
     def user_is_resource_exporter(self, user, *, resource=None, graph=None): ...
 
     @abstractmethod
+    def get_resource_editor_and_reviewer_ids(self, *, resource=None): ...
+
+    @abstractmethod
     def get_resource_types_by_perm(self, user, perms): ...
 
     @abstractmethod
@@ -381,6 +384,12 @@ def user_is_resource_reviewer(user, *, resource=None, graph=None):
 def user_is_resource_exporter(user, *, resource=None, graph=None):
     return _get_permission_framework().user_is_resource_exporter(
         user, resource=resource, graph=graph
+    )
+
+
+def get_resource_editor_and_reviewer_ids(*, resource=None):
+    return _get_permission_framework().get_resource_editor_and_reviewer_ids(
+        resource=resource
     )
 
 

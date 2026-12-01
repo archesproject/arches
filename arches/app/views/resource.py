@@ -49,6 +49,7 @@ from arches.app.utils.i18n import LanguageSynchronizer, localize_complex_input
 from arches.app.utils.pagination import get_paginator
 from arches.app.utils.permission_backend import (
     get_default_settable_permissions,
+    get_resource_editor_and_reviewer_ids,
     user_is_resource_reviewer,
     user_can_edit_resource,
     user_can_delete_resource,
@@ -471,20 +472,8 @@ class ResourcePermissionDataView(View):
         ordered_perms = []
         for p in permission_order:
             ordered_perms.append(perms[p])
-        editor_or_reviewer_perms = ["edit_resources", "review_resources"]
-        editor_or_reviewer_ids = set()
-        for perm in editor_or_reviewer_perms:
-            editor_or_reviewer_ids.update(
-                User.objects.with_perm(
-                    f"models.{perm}",
-                    backend="django.contrib.auth.backends.ModelBackend",
-                ).values_list("pk", flat=True)
-            )
-        editor_or_reviewer_group_ids = set(
-            Group.objects.filter(
-                permissions__content_type__app_label="models",
-                permissions__codename__in=editor_or_reviewer_perms,
-            ).values_list("pk", flat=True)
+        editor_or_reviewer_ids, editor_or_reviewer_group_ids = (
+            get_resource_editor_and_reviewer_ids(resource=resource_instance)
         )
         identities = [
             {

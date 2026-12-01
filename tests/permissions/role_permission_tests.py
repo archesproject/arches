@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from unittest import mock
 
 from django.contrib.auth.models import Group, Permission, User
 from django.urls import reverse
@@ -12,6 +13,7 @@ from arches.app.permissions.arches_default_allow import (
 from arches.app.permissions.arches_default_deny import (
     ArchesDefaultDenyPermissionFramework,
 )
+from arches.app.utils import permission_backend
 from arches.app.utils.permission_backend import (
     user_can_read_concepts,
     user_is_resource_editor,
@@ -308,3 +310,26 @@ class ResourceReviewerRoleTests(ArchesTestCase):
         self.assertTrue(flags[("group", "Resource Editor")])
         self.assertFalse(flags[("user", "role_guest")])
         self.assertFalse(flags[("group", "Guest")])
+
+    def test_permissions_panel_flags_follow_permission_framework(self):
+        guest_group_id = Group.objects.get(name="Guest").pk
+        guest_id = self.guest.pk
+
+        class GuestsOnlyFramework(ArchesDefaultAllowPermissionFramework):
+            def get_resource_editor_and_reviewer_ids(self, *, resource=None):
+                return {guest_id}, {guest_group_id}
+
+        with mock.patch.object(
+            permission_backend, "_PERMISSION_FRAMEWORK", GuestsOnlyFramework()
+        ):
+            permissions = ResourcePermissionDataView().get_instance_permissions(
+                self.resource
+            )
+        flags = {
+            (identity["type"], identity["name"]): identity["is_editor_or_reviewer"]
+            for identity in permissions["identities"]
+        }
+        self.assertTrue(flags[("user", "role_guest")])
+        self.assertTrue(flags[("group", "Guest")])
+        self.assertFalse(flags[("user", "role_custom")])
+        self.assertFalse(flags[("group", "Resource Editor")])

@@ -561,6 +561,36 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
 
         return user.has_perm("models.export_resources")
 
+    def get_resource_editor_and_reviewer_ids(
+        self, *, resource=None
+    ) -> tuple[set[int], set[int]]:
+        """
+        Bulk counterpart of ``user_is_resource_editor`` and ``user_is_resource_reviewer``:
+        returns the ids of the users and the ids of the groups that hold
+        ``models.edit_resources`` or ``models.review_resources``.
+
+        Subclasses that override either single test should override this to match.
+        The optional ``resource`` (ResourceInstance) argument allows per-instance
+        granularity. The base implementation ignores it.
+        """
+
+        perms = ["edit_resources", "review_resources"]
+        user_ids = set()
+        for perm in perms:
+            user_ids.update(
+                User.objects.with_perm(
+                    f"models.{perm}",
+                    backend="django.contrib.auth.backends.ModelBackend",
+                ).values_list("pk", flat=True)
+            )
+        group_ids = set(
+            Group.objects.filter(
+                permissions__content_type__app_label="models",
+                permissions__codename__in=perms,
+            ).values_list("pk", flat=True)
+        )
+        return user_ids, group_ids
+
     def user_in_group_by_name(self, user: User, names: Iterable[str]) -> bool:
         for group in user.groups.all():
             if group.name in names:
