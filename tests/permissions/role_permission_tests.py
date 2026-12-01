@@ -62,12 +62,16 @@ class ResourceEditorRoleTests(ArchesTestCase):
         self.assertTrue(user_is_resource_editor(self.custom_editor))
         self.assertFalse(user_is_resource_editor(self.guest))
 
-    def test_editor_endpoint_follows_permission(self):
+    def test_bulk_data_manager_needs_edit_and_review(self):
+        editor_reviewer = User.objects.create(username="role_editor_reviewer")
+        editor_reviewer.groups.add(
+            *Group.objects.filter(name__in=["Resource Editor", "Resource Reviewer"])
+        )
         url = reverse("etl_manager")
         for user, expected in [
-            (self.editor, HTTPStatus.OK),
-            (self.crowdsource_editor, HTTPStatus.OK),
-            (self.custom_editor, HTTPStatus.OK),
+            (editor_reviewer, HTTPStatus.OK),
+            (self.editor, HTTPStatus.FORBIDDEN),
+            (self.custom_editor, HTTPStatus.FORBIDDEN),
             (self.superuser, HTTPStatus.OK),
             (self.guest, HTTPStatus.FORBIDDEN),
         ]:

@@ -19,7 +19,10 @@ logger = logging.getLogger(__name__)
 
 
 @method_decorator(
-    permission_required("models.edit_resources", raise_exception=True), name="dispatch"
+    permission_required(
+        ["models.edit_resources", "models.review_resources"], raise_exception=True
+    ),
+    name="dispatch",
 )
 class ETLManagerView(View):
     """
