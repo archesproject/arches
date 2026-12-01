@@ -144,6 +144,11 @@ function onUpdateModelValue(
     const nodeValue: ReferenceSelectNodeValue[] = [];
 
     for (const updatedListItemId of Object.keys(updatedValue)) {
+        // A stored value whose item is no longer in the list has no option
+        // to rebuild it from, so keep the stored value as it is.
+        const storedValue = aliasedNodeData?.node_value?.find(
+            (item) => item.labels?.[0]?.list_item_id === updatedListItemId,
+        );
         const optionsQueue = [...(options.value || [])];
         let selectedOption: ReferenceSelectTreeNode | undefined;
 
@@ -158,14 +163,21 @@ function onUpdateModelValue(
             }
         }
 
-        const listId = selectedOption?.data.list_item_values.find(
+        if (!selectedOption) {
+            if (storedValue) {
+                nodeValue.push(storedValue);
+            }
+            continue;
+        }
+
+        const listId = selectedOption.data.list_item_values.find(
             (item) => item.list_item_id === updatedListItemId,
         )?.id;
 
         nodeValue.push({
             list_id: listId!,
-            labels: selectedOption!.data.list_item_values,
-            uri: selectedOption!.data.uri,
+            labels: selectedOption.data.list_item_values,
+            uri: selectedOption.data.uri,
         });
     }
 
