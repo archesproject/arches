@@ -814,6 +814,11 @@ def create_user_task_record(taskid, taskname, userid):
 
 
 def notify_completion(msg, user, notiftype_name=None, context=None):
+    """
+    Tasks that run against a load (e.g. an export or ETL task) should pass its
+    load id as context={"loadid": str(loadid)} so applications can tell which
+    load the notification is about.
+    """
     if notiftype_name is not None:
         notif_type = models.NotificationType.objects.get(name=notiftype_name)
     else:
