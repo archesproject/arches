@@ -57,7 +57,7 @@ class ResourceEditorRoleTests(ArchesTestCase):
 
     def test_user_is_resource_editor(self):
         self.assertTrue(user_is_resource_editor(self.editor))
-        self.assertTrue(user_is_resource_editor(self.crowdsource_editor))
+        self.assertFalse(user_is_resource_editor(self.crowdsource_editor))
         self.assertTrue(user_is_resource_editor(self.superuser))
         self.assertTrue(user_is_resource_editor(self.custom_editor))
         self.assertFalse(user_is_resource_editor(self.guest))
