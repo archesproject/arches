@@ -8,13 +8,26 @@ export default function (params) {
     const NAME_LOOKUP = {};
     var self = this;
 
-    params.configKeys = ["placeholder", "defaultValue"];
+    params.configKeys = ["placeholder", "defaultValue", "showBrowseList"];
     this.multiple = !!ko.unwrap(params.node.config.multiValue);
     this.displayName = ko.observable("");
     this.selectionValue = ko.observable([]); // formatted version of this.value that select2 can use
     this.activeLanguage = arches.activeLanguage;
 
     WidgetViewModel.apply(this, [params]);
+
+    // "Browse List" button in the Vue widget. A missing setting means shown.
+    this.isBrowseListShown = ko.pureComputed(
+        () => self.showBrowseList() !== false,
+    );
+    this.toggleShowBrowseList = function () {
+        self.showBrowseList(!self.isBrowseListShown());
+        // WidgetViewModel only marks the widget as changed for truthy values,
+        // so turning the setting off has to do it here.
+        if (ko.isObservable(params.graphDesignerHasDirtyWidget)) {
+            params.graphDesignerHasDirtyWidget(true);
+        }
+    };
 
     this.getPrefLabel = function (labels) {
         return (
