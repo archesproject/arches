@@ -72,7 +72,7 @@ class EsIndexDiffCommandTest(ArchesTestCase):
         missing, orphaned, summary = self.run_command()
         self.assertEqual(missing, {self.missing_id})
         self.assertEqual(orphaned, {self.orphan_id})
-        self.assertIn("Missing by graphid:", summary)
+        self.assertIn("Missing by graph_id:", summary)
 
     def test_partitions_and_slices_give_same_results(self):
         self.build_fixtures()
@@ -126,3 +126,11 @@ class EsIndexDiffTuningTest(TestCase):
         self.assertEqual(cmd.fetch_es_with_retry("a"), ({}, 0))
         self.assertEqual(cmd.batch_size, 5000)
         self.assertEqual(cmd.fetch_es.call_count, 2)
+
+    @mock.patch("arches.management.commands.es_index_diff.time.sleep")
+    def test_retry_never_raises_small_batch_size(self, _sleep):
+        cmd = self.make_command()
+        cmd.batch_size = 100
+        cmd.fetch_es = mock.Mock(side_effect=[ConnectionTimeout("slow"), ({}, 0)])
+        cmd.fetch_es_with_retry("a")
+        self.assertEqual(cmd.batch_size, 100)

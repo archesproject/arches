@@ -78,7 +78,8 @@ class Command(BaseCommand):
             "--batch-size",
             type=int,
             default=10000,
-            help="Elasticsearch scroll page size. Default: 10000",
+            help="Elasticsearch scroll page size (1-10000). Retries after a timeout halve it, "
+            "down to a floor of 500, and never raise it above the size given. Default: 10000",
         )
         parser.add_argument(
             "--scroll",
@@ -130,7 +131,7 @@ class Command(BaseCommand):
             open(out_dir / "orphaned_in_es.csv", "w", newline="") as of,
         ):
             missing_csv, orphan_csv = csv.writer(mf), csv.writer(of)
-            missing_csv.writerow(["resourceinstanceid", "graphid"])
+            missing_csv.writerow(["resourceinstanceid", "graph_id"])
             orphan_csv.writerow(["resourceinstanceid", "graph_id"])
 
             for prefix in prefixes:
@@ -160,7 +161,7 @@ class Command(BaseCommand):
             f"ES duplicate ids: {es_dupes}",
             f"Missing from ES: {missing_total}",
             f"Orphaned in ES: {orphan_total}",
-            "Missing by graphid:",
+            "Missing by graph_id:",
             *(f"  {g}: {c}" for g, c in missing_by_graph.most_common()),
         ]
         if es_scrolled != es_count:
@@ -222,7 +223,9 @@ class Command(BaseCommand):
                 )
                 if not retryable or attempt == MAX_RETRIES:
                     raise
-                self.batch_size = max(self.batch_size // 2, MIN_BATCH_SIZE)
+                self.batch_size = max(
+                    self.batch_size // 2, min(self.batch_size, MIN_BATCH_SIZE)
+                )
                 self.stderr.write(
                     f"[{prefix or 'all'}] {type(e).__name__}; retry {attempt + 1}/{MAX_RETRIES} "
                     f"with batch size {self.batch_size}"
