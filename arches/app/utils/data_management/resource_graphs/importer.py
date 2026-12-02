@@ -88,7 +88,12 @@ def clear_missing_branch_publications(graphids):
                 publicationid, graphid
             )
         )
-    missing_links.update(sourcebranchpublication=None)
+    cleared = missing_links.update(sourcebranchpublication=None)
+    print(
+        "Cleared {0} link(s) to missing source branch publications in {1} graph(s)".format(
+            cleared, len({graphid for graphid, _ in missing})
+        )
+    )
 
     missing_publication_ids = {str(publicationid) for _, publicationid in missing}
     for published_graph in PublishedGraph.objects.filter(
