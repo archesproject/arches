@@ -107,7 +107,7 @@ def clear_missing_branch_publications(graphids):
 
 
 def import_graph(
-    graphs, overwrite_graphs=True, user=None, clear_missing_branch_links=True
+    graphs, overwrite_graphs=True, user=None, clear_missing_branch_links=False
 ):
     reporter = GraphImportReporter(graphs)
 
