@@ -1,3 +1,4 @@
+import binascii
 import json
 import logging
 import os
@@ -25,7 +26,8 @@ from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.files.base import ContentFile
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
-from django_ratelimit.decorators import ratelimit
+from django.views.decorators.debug import sensitive_variables
+from django_ratelimit.core import is_ratelimited
 from arches.app.models import models
 from arches.app.models.concept import Concept
 from arches.app.models.card import Card as CardProxyModel
@@ -59,6 +61,7 @@ from arches.app.utils.permission_backend import (
     user_is_resource_reviewer,
     get_filtered_instances,
     get_nodegroups_by_perm,
+    group_required as group_required_for_user,
 )
 from arches.app.utils.geo_utils import GeoUtils
 from arches.app.utils.permission_backend import user_is_resource_editor
@@ -1082,11 +1085,7 @@ class Plugins(View):
 
 
 class SearchExport(View):
-    @method_decorator(
-        ratelimit(
-            key="header:http-authorization", rate=settings.RATE_LIMIT, block=False
-        )
-    )
+    @sensitive_variables("user_cred", "request_auth")
     def get(self, request):
         from arches.app.search.search_export import (
             SearchResultsExporter,
@@ -1096,17 +1095,28 @@ class SearchExport(View):
         download_limit = settings.SEARCH_EXPORT_IMMEDIATE_DOWNLOAD_THRESHOLD
         format = request.GET.get("format", "tilecsv")
         report_link = request.GET.get("reportlink", False)
-        if "HTTP_AUTHORIZATION" in request.META and not request.GET.get(
-            "limited", False
-        ):
+        if "HTTP_AUTHORIZATION" in request.META:
             request_auth = request.META.get("HTTP_AUTHORIZATION").split()
-            if request_auth[0].lower() == "basic":
-                user_cred = b64decode(request_auth[1]).decode().split(":")
-                user = authenticate(username=user_cred[0], password=user_cred[1])
-                if user is not None:
-                    request.user = user
-                else:
+            if request_auth and request_auth[0].lower() == "basic":
+                try:
+                    user_cred = b64decode(request_auth[1]).decode().split(":", 1)
+                    username, password = user_cred
+                except (IndexError, ValueError, binascii.Error):
                     return JSONErrorResponse(status=HTTPStatus.UNAUTHORIZED)
+                if is_ratelimited(
+                    request,
+                    group="api_search_export",
+                    key=lambda group, req: username,
+                    rate=settings.RATE_LIMIT,
+                    increment=True,
+                ):
+                    return JSONErrorResponse(status=HTTPStatus.TOO_MANY_REQUESTS)
+                user = authenticate(username=username, password=password)
+                if user is None:
+                    return JSONErrorResponse(status=HTTPStatus.UNAUTHORIZED)
+                request.user = user
+        if not group_required_for_user(request.user, "Resource Exporter"):
+            return JSONErrorResponse(status=HTTPStatus.FORBIDDEN)
         exporter = SearchResultsExporter(search_request=request)
         export_files, export_info = exporter.export(format, report_link)
         if format == "geojson" and total <= download_limit:
