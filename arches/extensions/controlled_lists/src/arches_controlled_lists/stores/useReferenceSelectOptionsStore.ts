@@ -1,8 +1,14 @@
 import { defineStore } from "pinia";
 
-import { fetchControlledListOptions } from "@/arches_controlled_lists/datatypes/reference-select/api.ts";
+import {
+    fetchControlledListOptions,
+    fetchReferenceSelectItemDetails,
+} from "@/arches_controlled_lists/datatypes/reference-select/api.ts";
 
-import type { ReferenceSelectTreeNode } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
+import type {
+    ReferenceSelectItemDetails,
+    ReferenceSelectTreeNode,
+} from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
 
 export const useReferenceSelectOptionsStore = defineStore(
     "arches_controlled_lists:referenceSelectOptions",
@@ -10,6 +16,10 @@ export const useReferenceSelectOptionsStore = defineStore(
         const inflightFetches = new Map<
             string,
             Map<string, Promise<ReferenceSelectTreeNode[]>>
+        >();
+        const itemDetailFetches = new Map<
+            string,
+            Promise<ReferenceSelectItemDetails>
         >();
 
         function getNodeAliasCache(
@@ -35,6 +45,23 @@ export const useReferenceSelectOptionsStore = defineStore(
             return nodeAliasCache.get(nodeAlias)!;
         }
 
-        return { fetchWidgetOptions };
+        // Cached per list item. A failed fetch is dropped from the cache so
+        // that showing the item again retries it.
+        function fetchItemDetails(
+            itemId: string,
+        ): Promise<ReferenceSelectItemDetails> {
+            if (!itemDetailFetches.has(itemId)) {
+                const request = fetchReferenceSelectItemDetails(itemId).catch(
+                    (error) => {
+                        itemDetailFetches.delete(itemId);
+                        throw error;
+                    },
+                );
+                itemDetailFetches.set(itemId, request);
+            }
+            return itemDetailFetches.get(itemId)!;
+        }
+
+        return { fetchWidgetOptions, fetchItemDetails };
     },
 );

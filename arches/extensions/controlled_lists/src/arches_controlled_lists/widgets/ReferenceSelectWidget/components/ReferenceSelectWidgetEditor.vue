@@ -2,13 +2,19 @@
 import { computed, ref, watch, watchEffect } from "vue";
 
 import { useGettext } from "vue3-gettext";
+import Button from "openvue/button";
 import TreeSelect from "openvue/treeselect";
+
+import ReferenceSelectBrowseDrawer from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer.vue";
 
 import { useReferenceSelectOptionsStore } from "@/arches_controlled_lists/stores/useReferenceSelectOptionsStore.ts";
 import { buildReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/utils.ts";
+import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 
 import type { Ref } from "vue";
 import type { TreeExpandedKeys } from "openvue/tree";
+
+import type { BrowseDrawerSelectedValue } from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer.vue";
 
 import type { ReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
 import type {
@@ -41,7 +47,7 @@ const emit = defineEmits<{
     (event: "ready"): void;
 }>();
 
-const { current: preferredLanguageCode } = useGettext();
+const { $gettext, current: preferredLanguageCode } = useGettext();
 
 const referenceSelectOptionsStore = useReferenceSelectOptionsStore();
 
@@ -50,6 +56,24 @@ const isLoading = ref(false);
 const optionsLoaded = ref(false);
 const optionsError = ref<string | null>(null);
 const expandedKeys: Ref<TreeExpandedKeys> = ref({});
+const shouldShowBrowseDrawer = ref(false);
+
+// Graph designers can hide the button per field; a missing setting means shown.
+const showBrowseList = computed(
+    () => cardXNodeXWidgetData?.config.showBrowseList !== false,
+);
+const isMultiValue = computed(
+    () => !!cardXNodeXWidgetData?.node.config.multiValue,
+);
+
+// The values in the field, in field order, for the Browse List drawer.
+const selectedValues = computed<BrowseDrawerSelectedValue[]>(() =>
+    (aliasedNodeData?.node_value ?? []).map((item) => ({
+        id: item.labels?.[0]?.list_item_id ?? "",
+        label: getItemLabel(item, preferredLanguageCode, systemLanguageCode)
+            .value,
+    })),
+);
 
 const initialValueFromTileData = computed(() => {
     if (!aliasedNodeData?.node_value?.length) {
@@ -144,6 +168,11 @@ function onUpdateModelValue(
     const nodeValue: ReferenceSelectNodeValue[] = [];
 
     for (const updatedListItemId of Object.keys(updatedValue)) {
+        // A stored value whose item is no longer in the list has no option
+        // to rebuild it from, so keep the stored value as it is.
+        const storedValue = aliasedNodeData?.node_value?.find(
+            (item) => item.labels?.[0]?.list_item_id === updatedListItemId,
+        );
         const optionsQueue = [...(options.value || [])];
         let selectedOption: ReferenceSelectTreeNode | undefined;
 
@@ -158,14 +187,21 @@ function onUpdateModelValue(
             }
         }
 
-        const listId = selectedOption?.data.list_item_values.find(
+        if (!selectedOption) {
+            if (storedValue) {
+                nodeValue.push(storedValue);
+            }
+            continue;
+        }
+
+        const listId = selectedOption.data.list_item_values.find(
             (item) => item.list_item_id === updatedListItemId,
         )?.id;
 
         nodeValue.push({
             list_id: listId!,
-            labels: selectedOption!.data.list_item_values,
-            uri: selectedOption!.data.uri,
+            labels: selectedOption.data.list_item_values,
+            uri: selectedOption.data.uri,
         });
     }
 
@@ -178,23 +214,88 @@ function onUpdateModelValue(
         ),
     );
 }
+
+// Browse List drawer actions. Values keep their order: additions go last.
+function useListItem(listItemId: string): void {
+    onUpdateModelValue({ [listItemId]: true });
+}
+
+function addListItem(listItemId: string): void {
+    onUpdateModelValue({
+        ...(initialValueFromTileData.value ?? {}),
+        [listItemId]: true,
+    });
+}
+
+function removeListItem(listItemId: string): void {
+    const remaining = { ...(initialValueFromTileData.value ?? {}) };
+    delete remaining[listItemId];
+    onUpdateModelValue(Object.keys(remaining).length ? remaining : null);
+}
 </script>
 
 <template>
-    <TreeSelect
-        style="display: flex"
-        option-value="list_item_id"
-        :input-id="nodeAlias"
-        :fluid="true"
-        :loading="isLoading"
-        :options="options"
-        :expanded-keys="expandedKeys"
-        :model-value="initialValueFromTileData"
-        :placeholder="cardXNodeXWidgetData?.config.placeholder"
-        :selection-mode="
-            cardXNodeXWidgetData?.node.config.multiValue ? 'multiple' : 'single'
-        "
-        :show-clear="true"
-        @update:model-value="onUpdateModelValue($event)"
-    />
+    <div class="field-with-button">
+        <TreeSelect
+            class="flex-input"
+            style="display: flex"
+            option-value="list_item_id"
+            :input-id="nodeAlias"
+            :fluid="true"
+            :loading="isLoading"
+            :options="options"
+            :expanded-keys="expandedKeys"
+            :model-value="initialValueFromTileData"
+            :placeholder="cardXNodeXWidgetData?.config.placeholder"
+            :selection-mode="isMultiValue ? 'multiple' : 'single'"
+            :show-clear="true"
+            @update:model-value="onUpdateModelValue($event)"
+        />
+        <template v-if="showBrowseList">
+            <Button
+                class="custom-text-button"
+                variant="text"
+                size="small"
+                :disabled="!optionsLoaded || !!optionsError"
+                @click="shouldShowBrowseDrawer = true"
+            >
+                <span>{{ $gettext("Browse List") }}</span>
+            </Button>
+
+            <ReferenceSelectBrowseDrawer
+                v-model:visible="shouldShowBrowseDrawer"
+                :field-label="cardXNodeXWidgetData?.label ?? ''"
+                :options="options ?? []"
+                :selected-values="selectedValues"
+                :is-multi-value="isMultiValue"
+                :preferred-language-code="preferredLanguageCode"
+                :system-language-code="systemLanguageCode"
+                @use="useListItem"
+                @add="addListItem"
+                @remove="removeListItem"
+                @clear="onUpdateModelValue(null)"
+            />
+        </template>
+    </div>
 </template>
+
+<style scoped>
+.field-with-button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    inline-size: 100%;
+}
+
+.flex-input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+}
+
+.custom-text-button {
+    flex-shrink: 0;
+    padding-block: 0.75rem;
+    padding-inline: 1rem;
+    font-size: 1.1rem;
+}
+</style>
