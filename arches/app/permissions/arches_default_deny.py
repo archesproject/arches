@@ -15,8 +15,11 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 from typing import Iterable
 
-import guardian.shortcuts as guardian_shortcuts
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
+from django.contrib.contenttypes.models import ContentType
+from django.db.models import QuerySet, UUIDField
+from django.db.models.functions import Cast
+from guardian.models import GroupObjectPermission, UserObjectPermission
 
 from arches.app.models.models import ResourceInstance
 from arches.app.models.resource import Resource
@@ -122,29 +125,55 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
         restricted_ids = [res["_id"] for res in results["hits"]["hits"]]
         return restricted_ids
 
-    def _permitted_resourceinstance_ids(
+    def get_permitted_resourceinstance_ids(
         self,
         user: User,
-        resourceinstances,
         permission: str = "models.view_resourceinstance",
-    ):
+    ) -> QuerySet:
         """
-        Returns a values_list queryset of the resourceinstanceids within
-        `resourceinstances` that `user` may access via `permission`, either
-        through an explicit user/group permission or by being the principal user.
+        Returns a single-column queryset of the resourceinstanceids `user` may
+        access via `permission`, either through an explicit user/group
+        permission or by being the principal user. A superuser may access
+        every resource.
         """
-        permitted = guardian_shortcuts.get_objects_for_user(
-            user,
-            permission,
-            klass=resourceinstances,
-            use_groups=True,
-            any_perm=True,
-            with_superuser=False,
-            accept_global_perms=False,
-        )
-        owned = resourceinstances.filter(principaluser_id=user.id)
+        if user.is_superuser:
+            return ResourceInstance.objects.values("resourceinstanceid")
+        if user.is_anonymous:
+            return ResourceInstance.objects.none().values("resourceinstanceid")
 
-        return (permitted | owned).values_list("resourceinstanceid", flat=True)
+        content_type = ContentType.objects.get_for_model(ResourceInstance)
+        permission_ids = list(
+            Permission.objects.filter(
+                content_type=content_type,
+                codename=permission.rpartition(".")[2],
+            ).values_list("id", flat=True)
+        )
+        if not permission_ids:
+            raise ValueError(f"Invalid permission: {permission}")
+        group_ids = list(user.groups.values_list("id", flat=True))
+        user_grants = UserObjectPermission.objects.filter(
+            user_id=user.id,
+            content_type=content_type,
+            permission_id__in=permission_ids,
+        )
+        group_grants = GroupObjectPermission.objects.filter(
+            group_id__in=group_ids,
+            content_type=content_type,
+            permission_id__in=permission_ids,
+        )
+        owned = ResourceInstance.objects.filter(principaluser_id=user.id)
+
+        return (
+            user_grants.annotate(
+                resourceinstanceid=Cast("object_pk", UUIDField())
+            ).values("resourceinstanceid")
+        ).union(
+            group_grants.annotate(
+                resourceinstanceid=Cast("object_pk", UUIDField())
+            ).values("resourceinstanceid"),
+            owned.values("resourceinstanceid"),
+            all=True,
+        )
 
     def _get_allowed_instances_from_db(
         self,
@@ -164,11 +193,18 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
 
         if all:
             # a superuser with no resource subset: everything is allowed
-            allowed = resourceinstances.values_list("resourceinstanceid", flat=True)
+            allowed = resourceinstances
         else:
-            allowed = self._permitted_resourceinstance_ids(user, resourceinstances)
+            allowed = resourceinstances.filter(
+                resourceinstanceid__in=self.get_permitted_resourceinstance_ids(user)
+            )
 
-        return [str(resourceinstanceid) for resourceinstanceid in allowed]
+        return [
+            str(resourceinstanceid)
+            for resourceinstanceid in allowed.values_list(
+                "resourceinstanceid", flat=True
+            )
+        ]
 
     def filter_resource_queryset(
         self,
@@ -184,16 +220,13 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
         if user.is_superuser:
             return queryset
 
-        candidate_ids = queryset.values_list(resourceinstance_field, flat=True)
-        resourceinstances = ResourceInstance.objects.filter(
-            resourceinstanceid__in=candidate_ids
+        return queryset.filter(
+            **{
+                f"{resourceinstance_field}__in": self.get_permitted_resourceinstance_ids(
+                    user, permission
+                )
+            }
         )
-
-        permitted_ids = self._permitted_resourceinstance_ids(
-            user, resourceinstances, permission
-        )
-
-        return queryset.filter(**{f"{resourceinstance_field}__in": permitted_ids})
 
     def check_resource_instance_permissions(
         self,

@@ -14,10 +14,11 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
 from unittest.mock import MagicMock, Mock, patch
+from django.contrib.auth.models import AnonymousUser
 from tests.permissions.base_permissions_framework_test import (
     ArchesPermissionFrameworkTestCase,
 )
-from arches.app.models.models import Node, ResourceInstance
+from arches.app.models.models import Node, ResourceInstance, TileModel
 from arches.app.search.mappings import RESOURCES_INDEX
 from arches.app.search.search_engine_factory import SearchEngineFactory
 from arches.app.permissions.arches_default_deny import (
@@ -201,6 +202,67 @@ class ArchesDefaultDenyPermissionTests(ArchesPermissionFrameworkTestCase):
             self.resource.resourceinstanceid,
             filtered.values_list("resourceinstanceid", flat=True),
         )
+
+    def test_filter_resource_queryset_includes_user_grant(self):
+        self.framework.assign_perm("view_resourceinstance", self.user, self.resource)
+
+        queryset = ResourceInstance.objects.filter(graph_id=self.data_type_graphid)
+        filtered = self.framework.filter_resource_queryset(self.user, queryset)
+
+        self.assertEqual(
+            list(filtered.values_list("resourceinstanceid", flat=True)),
+            [self.resource.resourceinstanceid],
+        )
+
+    def test_filter_resource_queryset_by_resourceinstance_field(self):
+        self.framework.assign_perm("view_resourceinstance", self.group, self.resource)
+        tiles = TileModel.objects.filter(
+            resourceinstance__graph_id=self.data_type_graphid
+        )
+        granted_tiles = tiles.filter(
+            resourceinstance_id=self.resource.resourceinstanceid
+        )
+        self.assertTrue(granted_tiles.exists())
+        self.assertTrue(
+            tiles.exclude(resourceinstance_id=self.resource.resourceinstanceid).exists()
+        )
+
+        filtered = self.framework.filter_resource_queryset(
+            self.user, tiles, resourceinstance_field="resourceinstance_id"
+        )
+
+        self.assertEqual(set(filtered), set(granted_tiles))
+
+    def test_filter_resource_queryset_only_counts_the_requested_permission(self):
+        self.framework.assign_perm("change_resourceinstance", self.group, self.resource)
+        queryset = ResourceInstance.objects.filter(graph_id=self.data_type_graphid)
+
+        viewable = self.framework.filter_resource_queryset(self.user, queryset)
+        changeable = self.framework.filter_resource_queryset(
+            self.user, queryset, permission="models.change_resourceinstance"
+        )
+
+        self.assertFalse(viewable.exists())
+        self.assertEqual(
+            list(changeable.values_list("resourceinstanceid", flat=True)),
+            [self.resource.resourceinstanceid],
+        )
+
+    def test_filter_resource_queryset_invalid_permission_raises(self):
+        queryset = ResourceInstance.objects.filter(graph_id=self.data_type_graphid)
+
+        with self.assertRaises(ValueError):
+            self.framework.filter_resource_queryset(
+                self.user, queryset, permission="models.view_resourceinstances"
+            )
+
+    def test_filter_resource_queryset_anonymous_user_sees_nothing(self):
+        self.framework.assign_perm("view_resourceinstance", self.group, self.resource)
+        queryset = ResourceInstance.objects.filter(graph_id=self.data_type_graphid)
+
+        filtered = self.framework.filter_resource_queryset(AnonymousUser(), queryset)
+
+        self.assertFalse(filtered.exists())
 
     def test_filter_resource_queryset_superuser_bypass(self):
         """
