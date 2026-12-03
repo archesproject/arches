@@ -13,16 +13,6 @@ WGS84_SRID = 4326
 WORLD_WEST = -180
 WORLD_EAST = 180
 FULL_TURN_DEGREES = 360
-WORLD = Polygon(
-    (
-        (WORLD_WEST, -90),
-        (WORLD_WEST, 90),
-        (WORLD_EAST, 90),
-        (WORLD_EAST, -90),
-        (WORLD_WEST, -90),
-    ),
-    srid=WGS84_SRID,
-)
 BUFFER_UNIT_FACTORS = {
     "meters": 1,
     "kilometers": 1000,
@@ -77,22 +67,20 @@ class GeoUtils(ArchesGeoUtils):
         if west >= WORLD_WEST and east <= WORLD_EAST:
             return geometry
 
+        world_box = Polygon.from_bbox((WORLD_WEST, -90, WORLD_EAST, 90))
         pieces = []
         for part in self._parts_of(geometry):
             part_west, _south, part_east, _north = part.extent
-            for world_index in range(
-                self._world_index(part_west), self._world_index(part_east) + 1
-            ):
+            first_world_index = math.floor((part_west - WORLD_WEST) / FULL_TURN_DEGREES)
+            last_world_index = math.floor((part_east - WORLD_WEST) / FULL_TURN_DEGREES)
+            for world_index in range(first_world_index, last_world_index + 1):
                 piece = self._map_longitudes(
                     part,
                     lambda longitude: longitude - FULL_TURN_DEGREES * world_index,
-                ).intersection(WORLD)
+                ).intersection(world_box)
                 if not piece.empty:
                     pieces.append(piece)
         return self._union_all(pieces)
-
-    def _world_index(self, longitude):
-        return math.floor((longitude - WORLD_WEST) / FULL_TURN_DEGREES)
 
     def _unwrap_longitudes(self, geometry, reference_longitude):
         return self._map_longitudes(
@@ -103,21 +91,15 @@ class GeoUtils(ArchesGeoUtils):
         )
 
     def _map_longitudes(self, geometry, transform_longitude):
-        is_changed = False
-
         def walk(coordinates):
-            nonlocal is_changed
             if isinstance(coordinates[0], (int, float)):
-                longitude = transform_longitude(coordinates[0])
-                is_changed = is_changed or longitude != coordinates[0]
-                return [longitude, *coordinates[1:]]
+                return [transform_longitude(coordinates[0]), *coordinates[1:]]
             return [walk(child) for child in coordinates]
 
-        coordinates = walk(geometry.coords)
-        if not is_changed:
-            return geometry
         return GEOSGeometry(
-            json.dumps({"type": geometry.geom_type, "coordinates": coordinates}),
+            json.dumps(
+                {"type": geometry.geom_type, "coordinates": walk(geometry.coords)}
+            ),
             srid=WGS84_SRID,
         )
 
