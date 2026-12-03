@@ -1,8 +1,9 @@
 import json
-import math
 import uuid
 
-from django.contrib.gis.geos import GEOSGeometry, GeometryCollection, Polygon
+from django.contrib.gis.gdal import CoordTransform, SpatialReference
+from django.contrib.gis.geos import GEOSGeometry, GeometryCollection
+from django.db import connection
 
 from arches.app.models import models
 from arches.app.models.system_settings import settings
@@ -12,7 +13,6 @@ TILE_EXTENT_ROUNDING_TOLERANCE_METERS = 0.001
 WGS84_SRID = 4326
 WORLD_WEST = -180
 WORLD_EAST = 180
-FULL_TURN_DEGREES = 360
 BUFFER_UNIT_FACTORS = {
     "meters": 1,
     "kilometers": 1000,
@@ -51,15 +51,19 @@ class GeoUtils(ArchesGeoUtils):
         piece_buffers = []
         for piece in self._parts_of(self.normalize_to_world(geometry)):
             west, _south, east, _north = piece.extent
-            projected_piece = piece.clone()
-            projected_piece.transform(settings.ANALYSIS_COORDINATE_SYSTEM_SRID)
-            piece_buffer = projected_piece.buffer(distance_meters)
-            piece_buffer.transform(WGS84_SRID)
-            piece_buffers.append(
-                self.normalize_to_world(
-                    self._unwrap_longitudes(piece_buffer, (west + east) / 2)
+            piece_buffer = piece.transform(
+                settings.ANALYSIS_COORDINATE_SYSTEM_SRID, clone=True
+            ).buffer(distance_meters)
+            piece_buffer.transform(
+                CoordTransform(
+                    SpatialReference(settings.ANALYSIS_COORDINATE_SYSTEM_SRID),
+                    SpatialReference(
+                        f"+proj=longlat +datum=WGS84 +lon_wrap={(west + east) / 2} +no_defs"
+                    ),
                 )
             )
+            piece_buffer.srid = WGS84_SRID
+            piece_buffers.append(self.normalize_to_world(piece_buffer))
         return self._union_all(piece_buffers)
 
     def normalize_to_world(self, geometry):
@@ -67,41 +71,12 @@ class GeoUtils(ArchesGeoUtils):
         if west >= WORLD_WEST and east <= WORLD_EAST:
             return geometry
 
-        world_box = Polygon.from_bbox((WORLD_WEST, -90, WORLD_EAST, 90))
-        pieces = []
-        for part in self._parts_of(geometry):
-            part_west, _south, part_east, _north = part.extent
-            first_world_index = math.floor((part_west - WORLD_WEST) / FULL_TURN_DEGREES)
-            last_world_index = math.floor((part_east - WORLD_WEST) / FULL_TURN_DEGREES)
-            for world_index in range(first_world_index, last_world_index + 1):
-                piece = self._map_longitudes(
-                    part,
-                    lambda longitude: longitude - FULL_TURN_DEGREES * world_index,
-                ).intersection(world_box)
-                if not piece.empty:
-                    pieces.append(piece)
-        return self._union_all(pieces)
-
-    def _unwrap_longitudes(self, geometry, reference_longitude):
-        return self._map_longitudes(
-            geometry,
-            lambda longitude: longitude
-            + FULL_TURN_DEGREES
-            * round((reference_longitude - longitude) / FULL_TURN_DEGREES),
-        )
-
-    def _map_longitudes(self, geometry, transform_longitude):
-        def walk(coordinates):
-            if isinstance(coordinates[0], (int, float)):
-                return [transform_longitude(coordinates[0]), *coordinates[1:]]
-            return [walk(child) for child in coordinates]
-
-        return GEOSGeometry(
-            json.dumps(
-                {"type": geometry.geom_type, "coordinates": walk(geometry.coords)}
-            ),
-            srid=WGS84_SRID,
-        )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT ST_AsHEXEWKB(ST_WrapX(ST_WrapX(%s::geometry, %s, -360), %s, 360))",
+                [geometry.hexewkb.decode(), WORLD_EAST, WORLD_WEST],
+            )
+            return GEOSGeometry(cursor.fetchone()[0])
 
     def _parts_of(self, geometry):
         if isinstance(geometry, GeometryCollection):

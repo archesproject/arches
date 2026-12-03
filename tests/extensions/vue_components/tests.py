@@ -269,7 +269,7 @@ class ClusterResourcesAPITests(ArchesTestCase):
         self.assertEqual(response.json()["resourceinstanceids"], [self.PERMITTED_ID])
 
 
-class AntimeridianGeoUtilsTests(SimpleTestCase):
+class AntimeridianGeoUtilsTests(TestCase):
     BOX_ACROSS_ANTIMERIDIAN = GEOSGeometry(
         "POLYGON((160 -40, 200 -40, 200 60, 160 60, 160 -40))", srid=4326
     )
@@ -310,4 +310,4 @@ class AntimeridianGeoUtilsTests(SimpleTestCase):
 
         buffered = GeoUtils().buffer_geometry(geometry, 50000)
 
-        self.assertTrue(buffered.equals_exact(expected, 0))
+        self.assertTrue(buffered.equals_exact(expected, 1e-9))
