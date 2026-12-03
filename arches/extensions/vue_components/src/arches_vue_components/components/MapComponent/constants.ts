@@ -30,6 +30,7 @@ export const EMPTY_FEATURE_COLLECTION: FeatureCollection = {
 export const FEET = "feet";
 export const FIT_TO_FEATURES_MAX_ZOOM = 17;
 export const FIT_TO_FEATURES_PADDING = 80;
+export const FULL_TURN_DEGREES = 360;
 export const GEOMETRY_TYPE_LINESTRING = "LineString";
 export const GEOMETRY_TYPE_POINT = "Point";
 export const GEOMETRY_TYPE_POLYGON = "Polygon";
