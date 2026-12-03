@@ -1,4 +1,7 @@
+import logging
 from django.db import migrations
+
+logger = logging.getLogger(__name__)
 
 # Each role permission is granted to the default group that used to be checked
 # by name, so upgraded instances keep the same access.
@@ -49,8 +52,11 @@ def grant_role_permissions(apps, schema_editor):
             content_type=content_type,
             defaults={"name": name},
         )
-        permission.group_set.add(*Group.objects.filter(name=group_name))
-
+        group = Group.objects.filter(name=group_name).first()
+        if group is None:
+            logger.warning("Group %r not found, %s was not granted", group_name, codename)
+            continue
+        permission.group_set.add(group)
 
 def remove_role_permissions(apps, schema_editor):
     Permission = apps.get_model("auth", "Permission")
