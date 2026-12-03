@@ -1,7 +1,9 @@
 from types import SimpleNamespace
 from unittest import mock
 from uuid import uuid4
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.gis.geos import GEOSGeometry
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.core import management
@@ -10,6 +12,7 @@ from django.test.utils import captured_stdout
 from arches.app.models.models import Node, Widget
 from arches.extensions.querysets.utils.tests import GraphTestCase
 from arches.extensions.vue_components.models import WidgetMapping
+from arches.extensions.vue_components.utils.geo_utils import GeoUtils
 from arches.extensions.vue_components.utils.widget_synchronizer import (
     WidgetSynchronizer,
 )
@@ -264,3 +267,47 @@ class ClusterResourcesAPITests(ArchesTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["resourceinstanceids"], [self.PERMITTED_ID])
+
+
+class AntimeridianGeoUtilsTests(SimpleTestCase):
+    BOX_ACROSS_ANTIMERIDIAN = GEOSGeometry(
+        "POLYGON((160 -40, 200 -40, 200 60, 160 60, 160 -40))", srid=4326
+    )
+
+    def test_normalize_to_world_splits_a_box_drawn_across_the_antimeridian(self):
+        normalized = GeoUtils().normalize_to_world(self.BOX_ACROSS_ANTIMERIDIAN)
+
+        self.assertEqual(normalized.geom_type, "MultiPolygon")
+        self.assertEqual(normalized.extent, (-180, -40, 180, 60))
+        self.assertAlmostEqual(normalized.area, self.BOX_ACROSS_ANTIMERIDIAN.area)
+        self.assertTrue(normalized.intersects(GEOSGeometry("POINT(-170 0)", srid=4326)))
+
+    def test_buffer_touching_the_antimeridian_matches_the_same_buffer_elsewhere(
+        self,
+    ):
+        geo_utils = GeoUtils()
+        at_antimeridian = geo_utils.buffer_geometry(
+            GEOSGeometry(
+                "POLYGON((170 -10, 180 -10, 180 10, 170 10, 170 -10))", srid=4326
+            ),
+            50000,
+        )
+        at_prime_meridian = geo_utils.buffer_geometry(
+            GEOSGeometry("POLYGON((0 -10, 10 -10, 10 10, 0 10, 0 -10))", srid=4326),
+            50000,
+        )
+
+        self.assertAlmostEqual(at_antimeridian.area, at_prime_meridian.area, places=6)
+
+    def test_buffer_inside_the_world_is_a_plain_projected_buffer(self):
+        geometry = GEOSGeometry(
+            "POLYGON((172 -44, 176 -44, 176 -40, 172 -40, 172 -44))", srid=4326
+        )
+        expected = geometry.clone()
+        expected.transform(settings.ANALYSIS_COORDINATE_SYSTEM_SRID)
+        expected = expected.buffer(50000)
+        expected.transform(4326)
+
+        buffered = GeoUtils().buffer_geometry(geometry, 50000)
+
+        self.assertTrue(buffered.equals_exact(expected, 0))
