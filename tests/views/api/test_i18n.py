@@ -19,17 +19,18 @@ class FrontendI18NDataTests(TestCase):
         with open(os.path.join(locale_directory, "en.json"), "w") as file:
             json.dump({"en": translations}, file)
 
-    def test_project_translations_take_precedence(self):
+    def test_project_overrides_applications_which_override_core(self):
         with TemporaryDirectory() as temporary_directory:
             core_root = os.path.join(temporary_directory, "core")
             application_root = os.path.join(temporary_directory, "application")
             project_root = os.path.join(temporary_directory, "project")
             self.write_translations(
-                core_root, {"Save": "core save", "Cancel": "core cancel"}
+                core_root,
+                {"Save": "core save", "Cancel": "core cancel", "Close": "core close"},
             )
             self.write_translations(
                 application_root,
-                {"Save": "application save", "Concept": "application concept"},
+                {"Save": "application save", "Cancel": "application cancel"},
             )
             self.write_translations(project_root, {"Save": "project save"})
 
@@ -48,7 +49,7 @@ class FrontendI18NDataTests(TestCase):
             response.json()["translations"]["en"],
             {
                 "Save": "project save",
-                "Cancel": "core cancel",
-                "Concept": "application concept",
+                "Cancel": "application cancel",
+                "Close": "core close",
             },
         )
