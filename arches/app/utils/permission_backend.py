@@ -16,14 +16,10 @@ class PermissionBackend:
     def __init__(self):
         self._backend = _get_permission_backend()
 
-    def authenticate(self, request, username=None, password=None):
-        return self._backend.authenticate(request, username=username, password=password)
-
-    def has_perm(self, user_obj, perm, obj=None):
-        return self._backend.has_perm(user_obj, perm, obj=obj)
-
-    def get_all_permissions(self, user_obj, obj=None):
-        return self._backend.get_all_permissions(user_obj, obj=obj)
+    def __getattr__(self, name):
+        if name == "_backend":
+            raise AttributeError(name)
+        return getattr(self._backend, name)
 
 
 def user_created_transaction(user, transactionid):
