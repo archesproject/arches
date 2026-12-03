@@ -16,20 +16,18 @@ class GetFrontendI18NData(APIBase):
     def get(self, request):
         user_language = get_language()
 
-        language_file_path = []
-
-        language_file_path.append(
-            os.path.join(settings.ROOT_DIR, "locale", user_language + ".json")
-        )
+        # When files translate the same string, the earliest file wins, so a
+        # project can override Arches and its applications. This matches
+        # Django's precedence for backend translations.
+        language_file_path = [
+            os.path.join(settings.APP_ROOT, "locale", user_language + ".json"),
+            os.path.join(settings.ROOT_DIR, "locale", user_language + ".json"),
+        ]
 
         for arches_app_path in list_arches_app_paths():
             language_file_path.append(
                 os.path.join(arches_app_path, "locale", user_language + ".json")
             )
-
-        language_file_path.append(
-            os.path.join(settings.APP_ROOT, "locale", user_language + ".json")
-        )
 
         localized_strings = {}
         for lang_file in language_file_path:
