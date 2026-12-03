@@ -6,6 +6,11 @@ import arches from 'arches';
 import reportLookup from 'report-templates';
 import AbstractModel from 'models/abstract';
 
+const relatedResourceCollator = new Intl.Collator(arches.activeLanguage || undefined, {
+    sensitivity: 'base',
+    numeric: true
+});
+
 export default AbstractModel.extend({
     /**
      * A backbone model to manage report data
@@ -221,6 +226,15 @@ export default AbstractModel.extend({
         }
 
         this.relatedResourcesLookup(relatedResourcesLookup);
+    },
+
+    getSortedRelatedResources: function(resourceData) {
+        return resourceData.loadedRelatedResources().slice().sort(function(left, right) {
+            return relatedResourceCollator.compare(
+                ko.unwrap(left.displayName) || '',
+                ko.unwrap(right.displayName) || ''
+            );
+        });
     },
 
     getRelatedResources: function(loadAll, resource) {
