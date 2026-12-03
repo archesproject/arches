@@ -8,7 +8,8 @@ import { useReferenceSelectOptionsStore } from "@/arches_controlled_lists/stores
 import { buildReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/utils.ts";
 
 import type { Ref } from "vue";
-import type { TreeExpandedKeys } from "openvue/tree";
+import type { TreeExpandedKeys, TreeFilterEvent } from "openvue/tree";
+import type { TreeNode } from "openvue/treenode";
 
 import type { ReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
 import type {
@@ -50,6 +51,7 @@ const isLoading = ref(false);
 const optionsLoaded = ref(false);
 const optionsError = ref<string | null>(null);
 const expandedKeys: Ref<TreeExpandedKeys> = ref({});
+const preFilterExpandedKeys: Ref<TreeExpandedKeys | null> = ref(null);
 
 const initialValueFromTileData = computed(() => {
     if (!aliasedNodeData?.node_value?.length) {
@@ -76,10 +78,6 @@ watch(isLoading, (newValue) => {
 });
 
 function optionAsNode(item: ReferenceSelectTreeNode): ReferenceSelectTreeNode {
-    expandedKeys.value = {
-        ...expandedKeys.value,
-        [item.list_item_id]: true,
-    };
     return {
         key: item.list_item_id,
         label: item.display_value,
@@ -91,10 +89,49 @@ function optionAsNode(item: ReferenceSelectTreeNode): ReferenceSelectTreeNode {
 function optionsAsNodes(
     items: ReferenceSelectTreeNode[],
 ): ReferenceSelectTreeNode[] {
-    if (items.length > 0) {
-        return items.map(optionAsNode);
+    return items.map(optionAsNode);
+}
+
+// Branches start collapsed so large lists open quickly. While filtering,
+// expand branches whose own label doesn't match (i.e. that are only shown
+// because of a matching descendant) so the matches are visible.
+function collectKeysToRevealMatches(
+    filteredNodes: TreeNode[],
+    filterText: string,
+    keysToExpand: TreeExpandedKeys,
+): void {
+    for (const node of filteredNodes) {
+        if (!node.children?.length) {
+            continue;
+        }
+        const label = String(node.label ?? "").toLocaleLowerCase();
+        if (label.includes(filterText)) {
+            continue;
+        }
+        keysToExpand[node.key] = true;
+        collectKeysToRevealMatches(node.children, filterText, keysToExpand);
     }
-    return [];
+}
+
+function onFilter(event: TreeFilterEvent): void {
+    const filterText = event.value.trim().toLocaleLowerCase();
+    if (!filterText) {
+        restorePreFilterExpandedKeys();
+        return;
+    }
+    if (preFilterExpandedKeys.value === null) {
+        preFilterExpandedKeys.value = expandedKeys.value;
+    }
+    const keysToExpand: TreeExpandedKeys = {};
+    collectKeysToRevealMatches(event.filteredNodes, filterText, keysToExpand);
+    expandedKeys.value = { ...preFilterExpandedKeys.value, ...keysToExpand };
+}
+
+function restorePreFilterExpandedKeys(): void {
+    if (preFilterExpandedKeys.value !== null) {
+        expandedKeys.value = preFilterExpandedKeys.value;
+        preFilterExpandedKeys.value = null;
+    }
 }
 
 async function getOptions() {
@@ -182,19 +219,23 @@ function onUpdateModelValue(
 
 <template>
     <TreeSelect
+        v-model:expanded-keys="expandedKeys"
         style="display: flex"
         option-value="list_item_id"
         :input-id="nodeAlias"
         :fluid="true"
         :loading="isLoading"
         :options="options"
-        :expanded-keys="expandedKeys"
+        :filter="true"
+        :filter-placeholder="$gettext('Search')"
         :model-value="initialValueFromTileData"
         :placeholder="cardXNodeXWidgetData?.config.placeholder"
         :selection-mode="
             cardXNodeXWidgetData?.node.config.multiValue ? 'multiple' : 'single'
         "
         :show-clear="true"
+        @filter="onFilter"
+        @hide="restorePreFilterExpandedKeys"
         @update:model-value="onUpdateModelValue($event)"
     />
 </template>

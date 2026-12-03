@@ -632,8 +632,12 @@ class ListOptionsView(APIBase):
         list_items = ListItem.objects.filter(
             list_id=controlled_list_id
         ).with_list_item_labels()
+        children_by_parent_id = defaultdict(list)
+        for item in list_items:
+            children_by_parent_id[item.parent_id].append(item)
         serialized = [
-            item.build_select_option() for item in list_items if item.parent_id is None
+            item.build_select_option(children_by_parent_id)
+            for item in children_by_parent_id[None]
         ]
         return JSONResponse(serialized)
 
