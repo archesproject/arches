@@ -18,7 +18,6 @@ export type {
     FileReference,
 } from "@/arches_vue_components/datatypes/file-list/types.ts";
 export type { GeoJSONFeatureCollectionAliasedNodeData } from "@/arches_vue_components/datatypes/geojson-feature-collection/types.ts";
-export type { LanguageAliasedNodeData } from "@/arches_vue_components/datatypes/language/types.ts";
 export type { NodeValueAliasedNodeData } from "@/arches_vue_components/datatypes/node-value/types.ts";
 export type { NonLocalizedTextAliasedNodeData } from "@/arches_vue_components/datatypes/non-localized-text/types.ts";
 export type { NumberAliasedNodeData } from "@/arches_vue_components/datatypes/number/types.ts";
