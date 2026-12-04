@@ -1,7 +1,7 @@
 import { ref, shallowRef, toValue } from "vue";
 
 import MapboxDraw from "@mapbox/mapbox-gl-draw";
-import geojsonExtent from "@mapbox/geojson-extent";
+import { LngLat } from "maplibre-gl";
 
 import { useToast } from "openvue/usetoast";
 import { useGettext } from "vue3-gettext";
@@ -25,11 +25,17 @@ import {
     EMPTY_FEATURE_COLLECTION,
     FIT_TO_FEATURES_MAX_ZOOM,
     FIT_TO_FEATURES_PADDING,
+    FULL_TURN_DEGREES,
     GEOMETRY_TYPE_POINT,
     METERS,
     SIMPLE_SELECT,
     STATIC,
 } from "@/arches_vue_components/components/MapComponent/constants.ts";
+import {
+    getContinuousBounds,
+    toContinuousFeatures,
+    toRfc7946Feature,
+} from "@/arches_vue_components/components/MapComponent/utils/antimeridian.ts";
 import { onDrawEvent } from "@/arches_vue_components/components/MapComponent/utils/draw-events.ts";
 
 import type { MaybeRefOrGetter, Ref, ShallowRef } from "vue";
@@ -39,6 +45,7 @@ import type {
     Map as MaplibreMap,
     MapGeoJSONFeature,
     MapMouseEvent,
+    MapTouchEvent,
 } from "maplibre-gl";
 
 import type { DrawEvent } from "@/arches_vue_components/components/MapComponent/utils/draw-events.ts";
@@ -47,6 +54,19 @@ import type {
     DrawMode,
     MapContext,
 } from "@/arches_vue_components/components/MapComponent/types.ts";
+
+type DrawPointerEvent = MapMouseEvent | MapTouchEvent;
+type DrawPointerHandler = (
+    this: unknown,
+    state: unknown,
+    event: DrawPointerEvent,
+) => void;
+interface DrawingMode {
+    onSetup: (this: unknown, options: unknown) => unknown;
+    onClick: DrawPointerHandler;
+    onTap: DrawPointerHandler;
+    onMouseMove: DrawPointerHandler;
+}
 
 const STATIC_MODE = {
     onSetup(this: { setActionableState: () => void }): Record<string, never> {
@@ -119,6 +139,9 @@ export function useDrawnFeatures(
     // longer the latest, so it must not clobber the buffer layer or re-emit
     // its now-outdated feature collection.
     let latestUpdateDrawnFeaturesToken = 0;
+    let cameraWrapOffset = 0;
+    let drawingStartWrapOffset = 0;
+    let previousCenterLongitude = 0;
 
     function isActivelyDrawingOrEditing(): boolean {
         return (
@@ -186,6 +209,12 @@ export function useDrawnFeatures(
                 ...MapboxDraw.modes,
                 [SIMPLE_SELECT]: simpleSelectMode,
                 [STATIC]: STATIC_MODE,
+                [DRAW_POLYGON]: withDrawingFrame(
+                    MapboxDraw.modes[DRAW_POLYGON],
+                ),
+                [DRAW_LINE_STRING]: withDrawingFrame(
+                    MapboxDraw.modes[DRAW_LINE_STRING],
+                ),
             },
             defaultMode: props.isReadOnly ? STATIC : SIMPLE_SELECT,
             displayControlsDefault: false,
@@ -199,9 +228,14 @@ export function useDrawnFeatures(
 
         map.value!.addControl(draw);
 
+        previousCenterLongitude = map.value!.getCenter().lng;
+        map.value!.on("move", trackCameraWrap);
+
         const featureCollection = toValue(props.value);
         if (featureCollection?.features?.length) {
-            for (const feature of featureCollection.features) {
+            for (const feature of toContinuousFeatures(
+                featureCollection.features,
+            )) {
                 draw.add(feature);
             }
 
@@ -241,7 +275,63 @@ export function useDrawnFeatures(
     function replaceDrawnFeatures(
         featureCollection: FeatureCollection | null,
     ): void {
-        draw?.set(featureCollection ?? EMPTY_FEATURE_COLLECTION);
+        if (!featureCollection) {
+            draw?.set(EMPTY_FEATURE_COLLECTION);
+            return;
+        }
+        draw?.set({
+            ...featureCollection,
+            features: toContinuousFeatures(featureCollection.features),
+        });
+    }
+
+    function trackCameraWrap(): void {
+        const centerLongitude = map.value!.getCenter().lng;
+        const longitudeStep = centerLongitude - previousCenterLongitude;
+        if (Math.abs(longitudeStep) > FULL_TURN_DEGREES / 2) {
+            cameraWrapOffset -=
+                FULL_TURN_DEGREES *
+                Math.round(longitudeStep / FULL_TURN_DEGREES);
+        }
+        previousCenterLongitude = centerLongitude;
+    }
+
+    function toDrawingFrame(event: DrawPointerEvent): DrawPointerEvent {
+        const longitudeOffset = cameraWrapOffset - drawingStartWrapOffset;
+        if (longitudeOffset === 0) {
+            return event;
+        }
+        return Object.create(event, {
+            lngLat: {
+                value: new LngLat(
+                    event.lngLat.lng + longitudeOffset,
+                    event.lngLat.lat,
+                ),
+            },
+        });
+    }
+
+    function withDrawingFrame(drawingMode: DrawingMode): DrawingMode {
+        return {
+            ...drawingMode,
+            onSetup(options) {
+                drawingStartWrapOffset = cameraWrapOffset;
+                return drawingMode.onSetup.call(this, options);
+            },
+            onClick(state, event) {
+                drawingMode.onClick.call(this, state, toDrawingFrame(event));
+            },
+            onTap(state, event) {
+                drawingMode.onTap.call(this, state, toDrawingFrame(event));
+            },
+            onMouseMove(state, event) {
+                drawingMode.onMouseMove.call(
+                    this,
+                    state,
+                    toDrawingFrame(event),
+                );
+            },
+        };
     }
 
     function addBufferLayer(): void {
@@ -337,7 +427,10 @@ export function useDrawnFeatures(
         }
 
         if (shouldEmitValueChange) {
-            emit("update:value", drawnFeatureCollection);
+            emit("update:value", {
+                ...drawnFeatureCollection,
+                features: drawnFeatureCollection.features.map(toRfc7946Feature),
+            });
         }
     }
 
@@ -452,7 +545,7 @@ export function useDrawnFeatures(
             return false;
         }
 
-        for (const feature of features) {
+        for (const feature of toContinuousFeatures(features)) {
             draw.add(feature);
         }
 
@@ -473,21 +566,11 @@ export function useDrawnFeatures(
             return;
         }
 
-        const [west, south, east, north] = geojsonExtent({
-            type: "FeatureCollection",
-            features,
+        map.value!.fitBounds(getContinuousBounds(features), {
+            padding: FIT_TO_FEATURES_PADDING,
+            maxZoom: FIT_TO_FEATURES_MAX_ZOOM,
+            animate,
         });
-        map.value!.fitBounds(
-            [
-                [west, south],
-                [east, north],
-            ],
-            {
-                padding: FIT_TO_FEATURES_PADDING,
-                maxZoom: FIT_TO_FEATURES_MAX_ZOOM,
-                animate,
-            },
-        );
     }
 
     return {
