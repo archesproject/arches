@@ -6,6 +6,9 @@ from django.utils.translation import gettext as _
 
 from arches.app.models.models import Widget
 from arches.extensions.vue_components.models import WidgetMapping
+from arches.extensions.vue_components.utils.external_domain import (
+    external_domain_datatype_names,
+)
 
 
 class WidgetSynchronizer:
@@ -14,6 +17,9 @@ class WidgetSynchronizer:
     ) -> set[uuid.UUID] | QuerySet:
         widgets_without_mapping = Widget.objects.exclude(
             widgetid__in=WidgetMapping.objects.values_list("widget_id", flat=True)
+        ).exclude(
+            # Served by the generic ExternalDomainSelectWidget when unmapped.
+            datatype__in=external_domain_datatype_names()
         )
         if return_as_queryset:
             return widgets_without_mapping
