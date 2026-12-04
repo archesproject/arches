@@ -54,9 +54,12 @@ def grant_role_permissions(apps, schema_editor):
         )
         group = Group.objects.filter(name=group_name).first()
         if group is None:
-            logger.warning("Group %r not found, %s was not granted", group_name, codename)
+            logger.warning(
+                "Group %r not found, %s was not granted", group_name, codename
+            )
             continue
         permission.group_set.add(group)
+
 
 def remove_role_permissions(apps, schema_editor):
     Permission = apps.get_model("auth", "Permission")
