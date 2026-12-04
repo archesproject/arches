@@ -209,6 +209,21 @@ class CardXNodeXWidgetPermissionTests(GraphTestCase):
                     )
                     self.assertEqual(response.status_code, expected_status_code)
 
+    def test_widget_config_includes_the_node_default_value(self):
+        response = self.get_with_permissions(
+            "api-card-x-node-x-widget",
+            {
+                "graph_slug": "datatype_lookups",
+                "node_alias": "non_localized_string_alias_n",
+            },
+            readable_nodegroups=[self.nodegroup_n],
+        )
+
+        self.assertEqual(
+            response.json()["config"]["defaultValue"],
+            self.default_vals_by_datatype["non-localized-string"],
+        )
+
     def test_graph_widgets_cover_readable_nodegroups_and_mark_writable_ones(self):
         response = self.get_with_permissions(
             "api-card-x-node-x-widget-list-from-graph",

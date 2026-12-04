@@ -115,6 +115,12 @@ def serialize_card_x_node_x_widget(
     data["card"] = serialized_cards_by_id[card_id]
     data["node"] = as_json_data(card_x_node_x_widget.node)
     del data["node_id"]
+    # Widgets read their default from the widget config, but default values
+    # are kept in the node's config.
+    data["config"] = {
+        **(data["config"] or {}),
+        "defaultValue": (data["node"]["config"] or {}).get("defaultValue"),
+    }
     widget_id = data.pop("widget_id")
     if widget_id not in serialized_widgets_by_id:
         serialized_widget = as_json_data(card_x_node_x_widget.widget)
