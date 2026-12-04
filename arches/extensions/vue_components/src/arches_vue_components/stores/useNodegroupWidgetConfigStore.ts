@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 
 import { generateArchesURL } from "@/arches_vue_components/application/generate-arches-url.ts";
 import { useWidgetConfigStore } from "@/arches_vue_components/stores/useWidgetConfigStore.ts";
+import { useLanguageScopedCache } from "@/arches_vue_components/stores/useLanguageScopedCache.ts";
 
 import type {
     CardXNodeXWidgetData,
@@ -55,18 +56,21 @@ export const useNodegroupWidgetConfigStore = defineStore(
     () => {
         const widgetConfigStore = useWidgetConfigStore();
 
-        const cache = new Map<
-            string,
-            Map<string, Promise<CardXNodeXWidgetData[]>>
-        >();
-        const graphCache = new Map<
-            string,
-            Promise<Record<string, NodegroupWidgetConfig>>
-        >();
+        const currentLanguageCaches = useLanguageScopedCache(() => ({
+            nodegroupCaches: new Map<
+                string,
+                Map<string, Promise<CardXNodeXWidgetData[]>>
+            >(),
+            graphCache: new Map<
+                string,
+                Promise<Record<string, NodegroupWidgetConfig>>
+            >(),
+        }));
 
         function nodegroupCache(
             graphSlug: string,
         ): Map<string, Promise<CardXNodeXWidgetData[]>> {
+            const cache = currentLanguageCaches().nodegroupCaches;
             if (!cache.has(graphSlug)) {
                 cache.set(graphSlug, new Map());
             }
@@ -95,10 +99,11 @@ export const useNodegroupWidgetConfigStore = defineStore(
         function fetchGraphWidgetConfigs(
             graphSlug: string,
         ): Promise<Record<string, NodegroupWidgetConfig>> {
+            const graphCache = currentLanguageCaches().graphCache;
             if (!graphCache.has(graphSlug)) {
+                const inner = nodegroupCache(graphSlug);
                 const promise = requestGraphWidgetConfigs(graphSlug).then(
                     (nodegroupWidgetConfigs) => {
-                        const inner = nodegroupCache(graphSlug);
                         for (const [
                             nodegroupAlias,
                             nodegroupWidgetConfig,

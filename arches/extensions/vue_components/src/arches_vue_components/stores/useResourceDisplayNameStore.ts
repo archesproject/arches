@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 
 import { fetchRelatableResources as fetchSingleRelatableResource } from "@/arches_vue_components/datatypes/resource-instance/api.ts";
 import { fetchRelatableResources as fetchListRelatableResources } from "@/arches_vue_components/datatypes/resource-instance-list/api.ts";
+import { useLanguageScopedCache } from "@/arches_vue_components/stores/useLanguageScopedCache.ts";
 
 import type { ResourceInstanceSelectOption } from "@/arches_vue_components/datatypes/resource-instance/types.ts";
 import type { ResourceInstanceListOption } from "@/arches_vue_components/datatypes/resource-instance-list/types.ts";
@@ -9,14 +10,13 @@ import type { ResourceInstanceListOption } from "@/arches_vue_components/datatyp
 export const useResourceDisplayNameStore = defineStore(
     "arches_vue_components:resourceDisplayName",
     () => {
-        const singleCache = new Map<
-            string,
-            Promise<ResourceInstanceSelectOption | null>
-        >();
-        const listCache = new Map<
-            string,
-            Promise<ResourceInstanceListOption[]>
-        >();
+        const currentLanguageCaches = useLanguageScopedCache(() => ({
+            singleCache: new Map<
+                string,
+                Promise<ResourceInstanceSelectOption | null>
+            >(),
+            listCache: new Map<string, Promise<ResourceInstanceListOption[]>>(),
+        }));
 
         function fetchDisplayName(
             graphSlug: string,
@@ -24,6 +24,7 @@ export const useResourceDisplayNameStore = defineStore(
             resourceId: string,
         ): Promise<ResourceInstanceSelectOption | null> {
             const key = `${graphSlug}:${nodeAlias}:${resourceId}`;
+            const singleCache = currentLanguageCaches().singleCache;
 
             if (!singleCache.has(key)) {
                 const fetchRequest = fetchSingleRelatableResource(
@@ -61,6 +62,7 @@ export const useResourceDisplayNameStore = defineStore(
             resourceInstanceIds: string[],
         ): Promise<ResourceInstanceListOption[]> {
             const key = `${graphSlug}:${nodeAlias}:${[...resourceInstanceIds].sort().join(",")}`;
+            const listCache = currentLanguageCaches().listCache;
 
             if (!listCache.has(key)) {
                 const fetchRequest = fetchListRelatableResources(

@@ -27,18 +27,31 @@ export function buildReferenceSelectAliasedNodeData(
         : [];
     return {
         node_value: nodeValue,
-        display_value:
-            nodeValue
-                ?.map(
-                    (item) =>
-                        getItemLabel(
-                            item,
-                            preferredLanguageCode,
-                            systemLanguageCode,
-                        ).value,
-                )
-                .filter(Boolean)
-                .join(", ") ?? "",
+        display_value: buildReferenceSelectDisplayValue(
+            nodeValue,
+            preferredLanguageCode,
+            systemLanguageCode,
+        ),
         details: details,
     };
+}
+
+export function buildReferenceSelectDisplayValue(
+    nodeValue: ReferenceSelectNodeValue[] | null,
+    preferredLanguageCode: string,
+    systemLanguageCode: string,
+): string {
+    return (
+        nodeValue
+            ?.map(
+                (item) =>
+                    getItemLabel(
+                        item,
+                        preferredLanguageCode,
+                        systemLanguageCode,
+                    ).value,
+            )
+            .filter(Boolean)
+            .join(", ") ?? ""
+    );
 }
