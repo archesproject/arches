@@ -20,6 +20,8 @@ from arches.app.utils.skos import SKOSReader
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User
+from django.core.cache import cache
+from django.test import override_settings
 from django.test.client import RequestFactory
 from django.urls import get_script_prefix, reverse, set_script_prefix
 from guardian.shortcuts import assign_perm
@@ -269,18 +271,82 @@ class SearchExportTests(ArchesTestCase):
         self.assertEqual(request.user.username, "admin")
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
-    def test_login_via_basic_auth_rate_limited(self):
-        auth_string = "Basic " + b64encode(b"admin:admin").decode("utf-8")
+    def _export(self, auth=None, user="anonymous"):
+        kwargs = {"HTTP_AUTHORIZATION": auth} if auth else {}
         request = RequestFactory().get(
-            reverse("api_export_results"),
-            HTTP_AUTHORIZATION=auth_string,
-            # In reality this would be added by django_ratelimit.
-            QUERY_STRING="limited=True",
+            reverse("api_export_results"), {"format": "geojson"}, **kwargs
         )
-        request.user = User.objects.get(username="anonymous")
-        response = SearchExport().get(request)
-        self.assertEqual(request.user.username, "anonymous")
-        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+        request.user = User.objects.get(username=user)
+        return SearchExport().get(request)
+
+    @staticmethod
+    def _basic(creds):
+        return "Basic " + b64encode(creds).decode("utf-8")
+
+    def _anonymous_client_export(self, in_exporter_group):
+        # Migration 8010 enrolls every pre-existing user, including anonymous.
+        group = Group.objects.get(name="Resource Exporter")
+        anonymous = User.objects.get(username="anonymous")
+        if in_exporter_group:
+            anonymous.groups.add(group)
+        else:
+            anonymous.groups.remove(group)
+        return self.client.get(reverse("api_export_results"), {"format": "geojson"})
+
+    def test_export_anonymous_forbidden(self):
+        response = self._anonymous_client_export(in_exporter_group=False)
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+    def test_export_anonymous_in_exporter_group_allowed(self):
+        response = self._anonymous_client_export(in_exporter_group=True)
+        self.assertNotIn(
+            response.status_code, (HTTPStatus.FORBIDDEN, HTTPStatus.UNAUTHORIZED)
+        )
+
+    def test_export_non_exporter_forbidden(self):
+        response = self._export(self._basic(b"unprivileged_user:test"))
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+    def test_export_exporter_allowed(self):
+        user = User.objects.get(username="unprivileged_user")
+        user.groups.add(Group.objects.get(name="Resource Exporter"))
+        response = self._export(self._basic(b"unprivileged_user:test"))
+        self.assertNotIn(
+            response.status_code, (HTTPStatus.FORBIDDEN, HTTPStatus.UNAUTHORIZED)
+        )
+
+    def test_export_password_with_colon(self):
+        user = User.objects.get(username="unprivileged_user")
+        user.set_password("pa:ss:word")
+        user.save()
+        user.groups.add(Group.objects.get(name="Resource Exporter"))
+        response = self._export(self._basic(b"unprivileged_user:pa:ss:word"))
+        self.assertNotIn(
+            response.status_code, (HTTPStatus.FORBIDDEN, HTTPStatus.UNAUTHORIZED)
+        )
+
+    def test_export_malformed_auth_header(self):
+        for header in (
+            "Basic",
+            "Basic !!!notbase64",
+            "Basic " + b64encode(b"nocolon").decode(),
+            "Basic " + b64encode(b"\xff\xfe:x").decode(),
+        ):
+            with self.subTest(header=header):
+                self.assertEqual(
+                    self._export(header).status_code, HTTPStatus.UNAUTHORIZED
+                )
+
+    def test_export_basic_auth_rate_limited(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        bad = self._basic(b"admin:garbage")
+        locmem = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+        with override_settings(CACHES={"default": locmem}):
+            limit = int(settings.RATE_LIMIT.split("/")[0])
+            statuses = [self._export(bad).status_code for _ in range(limit + 1)]
+        self.assertEqual(statuses[:-1], [HTTPStatus.UNAUTHORIZED] * limit)
+        self.assertEqual(statuses[-1], HTTPStatus.TOO_MANY_REQUESTS)
 
     def test_login_via_basic_auth_invalid(self):
         bad_auth_string = "Basic " + b64encode(b"admin:garbage").decode("utf-8")
