@@ -23,6 +23,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.conf import settings
+from django.contrib.auth.models import User
 
 from arches.app.datatypes.base import BaseDataType
 from arches.app.datatypes.datatypes import (
@@ -429,3 +430,21 @@ class LanguageDataTypeTests(ArchesTestCase):
 
         self.assertEqual(self.language.transform_value_for_tile("ga"), "ga")
         self.assertEqual(self.language.validate("Irish"), [])
+
+class UserDataTypeTests(ArchesTestCase):
+    def setUp(self):
+        self.user_datatype = DataTypeFactory().get_instance("user")
+
+    def test_lookup_accepts_string_id(self):
+        admin = User.objects.get(username="admin")
+        self.assertEqual(
+            self.user_datatype.transform_value_for_tile(str(admin.pk)), admin.pk
+        )
+
+    def test_lookup_finds_user_created_after_first_lookup(self):
+        self.user_datatype.validate("admin")
+        new_user = User.objects.create(username="created-later")
+        self.assertEqual(self.user_datatype.validate("created-later"), [])
+        self.assertEqual(
+            self.user_datatype.transform_value_for_tile("created-later"), new_user.pk
+        )
