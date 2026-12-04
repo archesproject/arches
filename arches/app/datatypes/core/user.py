@@ -1,5 +1,4 @@
 from django.contrib.auth import get_user_model
-from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from arches.app.datatypes.abstract.external_domain import BaseExternalDomainDataType
@@ -23,12 +22,16 @@ class UserDataType(BaseExternalDomainDataType):
     def get_option_display(self, user):
         return user.username
 
-    def get_lookup_filter(self, value):
+    def lookup_record(self, value):
+        if isinstance(value, list):
+            value = value[0] if value else None
+        if value in (None, ""):
+            return None
+        users = self.get_options_queryset()
         try:
-            int_value = int(value)
-            return Q(pk=int_value) | Q(username=value)
-        except (ValueError, TypeError):
-            return Q(username=value)
+            return users.get(pk=int(value))
+        except (ValueError, TypeError, User.DoesNotExist):
+            return users.filter(username=value).first()
 
     def get_invalid_message(self, value):
         message = _("The value '{0}' is not a valid user id or username.".format(value))
