@@ -15,6 +15,13 @@ export interface ReferenceSelectDatatypeCardXNodeXWidgetData
     };
 }
 
+export interface ReferenceCheckboxDatatypeCardXNodeXWidgetData
+    extends ReferenceSelectDatatypeCardXNodeXWidgetData {
+    config: CardXNodeXWidgetData["config"] & {
+        labelValueType?: string;
+    };
+}
+
 export type ReferenceSelectValue = ReferenceSelectNodeValue[];
 
 export interface ReferenceSelectNodeValue {
@@ -26,8 +33,10 @@ export interface ReferenceSelectNodeValue {
 export interface ReferenceSelectDetails {
     children: ReferenceSelectNodeValue[];
     display_value: string;
+    guide: boolean;
     list_item_id: string;
     list_item_values: ReferenceSelectLabel[];
+    note_values: ReferenceSelectLabel[];
     sortorder: number;
     uri: string;
 }
