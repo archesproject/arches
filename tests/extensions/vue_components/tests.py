@@ -12,6 +12,7 @@ from arches.extensions.querysets.utils.tests import GraphTestCase
 from arches.extensions.vue_components.models import WidgetMapping
 from arches.extensions.vue_components.utils.external_domain import (
     EXTERNAL_DOMAIN_SELECT_WIDGET_COMPONENT,
+    is_external_domain_datatype,
 )
 from arches.extensions.vue_components.utils.widget_configs import widget_component
 from arches.extensions.vue_components.utils.widget_synchronizer import (
@@ -247,6 +248,18 @@ class ExternalDomainWidgetComponentTests(TestCase):
         WidgetMapping.objects.create(widget=widget, component="custom/Widget.vue")
         widget.refresh_from_db()
         self.assertEqual(widget_component(widget, "user"), "custom/Widget.vue")
+
+    def test_datatype_that_fails_to_load_is_not_external_domain(self):
+        with (
+            mock.patch(
+                "arches.extensions.vue_components.utils.external_domain.get_class_from_modulename",
+                side_effect=RuntimeError("broken plugin"),
+            ),
+            self.assertLogs(
+                "arches.extensions.vue_components.utils.external_domain", "WARNING"
+            ),
+        ):
+            self.assertFalse(is_external_domain_datatype("user"))
 
 
 class ClusterResourcesAPITests(ArchesTestCase):
