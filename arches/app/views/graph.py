@@ -441,7 +441,9 @@ class GraphDataView(View):
             if self.action == "import_graph":
                 graph_file = request.FILES.get("importedGraph").read()
                 graphs = JSONDeserializer().deserialize(graph_file)["graph"]
-                ret = GraphImporter.import_graph(graphs, user=request.user)
+                ret = GraphImporter.import_graph(
+                    graphs, user=request.user, clear_missing_branch_links=True
+                )
             else:
                 if graphid is not None:
                     graph = Graph.objects.get(graphid=graphid)
