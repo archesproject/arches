@@ -28,13 +28,15 @@ const emit = defineEmits<{
     ready: [];
 }>();
 
-const { current: preferredLanguageCode } = useGettext();
+const gettext = useGettext();
 const languageStore = useLanguageStore();
+
+const preferredLanguageCode = computed(() => gettext.current);
 
 const systemLanguageCode = computed(
     () =>
         languageStore.languages.find((lang: Language) => lang.isdefault)
-            ?.code ?? preferredLanguageCode,
+            ?.code ?? preferredLanguageCode.value,
 );
 
 const isEditorLoading = ref(false);
@@ -45,7 +47,7 @@ const resolvedAliasedNodeData = computed(() => {
     }
     return buildReferenceSelectAliasedNodeData(
         value ?? null,
-        preferredLanguageCode,
+        preferredLanguageCode.value,
         systemLanguageCode.value,
     );
 });
@@ -87,5 +89,7 @@ function onUpdateAliasedNodeData(
     <ReferenceSelectWidgetViewer
         v-if="mode === VIEW"
         :aliased-node-data="resolvedAliasedNodeData"
+        :preferred-language-code="preferredLanguageCode"
+        :system-language-code="systemLanguageCode"
     />
 </template>

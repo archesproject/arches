@@ -51,7 +51,7 @@ const emit = defineEmits<{
     (event: "ready"): void;
 }>();
 
-const { current: preferredLanguageCode } = useGettext();
+const gettext = useGettext();
 
 const referenceSelectOptionsStore = useReferenceSelectOptionsStore();
 
@@ -237,7 +237,7 @@ function onUpdateModelValue(
             "update:aliasedNodeData",
             buildReferenceSelectAliasedNodeData(
                 null,
-                preferredLanguageCode,
+                gettext.current,
                 systemLanguageCode,
             ),
         );
@@ -276,7 +276,7 @@ function onUpdateModelValue(
         "update:aliasedNodeData",
         buildReferenceSelectAliasedNodeData(
             nodeValue,
-            preferredLanguageCode,
+            gettext.current,
             systemLanguageCode,
         ),
     );

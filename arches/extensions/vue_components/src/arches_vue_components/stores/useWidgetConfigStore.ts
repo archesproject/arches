@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 
 import { generateArchesURL } from "@/arches_vue_components/application/generate-arches-url.ts";
+import { useLanguageScopedCache } from "@/arches_vue_components/stores/useLanguageScopedCache.ts";
 
 import type { CardXNodeXWidgetData } from "@/arches_vue_components/types.ts";
 
@@ -27,14 +28,14 @@ async function requestWidgetConfig(
 export const useWidgetConfigStore = defineStore(
     "arches_vue_components:widgetConfig",
     () => {
-        const cache = new Map<
-            string,
-            Map<string, Promise<CardXNodeXWidgetData>>
-        >();
+        const currentLanguageCache = useLanguageScopedCache(
+            () => new Map<string, Map<string, Promise<CardXNodeXWidgetData>>>(),
+        );
 
         function nodeCache(
             graphSlug: string,
         ): Map<string, Promise<CardXNodeXWidgetData>> {
+            const cache = currentLanguageCache();
             if (!cache.has(graphSlug)) {
                 cache.set(graphSlug, new Map());
             }
