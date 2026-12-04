@@ -1,6 +1,12 @@
+from django.core.exceptions import ObjectDoesNotExist
+
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models import models
 from arches.app.utils.betterJSONSerializer import JSONSerializer
+from arches.extensions.vue_components.utils.external_domain import (
+    EXTERNAL_DOMAIN_SELECT_WIDGET_COMPONENT,
+    is_external_domain_datatype,
+)
 
 
 def serialize_node_widget_config(node):
@@ -118,12 +124,22 @@ def serialize_card_x_node_x_widget(
     widget_id = data.pop("widget_id")
     if widget_id not in serialized_widgets_by_id:
         serialized_widget = as_json_data(card_x_node_x_widget.widget)
-        serialized_widget["component"] = (
-            card_x_node_x_widget.widget.widgetmapping.component
+        serialized_widget["component"] = widget_component(
+            card_x_node_x_widget.widget, card_x_node_x_widget.node.datatype
         )
         serialized_widgets_by_id[widget_id] = serialized_widget
     data["widget"] = serialized_widgets_by_id[widget_id]
     return data
+
+
+def widget_component(widget, datatype):
+    try:
+        return widget.widgetmapping.component
+    except ObjectDoesNotExist:
+        # External-domain datatypes work without a mapping of their own.
+        if is_external_domain_datatype(datatype):
+            return EXTERNAL_DOMAIN_SELECT_WIDGET_COMPONENT
+        raise
 
 
 def default_card_x_node_x_widget(node, card, datatype_factory):
