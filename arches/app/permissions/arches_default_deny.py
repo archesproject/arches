@@ -172,7 +172,7 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
                 resourceinstanceid=Cast("object_pk", UUIDField())
             ).values("resourceinstanceid"),
             owned.values("resourceinstanceid"),
-            all=True,
+            all=False,
         )
 
     def _get_allowed_instances_from_db(
