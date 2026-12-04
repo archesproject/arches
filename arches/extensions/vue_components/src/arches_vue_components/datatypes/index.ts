@@ -9,6 +9,11 @@ export type {
 } from "@/arches_vue_components/datatypes/domain/types.ts";
 export type { EDTFAliasedNodeData } from "@/arches_vue_components/datatypes/edtf/types.ts";
 export type {
+    ExternalDomainAliasedNodeData,
+    ExternalDomainOption,
+    ExternalDomainOptionId,
+} from "@/arches_vue_components/datatypes/external-domain/types.ts";
+export type {
     FileListAliasedNodeData,
     FileReference,
 } from "@/arches_vue_components/datatypes/file-list/types.ts";
