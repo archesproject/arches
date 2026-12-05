@@ -108,8 +108,14 @@ runs:
         committed_template=$(mktemp)
         cp "$translation_template" "$committed_template"
         npm run gettext:extract:backend
-        without_creation_date() { msgcat --no-location --sort-output "$1" | grep -v '^"POT-Creation-Date: '; }
-        if ! diff <(without_creation_date "$committed_template") <(without_creation_date "$translation_template"); then
+        # Newer gettext releases flag {}-style strings as python-brace-format and the
+        # runner's doesn't, so ignore that flag as well as the creation date.
+        comparable_template() {
+          msgcat --no-location --sort-output "$1" \
+            | grep -v '^"POT-Creation-Date: ' \
+            | sed -E 's/(, )?python-brace-format//; /^#,? *$/d'
+        }
+        if ! diff <(comparable_template "$committed_template") <(comparable_template "$translation_template"); then
           echo "$translation_template is out of date. Run npm run gettext:extract:backend and commit the updated django.pot."
           exit 1
         fi
