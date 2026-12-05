@@ -15,8 +15,8 @@ runs:
     - name: Install Java, GDAL, and other system dependencies
       run: |
         sudo apt update
-        sudo apt-get install libxml2-dev libpq-dev openjdk-8-jdk libgdal-dev libxslt-dev
-        echo Postgres and ES dependencies installed
+        sudo apt-get install libxml2-dev libpq-dev openjdk-8-jdk libgdal-dev libxslt-dev gettext
+        echo Postgres, ES and gettext dependencies installed
       shell: bash
 
     - name: Set up Elasticsearch
@@ -61,6 +61,22 @@ runs:
         npm run prettier:check
       shell: bash
 
+    - name: Check the frontend translation template is current
+      run: |
+        translation_template=${{ inputs.project-name }}/locale/messages.pot
+        if [ ! -f "$translation_template" ]; then
+          echo "$translation_template is not committed, skipping."
+          exit 0
+        fi
+        committed_template=$(mktemp)
+        cp "$translation_template" "$committed_template"
+        npm run gettext:extract
+        if ! diff <(msgcat --no-location --sort-output "$committed_template") <(msgcat --no-location --sort-output "$translation_template"); then
+          echo "$translation_template is out of date. Run npm run gettext:extract and commit the updated messages.pot."
+          exit 1
+        fi
+      shell: bash
+
     - name: Check backend formatting with black
       run: |
         black . --check --exclude=node_modules
@@ -80,6 +96,29 @@ runs:
     - name: Check for missing migrations
       run: |
         python manage.py makemigrations --check
+      shell: bash
+
+    - name: Check the backend translation template is current
+      run: |
+        translation_template=${{ inputs.project-name }}/locale/django.pot
+        if [ ! -f "$translation_template" ]; then
+          echo "$translation_template is not committed, skipping."
+          exit 0
+        fi
+        committed_template=$(mktemp)
+        cp "$translation_template" "$committed_template"
+        npm run gettext:extract:backend
+        # Newer gettext releases flag {}-style strings as python-brace-format and the
+        # runner's doesn't, so ignore that flag as well as the creation date.
+        comparable_template() {
+          msgcat --no-location --sort-output "$1" \
+            | grep -v '^"POT-Creation-Date: ' \
+            | sed -E 's/(, )?python-brace-format//; /^#,? *$/d'
+        }
+        if ! diff <(comparable_template "$committed_template") <(comparable_template "$translation_template"); then
+          echo "$translation_template is out of date. Run npm run gettext:extract:backend and commit the updated django.pot."
+          exit 1
+        fi
       shell: bash
 
     - name: Ensure previous Python coverage data is erased
