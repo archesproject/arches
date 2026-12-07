@@ -126,11 +126,18 @@ class MapBaseManagerView(BaseManagerView):
         context["resource_map_layers"] = resource_layers
         context["resource_map_sources"] = resource_sources
 
-        all_map_sources = models.MapSource.objects.all()
-
         map_layers = user_can_read_map_layers(self.request.user)
 
+        permitted_map_sources = set()
+        for map_layer in map_layers:
+            if map_layer.layerdefinitions:
+                for layer_definition in map_layer.layerdefinitions:
+                    if "source" in layer_definition:
+                        permitted_map_sources.add(layer_definition["source"])
+
         context["map_layers"] = map_layers
-        context["map_sources"] = all_map_sources
+        context["map_sources"] = models.MapSource.objects.filter(
+            name__in=permitted_map_sources
+        )
 
         return context

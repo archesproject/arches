@@ -128,21 +128,17 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
             user_permissions = ObjectPermissionChecker(user)
 
             for map_layer in MapLayer.objects.all():
-                if map_layer.addtomap is True and map_layer.isoverlay is False:
+                # if no explicit permissions, object is considered accessible by all with group permissions
+                explicit_map_layer_perms = user_permissions.get_perms(map_layer)
+                if len(explicit_map_layer_perms):
+                    if any_perm:
+                        if len(set(formatted_perms) & set(explicit_map_layer_perms)):
+                            permitted_map_layers.append(map_layer)
+                    else:
+                        if set(formatted_perms) == set(explicit_map_layer_perms):
+                            permitted_map_layers.append(map_layer)
+                elif map_layer.ispublic:
                     permitted_map_layers.append(map_layer)
-                else:  # if no explicit permissions, object is considered accessible by all with group permissions
-                    explicit_map_layer_perms = user_permissions.get_perms(map_layer)
-                    if len(explicit_map_layer_perms):
-                        if any_perm:
-                            if len(
-                                set(formatted_perms) & set(explicit_map_layer_perms)
-                            ):
-                                permitted_map_layers.append(map_layer)
-                        else:
-                            if set(formatted_perms) == set(explicit_map_layer_perms):
-                                permitted_map_layers.append(map_layer)
-                    elif map_layer.ispublic:
-                        permitted_map_layers.append(map_layer)
 
             return permitted_map_layers
 
@@ -153,9 +149,10 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
         map_layers_allowed = []
 
         for map_layer in map_layers_with_read_permission:
-            if (
-                "no_access_to_maplayer" not in self.get_user_perms(user, map_layer)
-            ) or (map_layer.addtomap is False and map_layer.isoverlay is False):
+            user_permissions = [
+                perm.codename for perm in self.get_user_perms(user, map_layer)
+            ]
+            if "no_access_to_maplayer" not in user_permissions:
                 map_layers_allowed.append(map_layer)
 
         return map_layers_allowed
@@ -167,9 +164,10 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
         map_layers_allowed = []
 
         for map_layer in map_layers_with_write_permission:
-            if (
-                "no_access_to_maplayer" not in self.get_user_perms(user, map_layer)
-            ) or (map_layer.addtomap is False and map_layer.isoverlay is False):
+            user_permissions = [
+                perm.codename for perm in self.get_user_perms(user, map_layer)
+            ]
+            if "no_access_to_maplayer" not in user_permissions:
                 map_layers_allowed.append(map_layer)
 
         return map_layers_allowed

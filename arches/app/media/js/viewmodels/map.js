@@ -192,6 +192,13 @@ define([
                 });
             }
 
+            // the default basemap may not be accessible to some users (e.g. guests)
+            // due to permissions, so fall back to the first available basemap
+            console.log(basemap)
+            if (!basemap) {
+                basemap = ko.unwrap(self.basemaps)[0];
+            }
+
             self.activeBasemap(basemap);
         }
 
