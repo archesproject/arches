@@ -1071,3 +1071,26 @@ class ListTests(TestCase):
             if item.get("parent_id"):
                 # The immediate parent id must appear last in parent_ids.
                 self.assertEqual(item["parent_ids"][-1], item["parent_id"])
+
+    def test_list_options_nested_items_constant_queries(self):
+        self.node_using_list2.refresh_from_db()
+        self.graph.refresh_from_db()
+        self.client.force_login(self.admin)
+        # 1: session, 2: user, 3: list items, 4: prefetch item labels
+        with self.assertNumQueries(4):
+            response = self.client.get(
+                reverse("controlled_list_options"),
+                QUERY_STRING=(
+                    f"graph_slug={self.graph.slug}"
+                    f"&node_alias={self.node_using_list2.alias}"
+                ),
+            )
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+        options = json.loads(response.content)
+        self.assertEqual(len(options), 1)
+        self.assertEqual(options[0]["display_value"], "label0-pref")
+        self.assertEqual(
+            [child["display_value"] for child in options[0]["children"]],
+            ["label1-pref", "label2-pref", "label3-pref", "label4-pref"],
+        )
+        self.assertEqual(options[0]["children"][0]["children"], [])

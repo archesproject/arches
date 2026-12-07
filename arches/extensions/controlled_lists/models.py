@@ -377,7 +377,9 @@ class ListItem(models.Model):
         }
         return tile_value
 
-    def build_select_option(self):
+    def build_select_option(self, children_by_parent_id=None):
+        """Pass children_by_parent_id (items with prefetched labels, keyed by
+        parent_id) to build the tree without per-item queries."""
         labels = getattr(self, "list_item_labels", self.list_item_values.labels())
         best_label = self.find_best_label_from_set(labels)
         data = {
@@ -387,8 +389,12 @@ class ListItem(models.Model):
             "display_value": best_label,
             "sortorder": self.sortorder,
         }
+        if children_by_parent_id is None:
+            children = self.children.all()
+        else:
+            children = children_by_parent_id.get(self.pk, [])
         data["children"] = [
-            child.build_select_option() for child in self.children.all()
+            child.build_select_option(children_by_parent_id) for child in children
         ]
         return data
 

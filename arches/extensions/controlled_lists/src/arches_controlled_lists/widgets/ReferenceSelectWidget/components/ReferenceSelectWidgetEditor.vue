@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, watchEffect } from "vue";
+import { computed, onBeforeUnmount, ref, watch, watchEffect } from "vue";
 
 import { useGettext } from "vue3-gettext";
 import TreeSelect from "openvue/treeselect";
@@ -9,6 +9,7 @@ import { buildReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/d
 
 import type { Ref } from "vue";
 import type { TreeExpandedKeys } from "openvue/tree";
+import type { TreeNode } from "openvue/treenode";
 
 import type { ReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
 import type {
@@ -17,6 +18,15 @@ import type {
     ReferenceSelectTreeNode,
     ReferenceSelectNodeValue,
 } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
+
+// Wait for a pause in typing before expanding branches to reveal matches:
+// expanding re-renders a potentially large tree, which would otherwise block
+// every keystroke.
+const FILTER_EXPAND_DELAY_MS = 250;
+// A one-character filter matches most of a large list, so expanding for it is
+// slow and not useful. Only do so if some label is itself a single character.
+const DEFAULT_MIN_FILTER_EXPAND_LENGTH = 2;
+const SINGLE_CHARACTER_LENGTH = 1;
 
 const {
     aliasedNodeData,
@@ -50,6 +60,8 @@ const isLoading = ref(false);
 const optionsLoaded = ref(false);
 const optionsError = ref<string | null>(null);
 const expandedKeys: Ref<TreeExpandedKeys> = ref({});
+const preFilterExpandedKeys: Ref<TreeExpandedKeys | null> = ref(null);
+let filterExpandTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 const initialValueFromTileData = computed(() => {
     if (!aliasedNodeData?.node_value?.length) {
@@ -67,6 +79,12 @@ const initialValueFromTileData = computed(() => {
     );
 });
 
+const minFilterExpandLength = computed(() =>
+    hasSingleCharacterLabel(options.value ?? [])
+        ? SINGLE_CHARACTER_LENGTH
+        : DEFAULT_MIN_FILTER_EXPAND_LENGTH,
+);
+
 watchEffect(() => {
     getOptions();
 });
@@ -75,11 +93,11 @@ watch(isLoading, (newValue) => {
     emit("update:isLoading", newValue);
 });
 
+onBeforeUnmount(() => {
+    cancelPendingFilterExpand();
+});
+
 function optionAsNode(item: ReferenceSelectTreeNode): ReferenceSelectTreeNode {
-    expandedKeys.value = {
-        ...expandedKeys.value,
-        [item.list_item_id]: true,
-    };
     return {
         key: item.list_item_id,
         label: item.display_value,
@@ -91,10 +109,95 @@ function optionAsNode(item: ReferenceSelectTreeNode): ReferenceSelectTreeNode {
 function optionsAsNodes(
     items: ReferenceSelectTreeNode[],
 ): ReferenceSelectTreeNode[] {
-    if (items.length > 0) {
-        return items.map(optionAsNode);
+    return items.map(optionAsNode);
+}
+
+// Branches start collapsed so large lists open quickly. While filtering,
+// expand branches whose own label doesn't match (i.e. that are only shown
+// because of a matching descendant) so the matches are visible. Mirrors the
+// Tree's "lenient" filter: a matching branch shows all its children as-is.
+// Returns whether any node in `nodes` (or their descendants) matches.
+function collectKeysToRevealMatches(
+    nodes: TreeNode[],
+    filterText: string,
+    keysToExpand: TreeExpandedKeys,
+): boolean {
+    let anyMatch = false;
+    for (const node of nodes) {
+        const label = String(node.label ?? "").toLocaleLowerCase();
+        if (label.includes(filterText)) {
+            anyMatch = true;
+            continue;
+        }
+        if (
+            node.children?.length &&
+            collectKeysToRevealMatches(node.children, filterText, keysToExpand)
+        ) {
+            keysToExpand[node.key] = true;
+            anyMatch = true;
+        }
     }
-    return [];
+    return anyMatch;
+}
+
+function hasSingleCharacterLabel(nodes: TreeNode[]): boolean {
+    return nodes.some(
+        (node) =>
+            String(node.label ?? "").trim().length ===
+                SINGLE_CHARACTER_LENGTH ||
+            hasSingleCharacterLabel(node.children ?? []),
+    );
+}
+
+// Driven by the filter input's `input` event rather than the Tree's `filter`
+// event: the Tree applies the filter text on `input` but only emits `filter`
+// on `keyup`, so in between it renders with stale expanded keys. On clearing
+// the filter that meant rendering the full list with nearly every branch
+// expanded, which is very slow for large lists.
+// Clearing the filter (or shortening it below the minimum length) restores
+// the collapsed state synchronously, before the Tree re-renders; expanding
+// for a longer filter is debounced.
+function onFilterInput(event: Event): void {
+    const filterText = (event.target as HTMLInputElement).value
+        .trim()
+        .toLocaleLowerCase();
+    cancelPendingFilterExpand();
+    if (filterText.length < minFilterExpandLength.value) {
+        restorePreFilterExpandedKeys();
+        return;
+    }
+    filterExpandTimeoutId = setTimeout(() => {
+        filterExpandTimeoutId = null;
+        expandToRevealMatches(filterText);
+    }, FILTER_EXPAND_DELAY_MS);
+}
+
+function cancelPendingFilterExpand(): void {
+    if (filterExpandTimeoutId !== null) {
+        clearTimeout(filterExpandTimeoutId);
+        filterExpandTimeoutId = null;
+    }
+}
+
+function onHide(): void {
+    cancelPendingFilterExpand();
+    restorePreFilterExpandedKeys();
+}
+
+function expandToRevealMatches(filterText: string): void {
+    if (preFilterExpandedKeys.value === null) {
+        preFilterExpandedKeys.value = expandedKeys.value;
+    }
+    const keysToExpand: TreeExpandedKeys = {};
+    collectKeysToRevealMatches(options.value ?? [], filterText, keysToExpand);
+    expandedKeys.value = { ...preFilterExpandedKeys.value, ...keysToExpand };
+}
+
+function restorePreFilterExpandedKeys(): void {
+    if (preFilterExpandedKeys.value !== null) {
+        expandedKeys.value = preFilterExpandedKeys.value;
+        preFilterExpandedKeys.value = null;
+    }
 }
 
 async function getOptions() {
@@ -182,19 +285,25 @@ function onUpdateModelValue(
 
 <template>
     <TreeSelect
+        v-model:expanded-keys="expandedKeys"
         style="display: flex"
         option-value="list_item_id"
         :input-id="nodeAlias"
         :fluid="true"
         :loading="isLoading"
         :options="options"
-        :expanded-keys="expandedKeys"
+        :filter="true"
+        :filter-placeholder="$gettext('Search')"
         :model-value="initialValueFromTileData"
         :placeholder="cardXNodeXWidgetData?.config.placeholder"
         :selection-mode="
             cardXNodeXWidgetData?.node.config.multiValue ? 'multiple' : 'single'
         "
         :show-clear="true"
+        :pt="{
+            pcTree: { pcFilterInput: { root: { onInput: onFilterInput } } },
+        }"
+        @hide="onHide"
         @update:model-value="onUpdateModelValue($event)"
     />
 </template>
