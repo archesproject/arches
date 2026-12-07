@@ -89,7 +89,7 @@
         </div>
 
         <div class="rp-card-section">
-            <!-- ko foreach: { data: resourceData.loadedRelatedResources(), as: 'relatedResource' } -->
+            <!-- ko foreach: { data: $parent.report.getSortedRelatedResources(resourceData), as: 'relatedResource' } -->
             <div class="rp-report-container-tile">
                 <div class="row rp-report-tile">
                     <dl class="dl-horizontal">
