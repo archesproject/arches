@@ -42,6 +42,7 @@
  * - $.isArray becomes Array.isArray
  * - $.isFunction(x) becomes typeof x === 'function'
  * - $.camelCase(key) in Defaults.set becomes an inline dash-to-camelCase replace
+ * - .attr('disabled') in the aria-disabled check becomes .prop('disabled')
  * ---------------------------------------------------------------------------
  */
 
@@ -1615,7 +1616,7 @@ S2.define('select2/selection/single',[
 
     // If element is disabled,
     // add aria-disabled to rendered element for screen readers
-    if (this.container.$element.attr('disabled')) {
+    if (this.container.$element.prop('disabled')) {
       this.$selection.find('.select2-selection__rendered')
         .attr('aria-disabled', 'true');
     }
