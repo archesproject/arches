@@ -38,9 +38,9 @@ const viewModel = BaseFilter.extend({
 
         this.filter.facets.subscribe(function(facets){
             if(facets.length === 0){
-                $('.facets-container .list-filter input').focus();
+                $('.facets-container .list-filter input').trigger('focus');
             }else{
-                $('#facet-filter-'+(facets.length-1)).focus();
+                $('#facet-filter-'+(facets.length-1)).trigger('focus');
             }
         });
 
@@ -129,7 +129,7 @@ const viewModel = BaseFilter.extend({
                         }
                     }).sort((a, b) => a.sortorder - b.sortorder);
                     self.newFacet(card);
-                    $('#facet-filter-'+(self.filter.facets().length-1)).focus();
+                    $('#facet-filter-'+(self.filter.facets().length-1)).trigger('focus');
                 };
             }, this);
             var graphs = response.graphs.sort(function(a,b) {

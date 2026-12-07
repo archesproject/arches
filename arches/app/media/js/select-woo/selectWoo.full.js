@@ -37,8 +37,12 @@
  * Both files can be removed once selectWoo is replaced by accessible Vue
  * dropdowns.
  *
- * This file is an unmodified copy of the file found at
- * dist/js/selectWoo.full.js. Any changes are listed here.
+ * Changes from dist/js/selectWoo.full.js:
+ * - $.trim(x) becomes String.prototype.trim
+ * - $.isArray becomes Array.isArray
+ * - $.isFunction(x) becomes typeof x === 'function'
+ * - $.camelCase(key) in Defaults.set becomes an inline dash-to-camelCase replace
+ * - .attr('disabled') in the aria-disabled check becomes .prop('disabled')
  * ---------------------------------------------------------------------------
  */
 
@@ -1612,7 +1616,7 @@ S2.define('select2/selection/single',[
 
     // If element is disabled,
     // add aria-disabled to rendered element for screen readers
-    if (this.container.$element.attr('disabled')) {
+    if (this.container.$element.prop('disabled')) {
       this.$selection.find('.select2-selection__rendered')
         .attr('aria-disabled', 'true');
     }
@@ -3751,7 +3755,7 @@ S2.define('select2/data/ajax',[
 
     if (this._request != null) {
       // JSONP requests cannot always be aborted
-      if ($.isFunction(this._request.abort)) {
+      if (typeof this._request.abort === 'function') {
         this._request.abort();
       }
 
@@ -3776,7 +3780,7 @@ S2.define('select2/data/ajax',[
 
         if (self.options.get('debug') && window.console && console.error) {
           // Check to make sure that the response included a `results` key.
-          if (!results || !results.results || !$.isArray(results.results)) {
+          if (!results || !results.results || !Array.isArray(results.results)) {
             console.error(
               'Select2: The AJAX results did not return an array in the ' +
               '`results` key of the response.'
@@ -3835,7 +3839,7 @@ S2.define('select2/data/tags',[
 
     decorated.call(this, $element, options);
 
-    if ($.isArray(tags)) {
+    if (Array.isArray(tags)) {
       for (var t = 0; t < tags.length; t++) {
         var tag = tags[t];
         var item = this._normalizeItem(tag);
@@ -3911,7 +3915,7 @@ S2.define('select2/data/tags',[
   };
 
   Tags.prototype.createTag = function (decorated, params) {
-    var term = $.trim(params.term);
+    var term = (params.term || '').trim();
 
     if (term === '') {
       return null;
@@ -5103,7 +5107,7 @@ S2.define('select2/defaults',[
       }
     }
 
-    if ($.isArray(options.language)) {
+    if (Array.isArray(options.language)) {
       var languages = new Translation();
       options.language.push('en');
 
@@ -5166,7 +5170,7 @@ S2.define('select2/defaults',[
 
     function matcher (params, data) {
       // Always return the object if there is nothing to compare
-      if ($.trim(params.term) === '') {
+      if ((params.term || '').trim() === '') {
         return data;
       }
 
@@ -5238,7 +5242,9 @@ S2.define('select2/defaults',[
   };
 
   Defaults.prototype.set = function (key, value) {
-    var camelKey = $.camelCase(key);
+    var camelKey = key.replace(/-([a-z])/g, function (match, letter) {
+      return letter.toUpperCase();
+    });
 
     var data = {};
     data[camelKey] = value;
@@ -5962,7 +5968,7 @@ S2.define('select2/core',[
 
     var newVal = args[0];
 
-    if ($.isArray(newVal)) {
+    if (Array.isArray(newVal)) {
       newVal = $.map(newVal, function (obj) {
         return obj.toString();
       });
@@ -6039,7 +6045,7 @@ S2.define('select2/compat/utils',[
   function syncCssClasses ($dest, $src, adapter) {
     var classes, replacements = [], adapted;
 
-    classes = $.trim($dest.attr('class'));
+    classes = ($dest.attr('class') || '').trim();
 
     if (classes) {
       classes = '' + classes; // for IE which returns object
@@ -6052,7 +6058,7 @@ S2.define('select2/compat/utils',[
       });
     }
 
-    classes = $.trim($src.attr('class'));
+    classes = ($src.attr('class') || '').trim();
 
     if (classes) {
       classes = '' + classes; // for IE which returns object
@@ -6093,7 +6099,7 @@ S2.define('select2/compat/containerCss',[
 
     var containerCssClass = this.options.get('containerCssClass') || '';
 
-    if ($.isFunction(containerCssClass)) {
+    if (typeof containerCssClass === 'function') {
       containerCssClass = containerCssClass(this.$element);
     }
 
@@ -6119,7 +6125,7 @@ S2.define('select2/compat/containerCss',[
 
     var containerCss = this.options.get('containerCss') || {};
 
-    if ($.isFunction(containerCss)) {
+    if (typeof containerCss === 'function') {
       containerCss = containerCss(this.$element);
     }
 
@@ -6150,7 +6156,7 @@ S2.define('select2/compat/dropdownCss',[
 
     var dropdownCssClass = this.options.get('dropdownCssClass') || '';
 
-    if ($.isFunction(dropdownCssClass)) {
+    if (typeof dropdownCssClass === 'function') {
       dropdownCssClass = dropdownCssClass(this.$element);
     }
 
@@ -6176,7 +6182,7 @@ S2.define('select2/compat/dropdownCss',[
 
     var dropdownCss = this.options.get('dropdownCss') || {};
 
-    if ($.isFunction(dropdownCss)) {
+    if (typeof dropdownCss === 'function') {
       dropdownCss = dropdownCss(this.$element);
     }
 
@@ -6223,7 +6229,7 @@ S2.define('select2/compat/initSelection',[
     this.initSelection.call(null, this.$element, function (data) {
       self._isInitialized = true;
 
-      if (!$.isArray(data)) {
+      if (!Array.isArray(data)) {
         data = [data];
       }
 
@@ -6369,7 +6375,7 @@ S2.define('select2/compat/matcher',[
     function wrappedMatcher (params, data) {
       var match = $.extend(true, {}, data);
 
-      if (params.term == null || $.trim(params.term) === '') {
+      if (params.term == null || params.term.trim() === '') {
         return match;
       }
 

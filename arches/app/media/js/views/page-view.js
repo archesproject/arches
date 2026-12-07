@@ -101,7 +101,7 @@ var PageView = Backbone.View.extend({
                 }).done(function(data) {
                     $(el).html(data);
                     self.viewModel.helploading(false);
-                    $(el).find('.ep-help-topic-toggle').click(function() {
+                    $(el).find('.ep-help-topic-toggle').on('click', function() {
                         var sectionEl = $(this).closest('div');
                         var iconEl = $(this).find('i');
                         if (iconEl.hasClass("fa-chevron-right")) {
@@ -122,7 +122,7 @@ var PageView = Backbone.View.extend({
                         }
                         contentEl.slideToggle();
                     });
-                    $(el).find('.reloadable-img').click(function(){
+                    $(el).find('.reloadable-img').on('click', function(){
                         $(this).attr('src', $(this).attr('src'));
                     });
                 });
