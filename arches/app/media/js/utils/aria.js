@@ -33,23 +33,23 @@ const ariaUtils = {
 
             // Handle escape key press
             if (isEscape && closeElement) {
-                $(closeElement).click();
-                $(openElement).focus();
+                $(closeElement).trigger('click');
+                $(openElement).trigger('focus');
             } else if (isEscape) {
-                $(openElement).click();
-                $(openElement).focus();
+                $(openElement).trigger('click');
+                $(openElement).trigger('focus');
             }
         };
         $(escListenerScope).off('keydown', attachListener);
         $(escListenerScope).on('keydown', attachListener);
-        $(escListenerScope).find('button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])').eq(0).focus();
+        $(escListenerScope).find('button, a, input, select, textarea, [tabindex]:not([tabindex="-1"])').eq(0).trigger('focus');
     },
 
     shiftFocus: function(focusTarget) {
         /* 
         *   focusTarget: element to which focus will be moved. Should have tabindex="-1" or 0 and an aria-label
         */
-        $(focusTarget).focus();
+        $(focusTarget).trigger('focus');
     },
 };
 
