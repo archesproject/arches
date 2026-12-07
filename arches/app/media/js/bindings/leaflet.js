@@ -11,7 +11,7 @@ ko.bindingHandlers.leaflet = {
             config.afterRender(map);
         }
 
-        $(element).mousedown(function (event) {
+        $(element).on('mousedown', function (event) {
             event.stopPropagation();
         });
     }

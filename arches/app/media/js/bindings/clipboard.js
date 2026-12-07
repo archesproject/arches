@@ -13,7 +13,7 @@ ko.bindingHandlers.clipboard = {
             $(element).off('mouseleave', resetText);
         }
 
-        $(element).click(function () {
+        $(element).on('click', function () {
             if (data.tooltip) {
                 $(element).attr('data-tooltip', data.afterCopiedText);
                 $(element).on('mouseleave', resetText);

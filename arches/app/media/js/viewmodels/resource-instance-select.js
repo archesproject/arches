@@ -206,7 +206,7 @@ var ResourceInstanceSelectViewModel = function(params) {
 
     this.openReport = function(resourceId) {
         this.reportResourceId(resourceId);
-        $('#resource-report-panel button').focus();    
+        $('#resource-report-panel button').trigger('focus');
     };
     
     this.setValue = function(valueObject) {
@@ -403,7 +403,7 @@ var ResourceInstanceSelectViewModel = function(params) {
                     self.select2ele.prop("disabled", "disabled");
 
                     let resourceCreatorPanel = document.querySelector('#resource-creator-panel');
-                    resourceCreatorPanel.addEventListener("transitionend", () => $(resourceCreatorPanel).find('.resource-instance-card-menu-item.selected').focus()); // focus on the resource creator panel for keyboard readers
+                    resourceCreatorPanel.addEventListener("transitionend", () => $(resourceCreatorPanel).find('.resource-instance-card-menu-item.selected').trigger('focus')); // focus on the resource creator panel for keyboard readers
                     params.complete.subscribe(function() {
                         self.select2ele.prop("disabled", "");
                         if (params.resourceid()) {

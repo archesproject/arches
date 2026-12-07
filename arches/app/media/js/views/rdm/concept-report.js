@@ -67,7 +67,7 @@ export default Backbone.View.extend({
                 if (self.model.get('id')) {
                     if (self.$el.find(".concept-graph").length > 0) {
                         //Toggle Concept Heirarchy.
-                        self.$el.find(".graph-toggle").click(function(){
+                        self.$el.find(".graph-toggle").on("click", function(){
                             self.$el.find(".concept-tree").toggle(300);
                             self.$el.find(".concept-graph").toggle(300);
                             self.$el.find(".graph-toggle").toggle();
