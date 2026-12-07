@@ -132,8 +132,9 @@ class MapBaseManagerView(BaseManagerView):
         for map_layer in map_layers:
             if map_layer.layerdefinitions:
                 for layer_definition in map_layer.layerdefinitions:
-                    if "source" in layer_definition:
-                        permitted_map_sources.add(layer_definition["source"])
+                    source = layer_definition.get("source")
+                    if isinstance(source, str):
+                        permitted_map_sources.add(source)
 
         context["map_layers"] = map_layers
         context["map_sources"] = models.MapSource.objects.filter(

@@ -100,11 +100,11 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
         self, user: User, perms: str | Iterable[str], any_perm: bool = True
     ) -> list[MapLayer]:
         """
-        returns a list of node groups that a user has the given permission on
+        returns a list of map layers that a user has the given permission on
 
         Arguments:
         user -- the user to check
-        perms -- the permission string eg: "read_map_layer" or list of strings
+        perms -- the permission string eg: "read_maplayer" or list of strings
         any_perm -- True to check ANY perm in "perms" or False to check ALL perms
 
         """
@@ -128,7 +128,7 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
             user_permissions = ObjectPermissionChecker(user)
 
             for map_layer in MapLayer.objects.all():
-                # if no explicit permissions, object is considered accessible by all with group permissions
+                # explicit user/group perms take precedence, else fall back to ispublic
                 explicit_map_layer_perms = user_permissions.get_perms(map_layer)
                 if len(explicit_map_layer_perms):
                     if any_perm:
