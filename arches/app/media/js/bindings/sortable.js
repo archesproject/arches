@@ -179,7 +179,7 @@
                         dataSet(el, INDEXKEY, ko.utils.arrayIndexOf(ui.item.parent().children(), el));
 
                         //make sure that fields have a chance to update model
-                        ui.item.find("input:focus").change();
+                        ui.item.find("input:focus").trigger("change");
                         if (startActual) {
                             startActual.apply(this, arguments);
                         }
