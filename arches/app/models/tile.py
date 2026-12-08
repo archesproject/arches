@@ -733,8 +733,8 @@ class Tile(models.TileModel):
     @staticmethod
     def find_tile_without_value(nodeid, resourceinstanceid):
         """
-        The resource's first tile in the node's nodegroup whose value for the node is
-        empty, as left when a value is cleared or a card is saved without it.
+        The resource's first tile in the node's nodegroup that has no value (null) for
+        the node, as left when a value is cleared or a card is saved without it.
 
         """
         if not resourceinstanceid:
@@ -744,7 +744,7 @@ class Tile(models.TileModel):
             resourceinstance_id=resourceinstanceid, nodegroup_id=node.nodegroup_id
         ).order_by("sortorder")
         return next(
-            (tile for tile in candidate_tiles if not tile.data.get(str(nodeid))),
+            (tile for tile in candidate_tiles if tile.data.get(str(nodeid)) is None),
             None,
         )
 
