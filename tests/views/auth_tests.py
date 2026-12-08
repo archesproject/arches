@@ -36,7 +36,7 @@ from oauth2_provider.models import AccessToken, Application
 
 from arches.app.models.models import UserProfile
 from arches.app.models.system_settings import settings
-from arches.app.views.auth import LoginView
+from arches.app.views.auth import LoginView, get_safe_next_url
 from arches.app.views.concept import RDMView
 from arches.app.utils.external_oauth_backend import ExternalOauthAuthenticationBackend
 from arches.app.utils.arches_crypto import AESCipher
@@ -154,6 +154,118 @@ class AuthTests(ArchesTestCase):
 
         self.assertTrue(response.status_code == 302)
         self.assertTrue(response.get("location") == reverse("auth"))
+
+    def test_next_urls_pointing_off_site_fall_back_to_the_landing_page(self):
+        request = self.factory.get(reverse("auth"))
+        off_site_next_urls = [
+            "//evil.example",
+            "https://evil.example",
+            "/\\evil.example",
+            "\\\\evil.example",
+            "https:%2F%2Fevil.example",
+            "/\t/evil.example",
+            "///evil.example",
+            "http:///evil.example",
+            "javascript:alert(1)",
+            "",
+            None,
+        ]
+        for off_site_next_url in off_site_next_urls:
+            with self.subTest(next_url=off_site_next_url):
+                self.assertEqual(
+                    get_safe_next_url(request, off_site_next_url),
+                    settings.LOGIN_REDIRECT_URL,
+                )
+
+    def test_same_origin_next_urls_are_kept(self):
+        request = self.factory.get(reverse("auth"))
+        for same_origin_next_url in [
+            "/search?query=1",
+            "http://testserver/search",
+            "/%2F%2Fevil.example",
+        ]:
+            with self.subTest(next_url=same_origin_next_url):
+                self.assertEqual(
+                    get_safe_next_url(request, same_origin_next_url),
+                    same_origin_next_url,
+                )
+
+    def test_secure_requests_reject_insecure_next_urls(self):
+        secure_request = self.factory.get(reverse("auth"), secure=True)
+        self.assertEqual(
+            get_safe_next_url(secure_request, "http://testserver/search"),
+            settings.LOGIN_REDIRECT_URL,
+        )
+        self.assertEqual(
+            get_safe_next_url(secure_request, "https://testserver/search"),
+            "https://testserver/search",
+        )
+
+    def test_login_does_not_redirect_off_site(self):
+        for next_url, expected_location in [
+            ("https://evil.example", reverse("home")),
+            ("/search", "/search"),
+        ]:
+            with self.subTest(next_url=next_url):
+                request = self.factory.post(
+                    reverse("auth"),
+                    {"username": "test", "password": "password", "next": next_url},
+                )
+                request.user = self.user
+                apply_middleware(request)
+                response = LoginView.as_view()(request)
+
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response.get("location"), expected_location)
+
+    def test_two_factor_login_does_not_redirect_off_site(self):
+        settings.ENABLE_TWO_FACTOR_AUTHENTICATION = True
+
+        with (
+            mock.patch(
+                "arches.app.models.models.UserProfile.encrypted_mfa_hash",
+                new_callable=mock.PropertyMock,
+                return_value="123456",
+            ),
+            mock.patch(
+                "arches.app.utils.arches_crypto.AESCipher.decrypt",
+                return_value=pyotp.random_base32(),
+            ),
+            mock.patch("pyotp.TOTP.verify", return_value=True),
+        ):
+            response = self.client.post(
+                reverse("two-factor-authentication-login"),
+                {
+                    "username": "test",
+                    "password": "password",
+                    "user-has-enabled-two-factor-authentication": True,
+                    "two-factor-authentication": "123456",
+                    "next": "//evil.example",
+                },
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.get("location"), reverse("home"))
+
+    def test_external_oauth_start_does_not_keep_an_off_site_next_url(self):
+        with (
+            mock.patch.object(
+                ExternalOauthAuthenticationBackend,
+                "get_token_for_username",
+                return_value=(None, None),
+            ),
+            mock.patch.object(
+                ExternalOauthAuthenticationBackend,
+                "get_authorization_url",
+                return_value=("https://provider.example/authorize", "state"),
+            ),
+        ):
+            self.client.get(
+                reverse("external_oauth_start"),
+                {"username": "test", "next": "https://evil.example"},
+            )
+
+        self.assertEqual(self.client.session["next"], settings.LOGIN_REDIRECT_URL)
 
     @mock.patch(
         "arches.app.models.models.UserProfile.encrypted_mfa_hash",
