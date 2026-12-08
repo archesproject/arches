@@ -1,5 +1,6 @@
 import os
 import sys
+import warnings
 
 from django.apps import apps
 from django.contrib.staticfiles.finders import AppDirectoriesFinder
@@ -14,7 +15,20 @@ class StaticFilesFinderMediaRoot(AppDirectoriesFinder):
 
 
 class StaticFilesFinderNodeModules(AppDirectoriesFinder):
+    """Deprecated: node_modules files the browser needs are copied into the
+    webpack build output (see webpack/webpack-utils/vendor-assets.js)."""
+
     source_dir = os.path.normpath(os.path.join("..", "node_modules"))
+
+    def __init__(self, *args, **kwargs):
+        warnings.warn(
+            "StaticFilesFinderNodeModules is deprecated and will be removed in "
+            "Arches 9.0. Remove it from STATICFILES_FINDERS and list any "
+            "node_modules files you serve in `staticNodeModules` in package.json.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        super().__init__(*args, **kwargs)
 
 
 def list_arches_app_names():
@@ -93,12 +107,6 @@ def build_staticfiles_dirs(*, app_root=None, additional_directories=None):
         if app_root:
             directories.append(os.path.join(app_root, "media", "build"))
             directories.append(os.path.join(app_root, "media"))
-            directories.append(
-                (
-                    "node_modules",
-                    os.path.normpath(os.path.join(app_root, "..", "node_modules")),
-                )
-            )
 
         return tuple(directories)
     except Exception as e:

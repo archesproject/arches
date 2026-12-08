@@ -86,3 +86,16 @@ class SystemCheckTests(SimpleTestCase):
         with override_settings(MAPBOX_API_KEY="pk.test"):
             warnings = warn_mapbox_api_key_deprecated(None)
             self.assertEqual([w.id for w in warnings], ["arches.W004"])
+
+    def test_missing_vendor_static_files(self):
+        from arches.apps import warn_missing_vendor_static_files
+
+        stats = "arches.apps.os.path.exists"
+        find = "django.contrib.staticfiles.finders.find"
+        with mock.patch(stats, return_value=False), mock.patch(find, return_value=None):
+            self.assertEqual(warn_missing_vendor_static_files(None), [])
+        with mock.patch(stats, return_value=True), mock.patch(find, return_value="x"):
+            self.assertEqual(warn_missing_vendor_static_files(None), [])
+        with mock.patch(stats, return_value=True), mock.patch(find, return_value=None):
+            warnings = warn_missing_vendor_static_files(None)
+            self.assertEqual([w.id for w in warnings], ["arches.W005"])

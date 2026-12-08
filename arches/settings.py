@@ -355,9 +355,7 @@ FORCE_SCRIPT_NAME = None
 # Examples: "http://foo.com/static/admin/", "/static/admin/".
 ADMIN_MEDIA_PREFIX = "/media/admin/"
 
-STATICFILES_DIRS = build_staticfiles_dirs(
-    app_root=ROOT_DIR
-)  # app_root=ROOT_DIR is a workaround to find `node_modules` when running Arches without a project
+STATICFILES_DIRS = build_staticfiles_dirs(app_root=ROOT_DIR)
 TEMPLATES = build_templates_config(debug=DEBUG)
 
 # List of finder classes that know how to find static files in
@@ -367,7 +365,6 @@ STATICFILES_FINDERS = (
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
     "arches.settings_utils.StaticFilesFinderBuildDirectory",
     "arches.settings_utils.StaticFilesFinderMediaRoot",
-    "arches.settings_utils.StaticFilesFinderNodeModules",
     #    'django.contrib.staticfiles.finders.DefaultStorageFinder',
 )
 
