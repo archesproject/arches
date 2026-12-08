@@ -127,18 +127,25 @@ class MapBaseManagerView(BaseManagerView):
         context["resource_map_sources"] = resource_sources
 
         map_layers = user_can_read_map_layers(self.request.user)
+        map_layer_ids = {map_layer.pk for map_layer in map_layers}
 
+        # only withhold sources used by layers that the user cannot read, sources not
+        # used by any layer are still sent (e.g. related resources map card sources)
         permitted_map_sources = set()
-        for map_layer in map_layers:
+        restricted_map_sources = set()
+        for map_layer in models.MapLayer.objects.all():
             if map_layer.layerdefinitions:
                 for layer_definition in map_layer.layerdefinitions:
                     source = layer_definition.get("source")
                     if isinstance(source, str):
-                        permitted_map_sources.add(source)
+                        if map_layer.pk in map_layer_ids:
+                            permitted_map_sources.add(source)
+                        else:
+                            restricted_map_sources.add(source)
 
         context["map_layers"] = map_layers
-        context["map_sources"] = models.MapSource.objects.filter(
-            name__in=permitted_map_sources
+        context["map_sources"] = models.MapSource.objects.exclude(
+            name__in=restricted_map_sources - permitted_map_sources
         )
 
         return context
