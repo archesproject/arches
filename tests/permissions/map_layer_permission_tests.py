@@ -130,3 +130,21 @@ class MapLayerPermissionTests(ArchesTestCase):
                 self.assertEqual(
                     self.private_source.name in source_names, can_see_private_source
                 )
+
+    def test_context_includes_map_source_unused_by_layer(self):
+        # e.g. source used in related resources map card
+        MapSource.objects.create(
+            name="related-resources-source",
+            source={"type": "geojson", "data": "/geojson?nodeid=test"},
+        )
+
+        request = RequestFactory().get("/")
+        request.user = self.anonymous
+
+        view = MapBaseManagerView()
+        view.setup(request)
+
+        context = view.get_context_data()
+        source_names = {map_source.name for map_source in context["map_sources"]}
+
+        self.assertIn("related-resources-source", source_names)
