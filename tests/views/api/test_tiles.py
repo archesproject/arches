@@ -176,6 +176,32 @@ class ResourceAPITests(ArchesTestCase):
         )
         self.assertEqual(self.geometry_tiles_of(resource).count(), 2)
 
+    def test_node_value_endpoint_keeps_falsy_value(self):
+        number_nodeid = "f08a3057-95c4-11e8-9761-acde48001122"
+        resource = Resource.objects.create(graph_id=self.data_type_graphid)
+        tile_with_zero = models.TileModel.objects.create(
+            nodegroup_id="e7364d1e-95c4-11e8-9e7c-acde48001122",
+            data={number_nodeid: 0},
+            resourceinstance=resource,
+        )
+        self.client.force_login(User.objects.get(username="admin"))
+
+        response = self.client.post(
+            reverse("api_node_value"),
+            {
+                "resourceinstanceid": str(resource.pk),
+                "nodeid": number_nodeid,
+                "data": 42,
+            },
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertNotEqual(
+            json.loads(response.content)["tileid"], str(tile_with_zero.pk)
+        )
+        tile_with_zero.refresh_from_db()
+        self.assertEqual(tile_with_zero.data[number_nodeid], 0)
+
     def test_node_value_endpoint_without_permission(self):
         user = User.objects.get(username="anonymous")
         self.client.force_login(user)
