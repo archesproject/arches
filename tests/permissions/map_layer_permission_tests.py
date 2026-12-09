@@ -18,7 +18,10 @@ from django.test.client import RequestFactory
 from guardian.shortcuts import assign_perm
 
 from arches.app.models.models import MapLayer, MapSource
-from arches.app.utils.permission_backend import user_can_read_map_layers
+from arches.app.utils.permission_backend import (
+    user_can_read_map_layers,
+    user_can_write_map_layers,
+)
 from arches.app.views.base import MapBaseManagerView
 from tests.base_test import ArchesTestCase
 
@@ -96,6 +99,23 @@ class MapLayerPermissionTests(ArchesTestCase):
             self.private_layer.name, self.readable_layer_names(self.anonymous)
         )
 
+    def test_user_no_access_hides_layer(self):
+        assign_perm("no_access_to_maplayer", self.editor, self.public_layer)
+
+        self.assertNotIn(self.public_layer.name, self.readable_layer_names(self.editor))
+
+    def test_user_no_access_hides_layer_from_write(self):
+        assign_perm("write_maplayer", self.editor_group, self.public_layer)
+        writable_layer_names = {
+            map_layer.name for map_layer in user_can_write_map_layers(self.editor)
+        }
+        self.assertIn(self.public_layer.name, writable_layer_names)
+
+        assign_perm("no_access_to_maplayer", self.editor, self.public_layer)
+        writable_layer_names = {
+            map_layer.name for map_layer in user_can_write_map_layers(self.editor)
+        }
+        self.assertNotIn(self.public_layer.name, writable_layer_names)
 
     def test_group_no_access_overrides_other_group_read(self):
         # most restrictive group permission wins
@@ -107,6 +127,15 @@ class MapLayerPermissionTests(ArchesTestCase):
         self.assertNotIn(
             self.private_layer.name, self.readable_layer_names(self.editor)
         )
+
+    def test_user_read_overrides_group_no_access(self):
+        # permissions assigned directly to a user take precedence over group permissions
+        assign_perm("no_access_to_maplayer", self.editor_group, self.public_layer)
+        self.assertNotIn(self.public_layer.name, self.readable_layer_names(self.editor))
+
+        assign_perm("read_maplayer", self.editor, self.public_layer)
+        self.assertIn(self.public_layer.name, self.readable_layer_names(self.editor))
+
     def test_private_default_basemap_permissions(self):
         # a basemap with ispublic false perms should be hidden even if default basemap
         self.private_layer.addtomap = True
