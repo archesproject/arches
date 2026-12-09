@@ -142,6 +142,30 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
 
             return permitted_map_layers
 
+    def is_map_layer_restricted(
+        self, user: User, map_layer: MapLayer, perm: str
+    ) -> bool:
+        """
+        returns True if no access has been assigned to the user, or to any of the
+        user's groups without the user being directly granted the given permission
+
+        """
+        if user.is_superuser:
+            return False
+
+        user_permissions = [
+            permission.codename for permission in self.get_user_perms(user, map_layer)
+        ]
+        if "no_access_to_maplayer" in user_permissions:
+            return True
+        if perm in user_permissions:
+            return False
+
+        group_permissions = [
+            permission.codename for permission in self.get_group_perms(user, map_layer)
+        ]
+        return "no_access_to_maplayer" in group_permissions
+
     def user_can_read_map_layers(self, user):
         map_layers_with_read_permission = self.get_map_layers_by_perm(
             user, ["models.read_maplayer"]
@@ -149,10 +173,7 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
         map_layers_allowed = []
 
         for map_layer in map_layers_with_read_permission:
-            user_permissions = [
-                perm.codename for perm in self.get_user_perms(user, map_layer)
-            ]
-            if "no_access_to_maplayer" not in user_permissions:
+            if not self.is_map_layer_restricted(user, map_layer, "read_maplayer"):
                 map_layers_allowed.append(map_layer)
 
         return map_layers_allowed
@@ -164,10 +185,7 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
         map_layers_allowed = []
 
         for map_layer in map_layers_with_write_permission:
-            user_permissions = [
-                perm.codename for perm in self.get_user_perms(user, map_layer)
-            ]
-            if "no_access_to_maplayer" not in user_permissions:
+            if not self.is_map_layer_restricted(user, map_layer, "write_maplayer"):
                 map_layers_allowed.append(map_layer)
 
         return map_layers_allowed

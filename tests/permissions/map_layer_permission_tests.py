@@ -96,6 +96,17 @@ class MapLayerPermissionTests(ArchesTestCase):
             self.private_layer.name, self.readable_layer_names(self.anonymous)
         )
 
+
+    def test_group_no_access_overrides_other_group_read(self):
+        # most restrictive group permission wins
+        restricted_group = Group.objects.create(name="Map Layer Restricted")
+        self.editor.groups.add(restricted_group)
+        assign_perm("read_maplayer", self.editor_group, self.private_layer)
+        assign_perm("no_access_to_maplayer", restricted_group, self.private_layer)
+
+        self.assertNotIn(
+            self.private_layer.name, self.readable_layer_names(self.editor)
+        )
     def test_private_default_basemap_permissions(self):
         # a basemap with ispublic false perms should be hidden even if default basemap
         self.private_layer.addtomap = True
