@@ -22,7 +22,7 @@ from django.core.cache import cache
 from django.forms.models import model_to_dict
 from django.urls import reverse
 from django.utils.translation import get_language, gettext as _
-from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
@@ -77,6 +77,12 @@ class KibanaProxy(ProxyView):
     upstream = settings.KIBANA_URL
 
     def dispatch(self, request, path):
+        user = request.user
+        if not (
+            user.is_superuser
+            or user.groups.filter(name__in=settings.KIBANA_PROXY_GROUPS).exists()
+        ):
+            raise PermissionDenied
         try:
             path = f"{settings.KIBANA_CONFIG_BASEPATH}/{path}"
             return super(KibanaProxy, self).dispatch(request, path)

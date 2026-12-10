@@ -589,6 +589,7 @@ def search(request):
     return JSONResponse(results)
 
 
+@group_required("RDM Administrator", raise_exception=True)
 def add_concepts_from_sparql_endpoint(request, conceptid):
     if request.method == "POST":
         json = request.body
@@ -608,7 +609,7 @@ def add_concepts_from_sparql_endpoint(request, conceptid):
             try:
                 parentconcept.subconcepts = provider.get_concepts(data["ids"])
             except Exception as e:
-                return HttpResponseServerError(e.message)
+                return HttpResponseServerError(str(e))
 
             for subconcept in parentconcept.subconcepts:
                 subconcept.relationshiptype = relationshiptype
@@ -624,6 +625,7 @@ def add_concepts_from_sparql_endpoint(request, conceptid):
     return HttpResponseNotFound()
 
 
+@group_required("RDM Administrator", raise_exception=True)
 def search_sparql_endpoint_for_concepts(request):
     provider = get_sparql_providers(request.GET.get("endpoint"))
     results = provider.search_for_concepts(request.GET.get("terms"))

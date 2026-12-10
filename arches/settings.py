@@ -115,6 +115,8 @@ MIN_FILE_SIZE_T0_GENERATE_THUMBNAIL = (
 PUBLIC_SERVER_ADDRESS = "http://localhost:8000/"
 
 KIBANA_URL = "http://localhost:5601/"
+# Groups allowed to use the Kibana proxy; superusers always allowed. Members get unrestricted read and write on the search index.
+KIBANA_PROXY_GROUPS = []
 KIBANA_CONFIG_BASEPATH = "kibana"  # must match Kibana config.yml setting (server.basePath) but without the leading slash,
 # also make sure to set server.rewriteBasePath: true
 USE_SEMANTIC_RESOURCE_RELATIONSHIPS = True
