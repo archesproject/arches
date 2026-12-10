@@ -19,19 +19,23 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 import json
 import os
 import uuid
+from base64 import b64encode
 from unittest.mock import patch
 
 from tests.base_test import ArchesTestCase
 from tests.utils.permission_test_utils import add_users
 from django.urls import reverse
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
+from django.core.cache import cache
 from django.core import management
 from django.test.client import RequestFactory
+from django.test.utils import override_settings
 from django.test.utils import captured_stdout
 from guardian.shortcuts import assign_perm
 
 from arches.app.views.api import APIBase
 from arches.app.models import models
+from arches.app.models.system_settings import settings
 from arches.app.models.graph import Graph
 from arches.app.models.resource import Resource
 from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializer
@@ -820,3 +824,77 @@ class ResourceAPITests(ArchesTestCase):
             self.assertTrue(
                 models.ResourceInstance.objects.filter(pk=resourceid).exists()
             )
+
+
+@override_settings(
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+)
+class SearchExportAPITests(ArchesTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.password = "pass:word:1"
+        cls.exporter = User.objects.create_user("exporter", password=cls.password)
+        Group.objects.get_or_create(name="Resource Exporter")[0].user_set.add(
+            cls.exporter
+        )
+        cls.plain_user = User.objects.create_user("plain", password=cls.password)
+
+    def setUp(self):
+        cache.clear()
+        self.url = reverse("api_export_results")
+        self.params = {"format": "geojson", "total": 1}
+
+    def tearDown(self):
+        cache.clear()
+
+    def get(self, username=None, password=None, header=None):
+        if username is not None:
+            token = b64encode(f"{username}:{password}".encode()).decode()
+            header = f"Basic {token}"
+        extra = {"HTTP_AUTHORIZATION": header} if header is not None else {}
+        with patch(
+            "arches.app.search.search_export.SearchResultsExporter.export",
+            return_value=({}, {}),
+        ):
+            return self.client.get(self.url, self.params, **extra)
+
+    def test_anonymous_forbidden(self):
+        # migration 8010 adds the anonymous user to the group by default
+        User.objects.get(username="anonymous").groups.remove(
+            Group.objects.get(name="Resource Exporter")
+        )
+        self.assertEqual(self.get().status_code, 403)
+
+    def test_anonymous_in_exporter_group_allowed(self):
+        self.assertEqual(self.get().status_code, 200)
+
+    def test_non_exporter_forbidden(self):
+        self.assertEqual(self.get("plain", self.password).status_code, 403)
+
+    def test_exporter_allowed_with_colon_in_password(self):
+        self.assertEqual(self.get("exporter", self.password).status_code, 200)
+
+    def test_wrong_password_unauthorized(self):
+        self.assertEqual(self.get("exporter", "nope").status_code, 401)
+
+    def test_malformed_headers_unauthorized(self):
+        for header in (
+            "Basic",
+            "Basic !!!notbase64",
+            "Basic " + b64encode(b"nocolon").decode(),
+        ):
+            with self.subTest(header=header):
+                self.assertEqual(self.get(header=header).status_code, 401)
+
+    def test_rate_limited_per_username(self):
+        limit = int(settings.RATE_LIMIT.split("/")[0])
+        for _ in range(limit):
+            self.assertEqual(self.get("exporter", "nope").status_code, 401)
+        self.assertEqual(self.get("exporter", self.password).status_code, 429)
+        self.assertEqual(self.get("plain", self.password).status_code, 403)
+
+    def test_valid_requests_not_rate_limited(self):
+        limit = int(settings.RATE_LIMIT.split("/")[0])
+        for _ in range(limit + 3):
+            self.assertEqual(self.get("exporter", self.password).status_code, 200)

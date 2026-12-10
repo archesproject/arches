@@ -213,19 +213,6 @@ class SearchExportTests(ArchesTestCase):
         self.assertEqual(request.user.username, "admin")
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
-    def test_login_via_basic_auth_rate_limited(self):
-        auth_string = "Basic " + b64encode(b"admin:admin").decode("utf-8")
-        request = RequestFactory().get(
-            reverse("api_export_results"),
-            HTTP_AUTHORIZATION=auth_string,
-            # In reality this would be added by django_ratelimit.
-            QUERY_STRING="limited=True",
-        )
-        request.user = User.objects.get(username="anonymous")
-        response = SearchExport().get(request)
-        self.assertEqual(request.user.username, "anonymous")
-        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
-
     def test_login_via_basic_auth_invalid(self):
         bad_auth_string = "Basic " + b64encode(b"admin:garbage").decode("utf-8")
         request = RequestFactory().get(

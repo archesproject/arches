@@ -268,7 +268,7 @@ class AuthTests(ArchesTestCase):
         ):
             with mock.patch(
                 "arches.app.utils.arches_crypto.AESCipher.decrypt",
-                return_value="123456",
+                return_value=pyotp.random_base32(),
             ):
                 with mock.patch("pyotp.TOTP.verify", return_value=True):
                     response = self.client.post(
