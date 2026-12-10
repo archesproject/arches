@@ -15,23 +15,31 @@ details = {
 }
 
 
+def _to_int(value, default):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
 class PagingFilter(BaseSearchFilter):
+    def _page(self):
+        return max(_to_int(self.request.GET.get(self.componentname), 1), 1)
+
     def append_dsl(self, search_query_object, **kwargs):
         export = self.request.GET.get("export", None)
         mobile_download = self.request.GET.get("mobiledownload", None)
-        page = (
-            1
-            if self.request.GET.get(self.componentname) == ""
-            else int(self.request.GET.get(self.componentname, 1))
-        )
+        page = self._page()
 
         if export is not None:
             limit = settings.SEARCH_RESULT_LIMIT
         elif mobile_download is not None:
-            limit = self.request.GET["resourcecount"]
+            limit = _to_int(
+                self.request.GET.get("resourcecount"), settings.SEARCH_ITEMS_PER_PAGE
+            )
         else:
             limit = settings.SEARCH_ITEMS_PER_PAGE
-        limit = int(self.request.GET.get("limit", limit))
+        limit = _to_int(self.request.GET.get("limit"), limit)
         search_query_object["query"].start = limit * int(page - 1)
         search_query_object["query"].limit = limit
 
@@ -42,11 +50,7 @@ class PagingFilter(BaseSearchFilter):
             <= settings.SEARCH_RESULT_LIMIT
             else settings.SEARCH_RESULT_LIMIT
         )
-        page = (
-            1
-            if self.request.GET.get(self.componentname) == ""
-            else int(self.request.GET.get(self.componentname, 1))
-        )
+        page = self._page()
 
         paginator, pages = get_paginator(
             self.request,
