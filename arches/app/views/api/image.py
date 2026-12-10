@@ -5,13 +5,15 @@ from django.views.decorators.csrf import csrf_exempt
 
 from arches.app.models import models
 from arches.app.models.tile import Tile as TileProxyModel
+from arches.app.utils.decorators import deprecated
 from arches.app.utils.response import JSONResponse
 from arches.app.views.api import APIBase
 
 
 @method_decorator(csrf_exempt, name="dispatch")
 class Images(APIBase):
-    # meant to handle uploading of full sized images from a mobile client
+    # Only used by the retired mobile collector app.
+    @deprecated
     def post(self, request):
         tileid = request.POST.get("tileid")
         fileid = request.POST.get("file_id")

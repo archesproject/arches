@@ -18,7 +18,6 @@ details = {
 class PagingFilter(BaseSearchFilter):
     def append_dsl(self, search_query_object, **kwargs):
         export = self.request.GET.get("export", None)
-        mobile_download = self.request.GET.get("mobiledownload", None)
         page = (
             1
             if self.request.GET.get(self.componentname) == ""
@@ -27,8 +26,6 @@ class PagingFilter(BaseSearchFilter):
 
         if export is not None:
             limit = settings.SEARCH_RESULT_LIMIT
-        elif mobile_download is not None:
-            limit = self.request.GET["resourcecount"]
         else:
             limit = settings.SEARCH_ITEMS_PER_PAGE
         limit = int(self.request.GET.get("limit", limit))
