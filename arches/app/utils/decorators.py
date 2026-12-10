@@ -85,6 +85,20 @@ def group_required(*group_names, raise_exception=False):
     return user_passes_test(in_groups)
 
 
+def plugin_permission_required(slug):
+    def decorator(function):
+        @functools.wraps(function)
+        def wrapper(request, *args, **kwargs):
+            plugin = models.Plugin.objects.get(slug=slug)
+            if request.user.has_perm("view_plugin", plugin):
+                return function(request, *args, **kwargs)
+            raise PermissionDenied
+
+        return wrapper
+
+    return decorator
+
+
 def can_edit_resource_instance(function):
     @functools.wraps(function)
     def wrapper(request, *args, **kwargs):
