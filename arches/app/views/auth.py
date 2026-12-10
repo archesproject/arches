@@ -36,7 +36,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone
 from django.utils.html import strip_tags
 from django.utils.translation import gettext as _
-from django.utils.http import urlencode
+from django.utils.http import urlencode, url_has_allowed_host_and_scheme
 from django.core.mail import EmailMultiAlternatives
 from django.urls import reverse
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
@@ -67,9 +67,17 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def get_safe_redirect_url(request, url, default=None):
+    if url and url_has_allowed_host_and_scheme(
+        url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return url
+    return default or reverse("home")
+
+
 class LoginView(View):
     def get(self, request):
-        next = request.GET.get("next", reverse("home"))
+        next = get_safe_redirect_url(request, request.GET.get("next"))
         registration_success = request.GET.get("registration_success")
 
         if request.GET.get("logout", None) is not None:
@@ -106,7 +114,7 @@ class LoginView(View):
     )
     def post(self, request):
         # POST request is taken to mean user is logging in
-        next = request.POST.get("next", reverse("home"))
+        next = get_safe_redirect_url(request, request.POST.get("next"))
 
         if getattr(request, "limited", False):
             return render(
@@ -579,7 +587,7 @@ class TwoFactorAuthenticationLoginView(View):
         password = request.POST.get("password", None)
         user = authenticate(username=username, password=password)
 
-        next = request.POST.get("next", reverse("home"))
+        next = get_safe_redirect_url(request, request.POST.get("next"))
         user_has_enabled_two_factor_authentication = request.POST.get(
             "user-has-enabled-two-factor-authentication", None
         )
@@ -755,7 +763,7 @@ class Token(View):
 
 class ExternalOauth(View):
     def start(request):
-        next = request.GET.get("next", reverse("home"))
+        next = get_safe_redirect_url(request, request.GET.get("next"))
         username = request.GET.get("username", None)
 
         token, user = ExternalOauthAuthenticationBackend.get_token_for_username(
@@ -791,6 +799,6 @@ class ExternalOauth(View):
                 user,
                 backend="arches.app.utils.external_oauth_backend.ExternalOauthAuthenticationBackend",
             )
-            return redirect(next_url)
+            return redirect(get_safe_redirect_url(request, next_url))
         else:
             return redirect("auth")
