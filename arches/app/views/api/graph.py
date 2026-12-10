@@ -6,9 +6,14 @@ from django.views.decorators.csrf import csrf_exempt
 from arches.app.models import models
 from arches.app.models.card import Card as CardProxyModel
 from arches.app.models.graph import Graph
+from arches.app.utils.decorators import group_required
 from arches.app.utils.betterJSONSerializer import JSONSerializer
 from arches.app.utils.response import JSONResponse
 from arches.app.views.api import APIBase
+
+graph_editor_required = method_decorator(
+    group_required("Graph Editor", raise_exception=True)
+)
 
 
 @method_decorator(csrf_exempt, name="dispatch")
@@ -76,6 +81,7 @@ class GraphHasUnpublishedChanges(APIBase):
         graph = models.GraphModel.objects.get(pk=graph_id)
         return JSONResponse(graph.has_unpublished_changes)
 
+    @graph_editor_required
     def post(self, request, graph_id=None):
         has_unpublished_changes = bool(
             request.POST.get("has_unpublished_changes") == "true"
@@ -97,6 +103,7 @@ class GraphIsActive(APIBase):
 
         return JSONResponse(graph.is_active)
 
+    @graph_editor_required
     def post(self, request, graph_id=None):
         try:
             is_active = bool(request.POST.get("is_active") == "true")
@@ -136,6 +143,7 @@ class DraftGraph(APIBase):
             }
         )
 
+    @graph_editor_required
     def post(self, request, graph_id):
         """
         Create a draft graph.
@@ -157,6 +165,7 @@ class DraftGraph(APIBase):
             }
         )
 
+    @graph_editor_required
     def delete(self, request, graph_id):
         """
         Delete a draft graph.
