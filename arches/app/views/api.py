@@ -1,4 +1,5 @@
 import binascii
+import filetype
 import json
 import logging
 import os
@@ -1146,6 +1147,9 @@ class SearchComponentData(APIBase):
         return JSONResponse(status=404)
 
 
+IMAGE_EXTENSION_ALIASES = {"jpeg": "jpg", "tiff": "tif"}
+
+
 @method_decorator(csrf_exempt, name="dispatch")
 class Images(APIBase):
     # meant to handle uploading of full sized images from a mobile client
@@ -1185,6 +1189,15 @@ class Images(APIBase):
             return JSONErrorResponse(_("File is not part of this tile"), status=400)
 
         extension = os.path.splitext(file_name)[1].lstrip(".").lower()
+        contents = file_data.read()
+        file_data.seek(0)
+        detected = filetype.guess(contents)
+        if extension not in settings.FILE_TYPES or (
+            detected
+            and IMAGE_EXTENSION_ALIASES.get(detected.extension, detected.extension)
+            != IMAGE_EXTENSION_ALIASES.get(extension, extension)
+        ):
+            return JSONErrorResponse(_("Invalid file type"), status=400)
         errors = FileValidator().validate_file_type(file_data, extension=extension)
         file_data.seek(0)
         if errors:
@@ -1192,7 +1205,7 @@ class Images(APIBase):
 
         image_file = existing or models.File(pk=fileid)
         image_file.tile = tile
-        image_file.path.save(file_name, ContentFile(file_data.read()))
+        image_file.path.save(file_name, ContentFile(contents))
         for image in images:
             image["url"] = image_file.path.url
             image["size"] = image_file.path.size

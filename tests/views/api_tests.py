@@ -977,6 +977,23 @@ class ImagesAPITests(ArchesTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertFalse(models.File.objects.filter(pk=self.file_id).exists())
 
+    def test_extension_must_be_allowed_and_match_content(self):
+        for name in ("a.html", "a.jpg"):
+            response = self.upload(
+                "ben",
+                file_name=name,
+                data=SimpleUploadedFile(name, self.png),
+            )
+            self.assertEqual(response.status_code, 400, name)
+            self.assertFalse(models.File.objects.filter(pk=self.file_id).exists())
+        with override_settings(FILE_TYPE_CHECKING=None):
+            response = self.upload("ben", file_name="a.html")
+            self.assertEqual(response.status_code, 400)
+        self.assertFalse(models.File.objects.filter(pk=self.file_id).exists())
+
+    def test_extension_case_insensitive(self):
+        self.assertEqual(self.upload("ben", file_name="a.PNG").status_code, 200)
+
     def test_editor_can_upload(self):
         self.assertEqual(self.upload("ben").status_code, 200)
         image_file = models.File.objects.get(pk=self.file_id)
