@@ -13,8 +13,11 @@ You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
+from unittest import mock
+
 from django.contrib.auth.models import User
 from django.contrib.auth.models import Group
+from django.core.cache import caches
 from guardian.shortcuts import assign_perm, remove_perm
 from arches.app.models.models import Node, NodeGroup
 from arches.app.models.resource import Resource
@@ -260,3 +263,20 @@ class PermissionTests(ArchesTestCase):
 
         # Test that system settings graph is not returned for any user
         self.assertNotIn(settings.SYSTEM_SETTINGS_RESOURCE_MODEL_ID, graphids)
+
+    def test_has_perm_uses_framework_permission_backend(self):
+        nodegroup = NodeGroup.objects.filter(node__graph_id=self.data_type_graphid)[0]
+        assign_perm("models.read_nodegroup", self.user, nodegroup)
+        caches["user_permission"].clear()
+        self.assertTrue(self.user.has_perm("models.read_nodegroup", nodegroup))
+
+        class DenyBackend:
+            def has_perm(self, user_obj, perm, obj=None):
+                return False
+
+        framework = mock.Mock()
+        framework.get_permission_backend.return_value = DenyBackend()
+        with mock.patch(
+            "arches.app.utils.permission_backend._PERMISSION_FRAMEWORK", framework
+        ):
+            self.assertFalse(self.user.has_perm("models.read_nodegroup", nodegroup))
