@@ -9,11 +9,15 @@ export type {
 } from "@/arches_vue_components/datatypes/domain/types.ts";
 export type { EDTFAliasedNodeData } from "@/arches_vue_components/datatypes/edtf/types.ts";
 export type {
+    ExternalDomainAliasedNodeData,
+    ExternalDomainOption,
+    ExternalDomainOptionId,
+} from "@/arches_vue_components/datatypes/external-domain/types.ts";
+export type {
     FileListAliasedNodeData,
     FileReference,
 } from "@/arches_vue_components/datatypes/file-list/types.ts";
 export type { GeoJSONFeatureCollectionAliasedNodeData } from "@/arches_vue_components/datatypes/geojson-feature-collection/types.ts";
-export type { LanguageAliasedNodeData } from "@/arches_vue_components/datatypes/language/types.ts";
 export type { NodeValueAliasedNodeData } from "@/arches_vue_components/datatypes/node-value/types.ts";
 export type { NonLocalizedTextAliasedNodeData } from "@/arches_vue_components/datatypes/non-localized-text/types.ts";
 export type { NumberAliasedNodeData } from "@/arches_vue_components/datatypes/number/types.ts";
