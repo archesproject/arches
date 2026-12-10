@@ -28,6 +28,8 @@ from django.urls import reverse
 from django.contrib.auth.models import Group, User
 from django.core.cache import cache
 from django.core import management
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test.client import RequestFactory
 from django.test.utils import override_settings
 from django.test.utils import captured_stdout
@@ -898,3 +900,88 @@ class SearchExportAPITests(ArchesTestCase):
         limit = int(settings.RATE_LIMIT.split("/")[0])
         for _ in range(limit + 3):
             self.assertEqual(self.get("exporter", self.password).status_code, 200)
+
+
+class ImagesAPITests(ArchesTestCase):
+    graph_fixtures = ["All_Datatypes"]
+    graph_id = "d71a8f56-987f-4fd1-87b5-538378740f15"
+    nodegroup_id = node_id = "1d1bfbea-c8bf-11ed-bf64-0242ac130009"
+    file_id = "64d698ae-9c5f-433c-967a-f037261dc369"
+    png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\xff"
+        b"\xff?\x00\x05\xfe\x02\xfe\xa7\x9d\x81\x81\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        add_users()
+        resource = Resource.objects.create(graph_id=cls.graph_id)
+        cls.tile = models.TileModel.objects.create(
+            nodegroup_id=cls.nodegroup_id,
+            resourceinstance=resource,
+            data={
+                cls.node_id: [
+                    {"file_id": cls.file_id, "name": "a.png", "url": "", "size": 0}
+                ]
+            },
+        )
+        cls.url = reverse("images")
+
+    def tearDown(self):
+        for image_file in models.File.objects.all():
+            image_file.path.delete(save=False)
+
+    def upload(self, username=None, **overrides):
+        if username:
+            self.client.login(username=username, password="Test12345!")
+        else:
+            self.client.logout()
+        payload = {
+            "tileid": str(self.tile.pk),
+            "nodeid": self.node_id,
+            "file_id": self.file_id,
+            "file_name": "a.png",
+            "data": SimpleUploadedFile("a.png", self.png, content_type="image/png"),
+        }
+        payload.update(overrides)
+        return self.client.post(self.url, payload)
+
+    def test_anonymous_rejected(self):
+        self.assertEqual(self.upload().status_code, 401)
+        self.assertFalse(models.File.objects.filter(pk=self.file_id).exists())
+
+    def test_user_without_edit_permission_rejected(self):
+        User.objects.create_user(username="nobody", password="Test12345!")
+        self.assertEqual(self.upload("nobody").status_code, 403)
+        self.assertFalse(models.File.objects.filter(pk=self.file_id).exists())
+
+    def test_file_not_in_tile_rejected_and_existing_file_untouched(self):
+        other_id = str(uuid.uuid4())
+        existing = models.File.objects.create(fileid=other_id)
+        existing.path.save("orig.png", ContentFile(b"original"))
+        original_path = existing.path.name
+        response = self.upload("ben", file_id=other_id)
+        self.assertEqual(response.status_code, 400)
+        existing.refresh_from_db()
+        self.assertEqual(existing.path.name, original_path)
+        self.assertEqual(existing.path.read(), b"original")
+
+    def test_disallowed_file_type_rejected(self):
+        response = self.upload(
+            "ben",
+            file_name="a.exe",
+            data=SimpleUploadedFile("a.exe", b"MZ\x90\x00\x03"),
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(models.File.objects.filter(pk=self.file_id).exists())
+
+    def test_editor_can_upload(self):
+        self.assertEqual(self.upload("ben").status_code, 200)
+        image_file = models.File.objects.get(pk=self.file_id)
+        self.assertEqual(image_file.tile_id, self.tile.pk)
+        self.tile.refresh_from_db()
+        entry = self.tile.data[self.node_id][0]
+        self.assertEqual(entry["url"], image_file.path.url)
+        self.assertEqual(entry["size"], len(self.png))
