@@ -17,6 +17,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
 import json
+from unittest import mock
 from http import HTTPStatus
 
 from tests.base_test import ArchesTestCase
@@ -32,6 +33,7 @@ from arches.app.utils.betterJSONSerializer import JSONSerializer
 from arches.app.views.search import search_results
 from guardian.shortcuts import assign_perm
 from arches.app.search.components.base import SearchFilterFactory
+from arches.app.search.components.paging_filter import PagingFilter
 from arches.app.search.search_engine_factory import SearchEngineFactory
 from arches.app.search.elasticsearch_dsl_builder import Query, Bool, Match, Nested
 from arches.app.search.mappings import TERMS_INDEX, CONCEPTS_INDEX, RESOURCES_INDEX
@@ -957,6 +959,22 @@ class SearchTests(ArchesTestCase):
         query = {"term-filter": term_filter}
         response_json = get_response_json(self.client, query=query)
         self.assertEqual(response_json["results"]["hits"]["total"]["value"], 0)
+
+    def test_search_error_does_not_reflect_input(self):
+        payload = "<script>alert(1)</script>"
+        url = reverse("search_results")
+
+        with mock.patch.object(
+            PagingFilter, "append_dsl", side_effect=ValueError(payload)
+        ):
+            response = self.client.get(url)
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn(payload, response.content.decode())
+        self.assertIn("Search failed.", response.content.decode())
+
+        response = self.client.get(url, {"search-view": payload})
+        self.assertGreaterEqual(response.status_code, 400)
+        self.assertNotIn(payload, response.content.decode())
 
 
 def extract_pks(response_json):
