@@ -37,7 +37,7 @@ from unittest import mock
 
 from arches.app.models.models import UserProfile
 from arches.app.models.system_settings import settings
-from arches.app.views.auth import LoginView
+from arches.app.views.auth import LoginView, ExternalOauth
 from arches.app.views.concept import RDMView
 from arches.app.utils.arches_crypto import AESCipher
 from arches.app.utils.betterJSONSerializer import JSONSerializer
@@ -90,6 +90,58 @@ class AuthTests(ArchesTestCase):
 
         self.assertTrue(response.status_code == 302)
         self.assertTrue(response.get("location") == reverse("home"))
+
+    def test_login_next_redirect_validation(self):
+        cases = {
+            "https://evil.example/x": reverse("home"),
+            "//evil.example/x": reverse("home"),
+            "/some/local/path": "/some/local/path",
+        }
+        for next_url, expected in cases.items():
+            request = self.factory.post(
+                reverse("auth"),
+                {"username": "test", "password": "password", "next": next_url},
+            )
+            request.user = self.user
+            apply_middleware(request)
+            response = LoginView.as_view()(request)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.get("location"), expected)
+
+    def test_two_factor_login_rejects_offsite_next(self):
+        settings.ENABLE_TWO_FACTOR_AUTHENTICATION = True
+        with (
+            mock.patch(
+                "arches.app.models.models.UserProfile.encrypted_mfa_hash",
+                new_callable=mock.PropertyMock,
+                return_value="123456",
+            ),
+            mock.patch(
+                "arches.app.utils.arches_crypto.AESCipher.decrypt",
+                return_value=pyotp.random_base32(),
+            ),
+            mock.patch("pyotp.TOTP.verify", return_value=True),
+        ):
+            response = self.client.post(
+                reverse("two-factor-authentication-login"),
+                {
+                    "username": "test",
+                    "password": "password",
+                    "user-has-enabled-two-factor-authentication": True,
+                    "two-factor-authentication": "123456",
+                    "next": "https://evil.example/x",
+                },
+            )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.get("location"), reverse("home"))
+
+    def test_oauth_log_in_rejects_external_next(self):
+        request = self.factory.get(reverse("auth"))
+        request.user = self.user
+        apply_middleware(request)
+        with mock.patch("arches.app.views.auth.login"):
+            response = ExternalOauth.log_user_in(request, self.user, "//evil.example/x")
+        self.assertEqual(response.get("location"), reverse("home"))
 
     def test_login_w_email(self):
         """
