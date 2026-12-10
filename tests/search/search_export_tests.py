@@ -34,6 +34,12 @@ from tests.utils.search_test_utils import sync_es
 # python manage.py test tests.search.search_export_tests --settings="tests.test_settings"
 
 
+@override_settings(
+    CACHES={
+        **settings.CACHES,
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    }
+)
 class SearchExportTests(ArchesTestCase):
     graph_fixtures = ["Search Test Model"]
 
@@ -323,12 +329,6 @@ class SearchExportTests(ArchesTestCase):
                 response, _ = self._export(header)
                 self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
 
-    @override_settings(
-        CACHES={
-            **settings.CACHES,
-            "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
-        },
-    )
     def test_basic_auth_rate_limited_per_username(self):
         cache.clear()
         self.addCleanup(cache.clear)
@@ -337,6 +337,14 @@ class SearchExportTests(ArchesTestCase):
             self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
         response, _ = self._export(self._basic("admin", "admin"))
         self.assertEqual(response.status_code, HTTPStatus.TOO_MANY_REQUESTS)
+
+    def test_valid_requests_not_rate_limited(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self._make_user("exporter", "pw", exporter=True)
+        for _i in range(int(settings.RATE_LIMIT.split("/")[0]) + 3):
+            response, _ = self._export(self._basic("exporter", "pw"))
+            self.assertNotEqual(response.status_code, HTTPStatus.TOO_MANY_REQUESTS)
 
     def test_script_prefix(self):
         prefix = get_script_prefix()
