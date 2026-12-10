@@ -27,7 +27,7 @@ from django.core.files.base import ContentFile
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_variables
-from django_ratelimit.core import is_ratelimited
+from django_ratelimit.core import get_usage, is_ratelimited
 from arches.app.models import models
 from arches.app.models.concept import Concept
 from arches.app.models.card import Card as CardProxyModel
@@ -1085,7 +1085,7 @@ class Plugins(View):
 
 
 class SearchExport(View):
-    @sensitive_variables("user_cred", "request_auth")
+    @sensitive_variables("request_auth", "user_cred", "password")
     def get(self, request):
         from arches.app.search.search_export import (
             SearchResultsExporter,
@@ -1103,16 +1103,18 @@ class SearchExport(View):
                     username, password = user_cred
                 except (IndexError, ValueError, binascii.Error):
                     return JSONErrorResponse(status=HTTPStatus.UNAUTHORIZED)
-                if is_ratelimited(
-                    request,
+                rate_args = dict(
+                    request=request,
                     group="api_search_export",
                     key=lambda group, req: username,
                     rate=settings.RATE_LIMIT,
-                    increment=True,
-                ):
+                )
+                usage = get_usage(**rate_args, increment=False)
+                if usage and usage["count"] >= usage["limit"]:
                     return JSONErrorResponse(status=HTTPStatus.TOO_MANY_REQUESTS)
                 user = authenticate(username=username, password=password)
                 if user is None:
+                    is_ratelimited(**rate_args, increment=True)  # failures only
                     return JSONErrorResponse(status=HTTPStatus.UNAUTHORIZED)
                 request.user = user
         if not group_required_for_user(request.user, "Resource Exporter"):

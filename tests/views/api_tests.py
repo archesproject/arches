@@ -826,6 +826,9 @@ class ResourceAPITests(ArchesTestCase):
             )
 
 
+@override_settings(
+    CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+)
 class SearchExportAPITests(ArchesTestCase):
     @classmethod
     def setUpTestData(cls):
@@ -884,13 +887,14 @@ class SearchExportAPITests(ArchesTestCase):
             with self.subTest(header=header):
                 self.assertEqual(self.get(header=header).status_code, 401)
 
-    @override_settings(
-        CACHES={
-            "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
-        },
-    )
     def test_rate_limited_per_username(self):
         limit = int(settings.RATE_LIMIT.split("/")[0])
-        statuses = [self.get("exporter", "nope").status_code for _ in range(limit + 2)]
-        self.assertEqual(statuses, [401] * limit + [429, 429])
+        for _ in range(limit):
+            self.assertEqual(self.get("exporter", "nope").status_code, 401)
+        self.assertEqual(self.get("exporter", self.password).status_code, 429)
         self.assertEqual(self.get("plain", self.password).status_code, 403)
+
+    def test_valid_requests_not_rate_limited(self):
+        limit = int(settings.RATE_LIMIT.split("/")[0])
+        for _ in range(limit + 3):
+            self.assertEqual(self.get("exporter", self.password).status_code, 200)
