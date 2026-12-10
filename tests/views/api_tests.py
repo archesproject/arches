@@ -985,3 +985,21 @@ class ImagesAPITests(ArchesTestCase):
         entry = self.tile.data[self.node_id][0]
         self.assertEqual(entry["url"], image_file.path.url)
         self.assertEqual(entry["size"], len(self.png))
+
+    def test_editor_can_upload_to_provisional_entry(self):
+        ben = User.objects.get(username="ben")
+        provisional = {"file_id": self.file_id, "name": "a.png", "url": "", "size": 0}
+        tile = models.TileModel.objects.get(pk=self.tile.pk)
+        original_data = tile.data
+        tile.data = {self.node_id: []}
+        tile.provisionaledits = {
+            str(ben.pk): {"value": {self.node_id: [provisional]}, "action": "create"}
+        }
+        tile.save()
+        self.assertEqual(self.upload("ben").status_code, 200)
+        tile.refresh_from_db()
+        entry = tile.provisionaledits[str(ben.pk)]["value"][self.node_id][0]
+        self.assertEqual(entry["size"], len(self.png))
+        self.assertTrue(entry["url"])
+        self.assertEqual(tile.data, {self.node_id: []})
+        self.assertNotEqual(tile.data, original_data)
