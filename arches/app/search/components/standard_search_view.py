@@ -235,10 +235,7 @@ class StandardSearchView(BaseSearchView):
             append_instance_permission_filter_dsl(self.request, search_query_object)
         except Exception as err:
             logger.exception(err)
-            message = {
-                "message": _("Error: {0}. Search failed.").format(str(err)),
-            }
-            raise Exception(message)
+            raise Exception({"message": _("Search failed.")})
 
         if returnDsl:
             return response_object, search_query_object

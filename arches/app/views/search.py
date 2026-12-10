@@ -260,11 +260,9 @@ def search_results(request, returnDsl=False):
     search_filter_factory = SearchFilterFactory(request)
     searchview_component_instance = search_filter_factory.get_searchview_instance()
     if not searchview_component_instance:
-        unavailable_searchview_name = search_filter_factory.get_searchview_name()
-        message = _("No search-view named {0}").format(unavailable_searchview_name)
         return JSONErrorResponse(
             _("Search Failed"),
-            message,
+            _("Unknown search view"),
             status=400,
         )
 

@@ -17,6 +17,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
 import json
+from unittest import mock
 import uuid
 from http import HTTPStatus
 
@@ -634,6 +635,30 @@ class SearchTests(ArchesTestCase):
         response = search_results(request)
         response_json = json.loads(response.content)
         self.assertEqual(response_json["results"]["hits"]["total"]["value"], 1)
+
+    def test_search_error_does_not_reflect_input(self):
+        payload = "<script>alert(1)</script>"
+        request = HttpRequest()
+        request.method = "GET"
+        request.user = User.objects.get(username="anonymous")
+        with mock.patch(
+            "arches.app.search.components.paging_filter.PagingFilter.append_dsl",
+            side_effect=ValueError(payload),
+        ):
+            response = search_results(request)
+        self.assertEqual(response.status_code, 500)
+        self.assertNotIn("alert(1)", response.content.decode())
+        self.assertIn("Search failed.", response.content.decode())
+
+    def test_unknown_search_view_does_not_reflect_input(self):
+        payload = "<script>alert(1)</script>"
+        request = HttpRequest()
+        request.method = "GET"
+        request.user = User.objects.get(username="anonymous")
+        request.GET["search-view"] = payload
+        response = search_results(request)
+        self.assertEqual(response.status_code, 400)
+        self.assertNotIn("alert(1)", response.content.decode())
 
     def test_term_search_on_resource_instance_id(self):
         """
