@@ -8,7 +8,9 @@ from django.core import management
 from django.test import TestCase
 from django.test.utils import captured_stdout
 from django.core.management.base import CommandError
+from rdflib import Literal, URIRef
 from rdflib.graph import Graph
+from rdflib.namespace import DCTERMS, RDF, SKOS
 
 from arches.app.models.models import (
     Node,
@@ -1248,3 +1250,23 @@ class BulkChangeURLTests(TestCase):
             self.command._resolve_graph(None)
 
         self.assertIn("Please provide a valid graph id or slug", str(error.exception))
+
+
+class SKOSDctermsImportTests(TestCase):
+    def test_dcterms_description_imported_as_list_item_value(self):
+        g = Graph()
+        scheme = URIRef("http://example.com/scheme/test")
+        concept = URIRef("http://example.com/concept/test")
+        g.add((scheme, RDF.type, SKOS.ConceptScheme))
+        g.add((scheme, DCTERMS.title, Literal("Test")))
+        g.add((concept, RDF.type, SKOS.Concept))
+        g.add((concept, SKOS.inScheme, scheme))
+        g.add((concept, SKOS.prefLabel, Literal("Test Concept", lang="en")))
+        g.add((concept, DCTERMS.description, Literal("A description.", lang="en")))
+
+        SKOSReader().save_controlled_lists_from_skos(g)
+
+        item = List.objects.get(name="Test").list_items.first()
+        self.assertTrue(
+            item.list_item_values.filter(valuetype_id="description").exists()
+        )
