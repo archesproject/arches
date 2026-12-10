@@ -19,7 +19,9 @@ from arches.app.search.search_export import SearchResultsExporter
 from arches.app.utils.skos import SKOSReader
 
 from django.conf import settings
+from django.core.cache import cache
 from django.contrib.auth.models import Group, User
+from django.test import override_settings
 from django.test.client import RequestFactory
 from django.urls import get_script_prefix, reverse, set_script_prefix
 from guardian.shortcuts import assign_perm
@@ -32,6 +34,12 @@ from tests.utils.search_test_utils import sync_es
 # python manage.py test tests.search.search_export_tests --settings="tests.test_settings"
 
 
+@override_settings(
+    CACHES={
+        **settings.CACHES,
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    }
+)
 class SearchExportTests(ArchesTestCase):
     graph_fixtures = ["Search Test Model"]
 
@@ -258,40 +266,85 @@ class SearchExportTests(ArchesTestCase):
             f"Expected restricted nodegroup's value to be empty, got {restricted_value!r}",
         )
 
+    def _export(self, auth=None, user=None):
+        kwargs = {"HTTP_AUTHORIZATION": auth} if auth is not None else {}
+        request = RequestFactory().get(reverse("api_export_results"), **kwargs)
+        request.user = user or User.objects.get(username="anonymous")
+        return SearchExport().get(request), request
+
+    @staticmethod
+    def _basic(username, password):
+        return "Basic " + b64encode(f"{username}:{password}".encode()).decode()
+
+    def _make_user(self, username, password, exporter=False):
+        user = User.objects.create_user(username, f"{username}@test.com", password)
+        if exporter:
+            user.groups.add(Group.objects.get(name="Resource Exporter"))
+        return user
+
     def test_login_via_basic_auth_good(self):
-        auth_string = "Basic " + b64encode(b"admin:admin").decode("utf-8")
-        request = RequestFactory().get(
-            reverse("api_export_results"),
-            HTTP_AUTHORIZATION=auth_string,
-        )
-        request.user = User.objects.get(username="anonymous")
-        response = SearchExport().get(request)
+        response, request = self._export(self._basic("admin", "admin"))
         self.assertEqual(request.user.username, "admin")
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
 
-    def test_login_via_basic_auth_rate_limited(self):
-        auth_string = "Basic " + b64encode(b"admin:admin").decode("utf-8")
-        request = RequestFactory().get(
-            reverse("api_export_results"),
-            HTTP_AUTHORIZATION=auth_string,
-            # In reality this would be added by django_ratelimit.
-            QUERY_STRING="limited=True",
-        )
-        request.user = User.objects.get(username="anonymous")
-        response = SearchExport().get(request)
-        self.assertEqual(request.user.username, "anonymous")
-        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
-
     def test_login_via_basic_auth_invalid(self):
-        bad_auth_string = "Basic " + b64encode(b"admin:garbage").decode("utf-8")
-        request = RequestFactory().get(
-            reverse("api_export_results"),
-            HTTP_AUTHORIZATION=bad_auth_string,
-        )
-        request.user = User.objects.get(username="anonymous")
-        response = SearchExport().get(request)
+        response, request = self._export(self._basic("admin", "garbage"))
         self.assertEqual(request.user.username, "anonymous")
         self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
+
+    def test_anonymous_forbidden_when_removed_from_exporter_group(self):
+        exporters = Group.objects.get(name="Resource Exporter")
+        exporters.user_set.remove(User.objects.get(username="anonymous"))
+        response = self.client.get(reverse("api_export_results"))
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+    def test_anonymous_allowed_by_default(self):
+        # Migration 8010 puts the anonymous user in the Resource Exporter group.
+        response = self.client.get(reverse("api_export_results"))
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    def test_non_exporter_forbidden(self):
+        response, _ = self._export(self._basic("unprivileged_user", "test"))
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
+    def test_exporter_allowed(self):
+        self._make_user("exporter", "pw", exporter=True)
+        response, _ = self._export(self._basic("exporter", "pw"))
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    def test_password_with_colon(self):
+        self._make_user("colon_user", "pa:ss:word", exporter=True)
+        response, request = self._export(self._basic("colon_user", "pa:ss:word"))
+        self.assertEqual(request.user.username, "colon_user")
+        self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND)
+
+    def test_malformed_auth_header(self):
+        for header in (
+            "Basic",
+            "Basic !!!notbase64",
+            "Basic " + b64encode(b"nocolon").decode(),
+            "Basic " + b64encode(b"\xff\xfe:x").decode(),
+        ):
+            with self.subTest(header=header):
+                response, _ = self._export(header)
+                self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
+
+    def test_basic_auth_rate_limited_per_username(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        for i in range(int(settings.RATE_LIMIT.split("/")[0])):
+            response, _ = self._export(self._basic("admin", f"wrong{i}"))
+            self.assertEqual(response.status_code, HTTPStatus.UNAUTHORIZED)
+        response, _ = self._export(self._basic("admin", "admin"))
+        self.assertEqual(response.status_code, HTTPStatus.TOO_MANY_REQUESTS)
+
+    def test_valid_requests_not_rate_limited(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self._make_user("exporter", "pw", exporter=True)
+        for _i in range(int(settings.RATE_LIMIT.split("/")[0]) + 3):
+            response, _ = self._export(self._basic("exporter", "pw"))
+            self.assertNotEqual(response.status_code, HTTPStatus.TOO_MANY_REQUESTS)
 
     def test_script_prefix(self):
         prefix = get_script_prefix()
