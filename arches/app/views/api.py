@@ -1177,7 +1177,7 @@ class Images(APIBase):
 
         images = [
             image
-            for image in (tile.data.get(nodeid) or [])
+            for image in (tile.get_tile_data(request.user.pk).get(nodeid) or [])
             if isinstance(image, dict) and image.get("file_id") == fileid
         ]
         existing = models.File.objects.filter(pk=fileid).first()
