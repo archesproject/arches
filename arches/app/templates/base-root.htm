@@ -16,6 +16,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 -->
 {% load static %}
+{% load template_tags %}
 {% load webpack_static from webpack_loader %}
 {% load render_bundle from webpack_loader %}
 
@@ -65,6 +66,8 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 <body dir="{{ app_settings.ACTIVE_LANGUAGE_DIR }}" {% block body_attributes %}{% endblock %}>
     {% block loading_mask %}
     {% endblock loading_mask %}
+
+    {% default_admin_password_banner %}
 
     {% block body %}
     {% endblock body %}
