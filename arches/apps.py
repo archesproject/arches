@@ -236,22 +236,3 @@ def warn_mapbox_api_key_deprecated(app_configs, **kwargs):
             )
         )
     return errors
-
-
-@register(Tags.staticfiles)
-def warn_missing_vendor_static_files(app_configs, **kwargs):
-    from django.contrib.staticfiles import finders
-
-    stats_file = settings.WEBPACK_LOADER["DEFAULT"]["STATS_FILE"]
-    if os.path.exists(stats_file) and not finders.find(
-        "node_modules/jquery/dist/jquery.min.js"
-    ):
-        return [
-            Warning(
-                msg="The webpack build does not contain vendor files from node_modules (e.g. jQuery).",
-                hint="Update your project's webpack/webpack.common.js (see `python manage.py updateproject`) and rebuild.",
-                obj=settings.APP_NAME,
-                id="arches.W005",
-            )
-        ]
-    return []

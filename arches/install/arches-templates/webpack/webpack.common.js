@@ -121,18 +121,6 @@ module.exports = () => {
 
         const archesCorePackageJSON = require(archesCorePackageJSONFilepath);
 
-        // vendor file list lives in arches core so existing projects pick up changes
-        const { CORE_VENDOR_ASSETS, VendorAssetsPlugin, readExtraAssets } = require(
-            Path.join(Path.dirname(archesCorePackageJSONFilepath), 'webpack', 'webpack-utils', 'vendor-assets.js')
-        );
-        const vendorAssets = [
-            ...CORE_VENDOR_ASSETS,
-            ...readExtraAssets([
-                Path.resolve(PROJECT_RELATIVE_NODE_MODULES_PATH, '..'),
-                ...Object.values(ARCHES_APPLICATIONS_PATHS).map((appPath) => Path.resolve(__dirname, appPath, '..')),
-            ]),
-        ];
-
         const parsedArchesCoreNodeModulesAliases = Object.entries(archesCorePackageJSON['nodeModulesPaths']).reduce((acc, [alias, subPath]) => {
             // handles for node_modules -esque sources shipped inside arches core's media directory
             if (subPath.startsWith('plugins/') || subPath.startsWith('js/')) {
@@ -366,7 +354,6 @@ module.exports = () => {
             },
             plugins: [
                 new CleanWebpackPlugin(),
-                new VendorAssetsPlugin({ nodeModulesPath: PROJECT_RELATIVE_NODE_MODULES_PATH, assets: vendorAssets }),
                 new webpack.DefinePlugin(universalConstants),
                 new webpack.DefinePlugin({
                     ARCHES_URLS: webpack.DefinePlugin.runtimeValue(

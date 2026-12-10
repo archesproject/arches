@@ -15,16 +15,16 @@ class StaticFilesFinderMediaRoot(AppDirectoriesFinder):
 
 
 class StaticFilesFinderNodeModules(AppDirectoriesFinder):
-    """Deprecated: node_modules files the browser needs are copied into the
-    webpack build output (see webpack/webpack-utils/vendor-assets.js)."""
+    """Deprecated: `build_staticfiles_dirs` now serves only the node_modules
+    paths that templates load."""
 
     source_dir = os.path.normpath(os.path.join("..", "node_modules"))
 
     def __init__(self, *args, **kwargs):
         warnings.warn(
             "StaticFilesFinderNodeModules is deprecated and will be removed in "
-            "Arches 9.0. Remove it from STATICFILES_FINDERS and list any "
-            "node_modules files you serve in `staticNodeModules` in package.json.",
+            "Arches 9.0. Remove it from STATICFILES_FINDERS and add a "
+            "STATICFILES_DIRS entry for any other node_modules files you serve.",
             DeprecationWarning,
             stacklevel=2,
         )
@@ -87,6 +87,20 @@ def list_arches_app_labels_and_paths():
     return lookup
 
 
+# Only the node_modules paths loaded by templates are served as static files.
+NODE_MODULES_STATIC_PATHS = (
+    "font-awesome",
+    "jqtree",
+    "jquery/dist",
+    "jquery-validation/dist",
+    "jqueryui",
+    "knockout/build/output",
+    "normalize.css",
+    "primeicons",
+    "underscore",
+)
+
+
 def build_staticfiles_dirs(*, app_root=None, additional_directories=None):
     """
     Builds a STATICFILES_DIRS tuple for this project (additional_directories,
@@ -107,6 +121,16 @@ def build_staticfiles_dirs(*, app_root=None, additional_directories=None):
         if app_root:
             directories.append(os.path.join(app_root, "media", "build"))
             directories.append(os.path.join(app_root, "media"))
+            node_modules_directory = os.path.normpath(
+                os.path.join(app_root, "..", "node_modules")
+            )
+            for package_path in NODE_MODULES_STATIC_PATHS:
+                directories.append(
+                    (
+                        f"node_modules/{package_path}",
+                        os.path.join(node_modules_directory, package_path),
+                    )
+                )
 
         return tuple(directories)
     except Exception as e:
