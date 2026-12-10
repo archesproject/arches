@@ -36,7 +36,7 @@ from oauth2_provider.models import AccessToken, Application
 
 from arches.app.models.models import UserProfile
 from arches.app.models.system_settings import settings
-from arches.app.views.auth import LoginView, get_safe_next_url
+from arches.app.views.auth import LoginView, get_safe_redirect_url
 from arches.app.views.concept import RDMView
 from arches.app.utils.external_oauth_backend import ExternalOauthAuthenticationBackend
 from arches.app.utils.arches_crypto import AESCipher
@@ -173,7 +173,7 @@ class AuthTests(ArchesTestCase):
         for off_site_next_url in off_site_next_urls:
             with self.subTest(next_url=off_site_next_url):
                 self.assertEqual(
-                    get_safe_next_url(request, off_site_next_url),
+                    get_safe_redirect_url(request, off_site_next_url),
                     settings.LOGIN_REDIRECT_URL,
                 )
 
@@ -186,18 +186,18 @@ class AuthTests(ArchesTestCase):
         ]:
             with self.subTest(next_url=same_origin_next_url):
                 self.assertEqual(
-                    get_safe_next_url(request, same_origin_next_url),
+                    get_safe_redirect_url(request, same_origin_next_url),
                     same_origin_next_url,
                 )
 
     def test_secure_requests_reject_insecure_next_urls(self):
         secure_request = self.factory.get(reverse("auth"), secure=True)
         self.assertEqual(
-            get_safe_next_url(secure_request, "http://testserver/search"),
+            get_safe_redirect_url(secure_request, "http://testserver/search"),
             settings.LOGIN_REDIRECT_URL,
         )
         self.assertEqual(
-            get_safe_next_url(secure_request, "https://testserver/search"),
+            get_safe_redirect_url(secure_request, "https://testserver/search"),
             "https://testserver/search",
         )
 

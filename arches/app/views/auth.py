@@ -71,7 +71,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def get_safe_next_url(request, requested_next_url):
+def get_safe_redirect_url(request, requested_next_url):
     if url_has_allowed_host_and_scheme(
         requested_next_url,
         allowed_hosts={request.get_host()},
@@ -83,7 +83,7 @@ def get_safe_next_url(request, requested_next_url):
 
 class LoginView(View):
     def get(self, request):
-        next = get_safe_next_url(request, request.GET.get("next"))
+        next = get_safe_redirect_url(request, request.GET.get("next"))
         registration_success = request.GET.get("registration_success")
 
         if request.GET.get("logout", None) is not None:
@@ -124,7 +124,7 @@ class LoginView(View):
     )
     def post(self, request):
         # POST request is taken to mean user is logging in
-        next = get_safe_next_url(request, request.POST.get("next"))
+        next = get_safe_redirect_url(request, request.POST.get("next"))
 
         if getattr(request, "limited", False):
             return render(
@@ -629,7 +629,7 @@ class TwoFactorAuthenticationLoginView(View):
         password = request.POST.get("password", None)
         user = authenticate(username=username, password=password)
 
-        next = get_safe_next_url(request, request.POST.get("next"))
+        next = get_safe_redirect_url(request, request.POST.get("next"))
         user_has_enabled_two_factor_authentication = request.POST.get(
             "user-has-enabled-two-factor-authentication", None
         )
@@ -806,7 +806,7 @@ class Token(View):
 
 class ExternalOauth(View):
     def start(request):
-        next = get_safe_next_url(request, request.GET.get("next"))
+        next = get_safe_redirect_url(request, request.GET.get("next"))
         username = request.GET.get("username", None)
 
         token, user = ExternalOauthAuthenticationBackend.get_token_for_username(
