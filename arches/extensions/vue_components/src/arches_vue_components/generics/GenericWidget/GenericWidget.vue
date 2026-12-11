@@ -102,7 +102,9 @@ const widgetNodeValue = computed<unknown>(() => {
     if (value !== undefined) {
         return value ?? null;
     }
-    return resolvedCardXNodeXWidgetData.value?.config?.defaultValue ?? null;
+    return (
+        resolvedCardXNodeXWidgetData.value?.node?.config?.defaultValue ?? null
+    );
 });
 
 watch(isCombinedLoading, (newValue) => {
