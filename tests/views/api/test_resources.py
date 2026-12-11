@@ -1061,6 +1061,26 @@ class ResourceInstanceLifecycleStateTest(ArchesTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["name"], "State 1")
 
+    def test_lifecycle_state_of_a_missing_resource_is_not_found(self):
+        self.client.login(username="admin", password="admin")
+        missing_resource_url = reverse(
+            "api_resource_instance_lifecycle_state", args=[self.resource_id]
+        )
+        url_without_resource_id = reverse(
+            "api_resource_instance_lifecycle_state", args=[""]
+        )
+        for url in (missing_resource_url, url_without_resource_id):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, HTTPStatus.NOT_FOUND)
+                self.assertEqual(
+                    self.client.post(
+                        url,
+                        data=json.dumps(str(self.new_lifecycle_state_id)),
+                        content_type="application/json",
+                    ).status_code,
+                    HTTPStatus.NOT_FOUND,
+                )
+
     @patch("arches.app.models.resource.Resource.objects.get")
     @patch("arches.app.models.models.ResourceInstance.objects.get")
     @patch("arches.app.models.models.ResourceInstanceLifecycleState.objects.get")

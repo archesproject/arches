@@ -6,6 +6,7 @@ import uuid
 from http import HTTPStatus
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -619,11 +620,17 @@ class ResourceInstanceLifecycleStates(APIBase):
 
 class ResourceInstanceLifecycleState(APIBase):
     def get(self, request, resourceid):
-        resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
+        try:
+            resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
+        except (models.ResourceInstance.DoesNotExist, ValidationError):
+            return JSONErrorResponse(_("Resource instance not found"), status=404)
         return JSONResponse(resource_instance.resource_instance_lifecycle_state)
 
     def post(self, request, resourceid):
-        resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
+        try:
+            resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
+        except (models.ResourceInstance.DoesNotExist, ValidationError):
+            return JSONErrorResponse(_("Resource instance not found"), status=404)
         if not user_is_resource_reviewer(request.user, resource=resource_instance):
             return JSONErrorResponse(
                 _("Request Failed"), _("Permission Denied"), status=403
@@ -687,17 +694,15 @@ class ResourceReport(APIBase):
         )
 
         # if a user is viewing a report for a resource that does not have the same publication as the current graph publication
-        # ( and therefore is out-of-date ) only allow them to access report details if they have Graph Editor permissions or higher.
-        if (
-            graph_has_different_publication
-            and not request.user.groups.filter(
-                name__in=[
-                    "Graph Editor",
-                    "RDM Administrator",
-                    "Application Administrator",
-                    "System Administrator",
-                ]
-            ).exists()
+        # ( and therefore is out-of-date ) only allow them to access report details if they hold one of the admin permissions below.
+        if graph_has_different_publication and not any(
+            request.user.has_perm(perm)
+            for perm in (
+                "models.manage_application",
+                "models.manage_graphs",
+                "models.manage_rdm",
+                "models.edit_system_settings",
+            )
         ):
             return JSONResponse(
                 {
