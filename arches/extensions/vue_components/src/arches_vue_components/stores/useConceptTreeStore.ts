@@ -1,21 +1,22 @@
 import { defineStore } from "pinia";
 
 import { generateArchesURL } from "@/arches_vue_components/application/generate-arches-url.ts";
+import { useLanguageScopedCache } from "@/arches_vue_components/stores/useLanguageScopedCache.ts";
 
 import type { ConceptFetchResult } from "@/arches_vue_components/datatypes/concept/types.ts";
 
 export const useConceptTreeStore = defineStore(
     "arches_vue_components:conceptTree",
     () => {
-        const cache = new Map<
-            string,
-            Map<string, Promise<ConceptFetchResult>>
-        >();
+        const currentLanguageCache = useLanguageScopedCache(
+            () => new Map<string, Map<string, Promise<ConceptFetchResult>>>(),
+        );
 
         function fetchTree(
             graphSlug: string,
             nodeAlias: string,
         ): Promise<ConceptFetchResult> {
+            const { languageCode, cache } = currentLanguageCache();
             if (!cache.has(graphSlug)) {
                 cache.set(graphSlug, new Map());
             }
@@ -29,6 +30,8 @@ export const useConceptTreeStore = defineStore(
                                 graph_slug: graphSlug,
                                 node_alias: nodeAlias,
                             },
+                            undefined,
+                            languageCode,
                         ),
                     );
                     const parsed = await response.json();
