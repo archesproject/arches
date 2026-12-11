@@ -1146,3 +1146,34 @@ class ResourceInstanceLifecycleStateTest(ArchesTestCase):
                 },
             },
         )
+
+    @patch("arches.app.models.resource.Resource.objects.get")
+    @patch("arches.app.models.models.ResourceInstance.objects.get")
+    @patch("arches.app.models.models.ResourceInstanceLifecycleState.objects.get")
+    @patch(
+        "arches.app.models.resource.Resource.update_resource_instance_lifecycle_state"
+    )
+    def test_post_lifecycle_state_value_error_is_returned_as_message(
+        self,
+        mock_update,
+        mock_get_lifecycle_state,
+        mock_get_resource_instance,
+        mock_get_resource,
+    ):
+        self.client.login(username="admin", password="admin")
+        mock_get_resource.return_value = Resource(
+            pk=self.resource_id,
+            resource_instance_lifecycle_state=models.ResourceInstanceLifecycleState(
+                id=self.lifecycle_state_id, name="State 1"
+            ),
+        )
+        mock_update.side_effect = ValueError("Handler failed")
+
+        response = self.client.post(
+            reverse("api_resource_instance_lifecycle_state", args=[self.resource_id]),
+            data=json.dumps(str(self.new_lifecycle_state_id)),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.BAD_REQUEST)
+        self.assertEqual(response.json()["message"], "Handler failed")
