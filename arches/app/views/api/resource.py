@@ -6,6 +6,7 @@ import uuid
 from http import HTTPStatus
 
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -619,11 +620,17 @@ class ResourceInstanceLifecycleStates(APIBase):
 
 class ResourceInstanceLifecycleState(APIBase):
     def get(self, request, resourceid):
-        resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
+        try:
+            resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
+        except (models.ResourceInstance.DoesNotExist, ValidationError):
+            return JSONErrorResponse(_("Resource instance not found"), status=404)
         return JSONResponse(resource_instance.resource_instance_lifecycle_state)
 
     def post(self, request, resourceid):
-        resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
+        try:
+            resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
+        except (models.ResourceInstance.DoesNotExist, ValidationError):
+            return JSONErrorResponse(_("Resource instance not found"), status=404)
         if not user_is_resource_reviewer(request.user, resource=resource_instance):
             return JSONErrorResponse(
                 _("Request Failed"), _("Permission Denied"), status=403
