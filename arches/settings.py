@@ -367,7 +367,6 @@ STATICFILES_FINDERS = (
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
     "arches.settings_utils.StaticFilesFinderBuildDirectory",
     "arches.settings_utils.StaticFilesFinderMediaRoot",
-    "arches.settings_utils.StaticFilesFinderNodeModules",
     #    'django.contrib.staticfiles.finders.DefaultStorageFinder',
 )
 
