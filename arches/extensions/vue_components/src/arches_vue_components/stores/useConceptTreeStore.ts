@@ -16,7 +16,7 @@ export const useConceptTreeStore = defineStore(
             graphSlug: string,
             nodeAlias: string,
         ): Promise<ConceptFetchResult> {
-            const cache = currentLanguageCache();
+            const { languageCode, cache } = currentLanguageCache();
             if (!cache.has(graphSlug)) {
                 cache.set(graphSlug, new Map());
             }
@@ -30,6 +30,8 @@ export const useConceptTreeStore = defineStore(
                                 graph_slug: graphSlug,
                                 node_alias: nodeAlias,
                             },
+                            undefined,
+                            languageCode,
                         ),
                     );
                     const parsed = await response.json();

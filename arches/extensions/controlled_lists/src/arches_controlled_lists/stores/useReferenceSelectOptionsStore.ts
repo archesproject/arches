@@ -16,25 +16,23 @@ export const useReferenceSelectOptionsStore = defineStore(
                 >(),
         );
 
-        function getNodeAliasCache(
-            graphSlug: string,
-        ): Map<string, Promise<ReferenceSelectTreeNode[]>> {
-            const inflightFetches = currentLanguageCache();
-            if (!inflightFetches.has(graphSlug)) {
-                inflightFetches.set(graphSlug, new Map());
-            }
-            return inflightFetches.get(graphSlug)!;
-        }
-
         function fetchWidgetOptions(
             graphSlug: string,
             nodeAlias: string,
         ): Promise<ReferenceSelectTreeNode[]> {
-            const nodeAliasCache = getNodeAliasCache(graphSlug);
+            const { languageCode, cache } = currentLanguageCache();
+            if (!cache.has(graphSlug)) {
+                cache.set(graphSlug, new Map());
+            }
+            const nodeAliasCache = cache.get(graphSlug)!;
             if (!nodeAliasCache.has(nodeAlias)) {
                 nodeAliasCache.set(
                     nodeAlias,
-                    fetchControlledListOptions(graphSlug, nodeAlias),
+                    fetchControlledListOptions(
+                        graphSlug,
+                        nodeAlias,
+                        languageCode,
+                    ),
                 );
             }
             return nodeAliasCache.get(nodeAlias)!;

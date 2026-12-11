@@ -14,13 +14,17 @@ describe("useLanguageScopedCache", () => {
         const currentLanguageCache = useLanguageScopedCache(
             () => new Map<string, string>(),
         );
-        currentLanguageCache().set("label", "preferred label");
+        currentLanguageCache().cache.set("label", "preferred label");
 
         gettext.current = "ar";
-        expect(currentLanguageCache().has("label")).toBe(false);
-        currentLanguageCache().set("label", "التسمية المفضلة");
+        expect(currentLanguageCache().languageCode).toBe("ar");
+        expect(currentLanguageCache().cache.has("label")).toBe(false);
+        currentLanguageCache().cache.set("label", "التسمية المفضلة");
 
         gettext.current = "en";
-        expect(currentLanguageCache().get("label")).toBe("preferred label");
+        expect(currentLanguageCache().languageCode).toBe("en");
+        expect(currentLanguageCache().cache.get("label")).toBe(
+            "preferred label",
+        );
     });
 });

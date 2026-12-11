@@ -12,6 +12,7 @@ import type {
 async function requestNodegroupWidgetConfigs(
     graphSlug: string,
     nodegroupAlias: string,
+    languageCode: string,
 ): Promise<CardXNodeXWidgetData[]> {
     const response = await fetch(
         generateArchesURL(
@@ -20,6 +21,8 @@ async function requestNodegroupWidgetConfigs(
                 graph_slug: graphSlug,
                 nodegroup_alias: nodegroupAlias,
             },
+            undefined,
+            languageCode,
         ),
     );
 
@@ -34,11 +37,14 @@ async function requestNodegroupWidgetConfigs(
 
 async function requestGraphWidgetConfigs(
     graphSlug: string,
+    languageCode: string,
 ): Promise<Record<string, NodegroupWidgetConfig>> {
     const response = await fetch(
         generateArchesURL(
             "arches_vue_components:api-card-x-node-x-widget-list-from-graph",
             { graph_slug: graphSlug },
+            undefined,
+            languageCode,
         ),
     );
 
@@ -69,8 +75,10 @@ export const useNodegroupWidgetConfigStore = defineStore(
 
         function nodegroupCache(
             graphSlug: string,
+            languageCode: string,
         ): Map<string, Promise<CardXNodeXWidgetData[]>> {
-            const cache = currentLanguageCaches().nodegroupCaches;
+            const cache =
+                currentLanguageCaches(languageCode).cache.nodegroupCaches;
             if (!cache.has(graphSlug)) {
                 cache.set(graphSlug, new Map());
             }
@@ -82,12 +90,14 @@ export const useNodegroupWidgetConfigStore = defineStore(
             graphSlug: string,
             nodegroupAlias: string,
         ): Promise<CardXNodeXWidgetData[]> {
-            const inner = nodegroupCache(graphSlug);
+            const { languageCode } = currentLanguageCaches();
+            const inner = nodegroupCache(graphSlug, languageCode);
 
             if (!inner.has(nodegroupAlias)) {
                 const promise = requestNodegroupWidgetConfigs(
                     graphSlug,
                     nodegroupAlias,
+                    languageCode,
                 );
                 promise.catch(() => inner.delete(nodegroupAlias));
                 inner.set(nodegroupAlias, promise);
@@ -99,31 +109,34 @@ export const useNodegroupWidgetConfigStore = defineStore(
         function fetchGraphWidgetConfigs(
             graphSlug: string,
         ): Promise<Record<string, NodegroupWidgetConfig>> {
-            const graphCache = currentLanguageCaches().graphCache;
+            const { languageCode, cache } = currentLanguageCaches();
+            const graphCache = cache.graphCache;
             if (!graphCache.has(graphSlug)) {
-                const inner = nodegroupCache(graphSlug);
-                const promise = requestGraphWidgetConfigs(graphSlug).then(
-                    (nodegroupWidgetConfigs) => {
-                        for (const [
-                            nodegroupAlias,
-                            nodegroupWidgetConfig,
-                        ] of Object.entries(nodegroupWidgetConfigs)) {
-                            if (!inner.has(nodegroupAlias)) {
-                                inner.set(
-                                    nodegroupAlias,
-                                    Promise.resolve(
-                                        nodegroupWidgetConfig.card_x_node_x_widgets,
-                                    ),
-                                );
-                            }
-                            widgetConfigStore.cacheWidgetConfigs(
-                                graphSlug,
-                                nodegroupWidgetConfig.card_x_node_x_widgets,
+                const inner = nodegroupCache(graphSlug, languageCode);
+                const promise = requestGraphWidgetConfigs(
+                    graphSlug,
+                    languageCode,
+                ).then((nodegroupWidgetConfigs) => {
+                    for (const [
+                        nodegroupAlias,
+                        nodegroupWidgetConfig,
+                    ] of Object.entries(nodegroupWidgetConfigs)) {
+                        if (!inner.has(nodegroupAlias)) {
+                            inner.set(
+                                nodegroupAlias,
+                                Promise.resolve(
+                                    nodegroupWidgetConfig.card_x_node_x_widgets,
+                                ),
                             );
                         }
-                        return nodegroupWidgetConfigs;
-                    },
-                );
+                        widgetConfigStore.cacheWidgetConfigs(
+                            graphSlug,
+                            nodegroupWidgetConfig.card_x_node_x_widgets,
+                            languageCode,
+                        );
+                    }
+                    return nodegroupWidgetConfigs;
+                });
                 promise.catch(() => graphCache.delete(graphSlug));
                 graphCache.set(graphSlug, promise);
             }

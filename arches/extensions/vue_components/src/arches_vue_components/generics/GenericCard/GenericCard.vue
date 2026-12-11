@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch, watchEffect } from "vue";
+import { computed, ref, useTemplateRef, watch } from "vue";
 
 import Message from "openvue/message";
 import Skeleton from "openvue/skeleton";
@@ -63,54 +63,61 @@ watch(
     { immediate: true },
 );
 
-watchEffect(async (onCleanup) => {
-    let isStale = false;
-    onCleanup(() => {
-        isStale = true;
-    });
-    isLoading.value = true;
+// Explicit sources: the widget config store reads the interface language,
+// and a language switch should not reload the tile and discard edits.
+watch(
+    () => [graphSlug, nodegroupAlias, tileId, mode, shouldFetchTile.value],
+    async (_sources, _previousSources, onCleanup) => {
+        let isStale = false;
+        onCleanup(() => {
+            isStale = true;
+        });
+        isLoading.value = true;
 
-    let tileDataPromise: Promise<AliasedTileData | undefined> =
-        Promise.resolve(undefined);
-    if (shouldFetchTile.value) {
-        tileDataPromise = fetchTileData(graphSlug, nodegroupAlias, tileId);
-    }
-    let languagesPromise: Promise<unknown> = Promise.resolve();
-    if (mode === EDIT) {
-        languagesPromise = languageStore
-            .fetchAllLanguages()
-            .catch(() => undefined);
-    }
-
-    try {
-        const [loadedCardXNodeXWidgetData, loadedTileData] = await Promise.all([
-            nodegroupWidgetConfigStore.fetchNodegroupWidgetConfigs(
-                graphSlug,
-                nodegroupAlias,
-            ),
-            tileDataPromise,
-            languagesPromise,
-        ]);
-        if (isStale) {
-            return;
+        let tileDataPromise: Promise<AliasedTileData | undefined> =
+            Promise.resolve(undefined);
+        if (shouldFetchTile.value) {
+            tileDataPromise = fetchTileData(graphSlug, nodegroupAlias, tileId);
         }
-        if (loadedTileData) {
-            aliasedTileData.value = loadedTileData;
-            if (!tileId && resourceInstanceId) {
-                aliasedTileData.value.resourceinstance = resourceInstanceId;
+        let languagesPromise: Promise<unknown> = Promise.resolve();
+        if (mode === EDIT) {
+            languagesPromise = languageStore
+                .fetchAllLanguages()
+                .catch(() => undefined);
+        }
+
+        try {
+            const [loadedCardXNodeXWidgetData, loadedTileData] =
+                await Promise.all([
+                    nodegroupWidgetConfigStore.fetchNodegroupWidgetConfigs(
+                        graphSlug,
+                        nodegroupAlias,
+                    ),
+                    tileDataPromise,
+                    languagesPromise,
+                ]);
+            if (isStale) {
+                return;
+            }
+            if (loadedTileData) {
+                aliasedTileData.value = loadedTileData;
+                if (!tileId && resourceInstanceId) {
+                    aliasedTileData.value.resourceinstance = resourceInstanceId;
+                }
+            }
+            cardXNodeXWidgetData.value = loadedCardXNodeXWidgetData;
+        } catch (error) {
+            if (!isStale) {
+                configurationError.value = error;
+            }
+        } finally {
+            if (!isStale) {
+                isLoading.value = false;
             }
         }
-        cardXNodeXWidgetData.value = loadedCardXNodeXWidgetData;
-    } catch (error) {
-        if (!isStale) {
-            configurationError.value = error;
-        }
-    } finally {
-        if (!isStale) {
-            isLoading.value = false;
-        }
-    }
-});
+    },
+    { immediate: true },
+);
 
 defineExpose({
     save: function () {

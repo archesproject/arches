@@ -8,12 +8,18 @@ import type { CardXNodeXWidgetData } from "@/arches_vue_components/types.ts";
 async function requestWidgetConfig(
     graphSlug: string,
     nodeAlias: string,
+    languageCode: string,
 ): Promise<CardXNodeXWidgetData> {
     const response = await fetch(
-        generateArchesURL("arches_vue_components:api-card-x-node-x-widget", {
-            graph_slug: graphSlug,
-            node_alias: nodeAlias,
-        }),
+        generateArchesURL(
+            "arches_vue_components:api-card-x-node-x-widget",
+            {
+                graph_slug: graphSlug,
+                node_alias: nodeAlias,
+            },
+            undefined,
+            languageCode,
+        ),
     );
 
     const parsed = await response.json();
@@ -34,8 +40,9 @@ export const useWidgetConfigStore = defineStore(
 
         function nodeCache(
             graphSlug: string,
+            languageCode: string,
         ): Map<string, Promise<CardXNodeXWidgetData>> {
-            const cache = currentLanguageCache();
+            const { cache } = currentLanguageCache(languageCode);
             if (!cache.has(graphSlug)) {
                 cache.set(graphSlug, new Map());
             }
@@ -47,10 +54,15 @@ export const useWidgetConfigStore = defineStore(
             graphSlug: string,
             nodeAlias: string,
         ): Promise<CardXNodeXWidgetData> {
-            const inner = nodeCache(graphSlug);
+            const { languageCode } = currentLanguageCache();
+            const inner = nodeCache(graphSlug, languageCode);
 
             if (!inner.has(nodeAlias)) {
-                const promise = requestWidgetConfig(graphSlug, nodeAlias);
+                const promise = requestWidgetConfig(
+                    graphSlug,
+                    nodeAlias,
+                    languageCode,
+                );
                 promise.catch(() => inner.delete(nodeAlias));
                 inner.set(nodeAlias, promise);
             }
@@ -61,8 +73,9 @@ export const useWidgetConfigStore = defineStore(
         function cacheWidgetConfigs(
             graphSlug: string,
             cardXNodeXWidgets: CardXNodeXWidgetData[],
+            languageCode: string,
         ): void {
-            const inner = nodeCache(graphSlug);
+            const inner = nodeCache(graphSlug, languageCode);
 
             for (const cardXNodeXWidget of cardXNodeXWidgets) {
                 if (!inner.has(cardXNodeXWidget.node.alias)) {

@@ -90,6 +90,5 @@ function onUpdateAliasedNodeData(
         v-if="mode === VIEW"
         :aliased-node-data="resolvedAliasedNodeData"
         :preferred-language-code="preferredLanguageCode"
-        :system-language-code="systemLanguageCode"
     />
 </template>

@@ -1,28 +1,23 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import { buildReferenceSelectDisplayValue } from "@/arches_controlled_lists/datatypes/reference-select/utils.ts";
+import { buildPreferredLanguageDisplayValue } from "@/arches_controlled_lists/datatypes/reference-select/utils.ts";
 
 import type { ReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/types";
 
-const {
-    aliasedNodeData = null,
-    preferredLanguageCode,
-    systemLanguageCode,
-} = defineProps<{
+const { aliasedNodeData = null, preferredLanguageCode } = defineProps<{
     aliasedNodeData?: ReferenceSelectAliasedNodeData | null;
     preferredLanguageCode: string;
-    systemLanguageCode: string;
 }>();
 
 const displayValue = computed(function () {
-    if (!aliasedNodeData?.node_value?.length) {
+    const nodeValue = aliasedNodeData?.node_value;
+    if (!nodeValue?.length) {
         return aliasedNodeData?.display_value;
     }
-    return buildReferenceSelectDisplayValue(
-        aliasedNodeData.node_value,
-        preferredLanguageCode,
-        systemLanguageCode,
+    return (
+        buildPreferredLanguageDisplayValue(nodeValue, preferredLanguageCode) ??
+        aliasedNodeData?.display_value
     );
 });
 </script>

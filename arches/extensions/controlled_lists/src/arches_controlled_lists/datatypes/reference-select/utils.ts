@@ -1,3 +1,4 @@
+import { PREF_LABEL } from "@/arches_controlled_lists/constants.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 
 import type {
@@ -27,31 +28,47 @@ export function buildReferenceSelectAliasedNodeData(
         : [];
     return {
         node_value: nodeValue,
-        display_value: buildReferenceSelectDisplayValue(
-            nodeValue,
-            preferredLanguageCode,
-            systemLanguageCode,
-        ),
+        display_value:
+            nodeValue
+                ?.map(
+                    (item) =>
+                        getItemLabel(
+                            item,
+                            preferredLanguageCode,
+                            systemLanguageCode,
+                        ).value,
+                )
+                .filter(Boolean)
+                .join(", ") ?? "",
         details: details,
     };
 }
 
-export function buildReferenceSelectDisplayValue(
-    nodeValue: ReferenceSelectNodeValue[] | null,
+function languageWithoutRegion(languageCode: string): string {
+    return languageCode.split(/[-_]/)[0].toLowerCase();
+}
+
+/**
+ * Builds the display value from each reference's preferred label in the
+ * given language, or returns null when any reference has none. Those are
+ * the labels the server picks too, whatever its fallback language, so
+ * the result matches a fresh `display_value` in that language.
+ */
+export function buildPreferredLanguageDisplayValue(
+    nodeValue: ReferenceSelectNodeValue[],
     preferredLanguageCode: string,
-    systemLanguageCode: string,
-): string {
-    return (
-        nodeValue
-            ?.map(
-                (item) =>
-                    getItemLabel(
-                        item,
-                        preferredLanguageCode,
-                        systemLanguageCode,
-                    ).value,
-            )
-            .filter(Boolean)
-            .join(", ") ?? ""
+): string | null {
+    const preferredLanguage = languageWithoutRegion(preferredLanguageCode);
+    const labels = nodeValue.map((item) =>
+        getItemLabel(item, preferredLanguageCode, preferredLanguageCode),
     );
+    const hasPreferredLabelForEveryItem = labels.every(
+        (label) =>
+            label.valuetype_id === PREF_LABEL &&
+            languageWithoutRegion(label.language_id) === preferredLanguage,
+    );
+    if (!hasPreferredLabelForEveryItem) {
+        return null;
+    }
+    return labels.map((label) => label.value).join(", ");
 }

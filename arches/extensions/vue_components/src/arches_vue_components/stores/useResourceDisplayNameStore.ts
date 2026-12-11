@@ -24,7 +24,8 @@ export const useResourceDisplayNameStore = defineStore(
             resourceId: string,
         ): Promise<ResourceInstanceSelectOption | null> {
             const key = `${graphSlug}:${nodeAlias}:${resourceId}`;
-            const singleCache = currentLanguageCaches().singleCache;
+            const { languageCode, cache } = currentLanguageCaches();
+            const singleCache = cache.singleCache;
 
             if (!singleCache.has(key)) {
                 const fetchRequest = fetchSingleRelatableResource(
@@ -33,6 +34,7 @@ export const useResourceDisplayNameStore = defineStore(
                     1,
                     undefined,
                     resourceId,
+                    languageCode,
                 ).then((data) => {
                     const item = (
                         data.data as {
@@ -62,7 +64,8 @@ export const useResourceDisplayNameStore = defineStore(
             resourceInstanceIds: string[],
         ): Promise<ResourceInstanceListOption[]> {
             const key = `${graphSlug}:${nodeAlias}:${[...resourceInstanceIds].sort().join(",")}`;
-            const listCache = currentLanguageCaches().listCache;
+            const { languageCode, cache } = currentLanguageCaches();
+            const listCache = cache.listCache;
 
             if (!listCache.has(key)) {
                 const fetchRequest = fetchListRelatableResources(
@@ -71,6 +74,7 @@ export const useResourceDisplayNameStore = defineStore(
                     1,
                     undefined,
                     resourceInstanceIds,
+                    languageCode,
                 ).then((data) =>
                     (
                         data.data as {
