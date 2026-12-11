@@ -660,7 +660,7 @@ class ResourceInstanceLifecycleState(APIBase):
                 )
             )
         except ValueError as e:
-            return JSONErrorResponse(str(e), status=400)
+            return JSONErrorResponse(_("Request Failed"), str(e), status=400)
 
         return JSONResponse(
             {
