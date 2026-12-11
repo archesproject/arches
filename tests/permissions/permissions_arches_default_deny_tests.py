@@ -203,6 +203,27 @@ class ArchesDefaultDenyPermissionTests(ArchesPermissionFrameworkTestCase):
             filtered.values_list("resourceinstanceid", flat=True),
         )
 
+    def test_granted_ids_list_a_twice_granted_resource_once_and_leave_out_owned_ones(
+        self,
+    ):
+        owned_resource_id = (
+            ResourceInstance.objects.exclude(pk=self.resource_instance_id)
+            .values_list("pk", flat=True)
+            .first()
+        )
+        ResourceInstance.objects.filter(pk=owned_resource_id).update(
+            principaluser_id=self.user.id
+        )
+        self.framework.assign_perm("view_resourceinstance", self.user, self.resource)
+        self.framework.assign_perm("view_resourceinstance", self.group, self.resource)
+
+        granted = self.framework.get_granted_resourceinstance_ids(self.user)
+
+        self.assertEqual(
+            [str(row["resourceinstanceid"]) for row in granted],
+            [self.resource_instance_id],
+        )
+
     def test_filter_resource_queryset_includes_user_grant(self):
         self.framework.assign_perm("view_resourceinstance", self.user, self.resource)
 

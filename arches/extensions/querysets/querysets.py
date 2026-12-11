@@ -560,6 +560,11 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
             provisional_edits_user=provisional_edits_user,
         )
 
+        graph_filter = models.Q(graph__slug=graph_slug)
+        # arches_version==9.0.0
+        if arches_version >= Version("8.0"):
+            graph_filter &= models.Q(graph__source_identifier=None)
+
         if not nodes or depth is None:
             # Violates laziness of QuerySets, but can be made fully lazy
             # by providing a `nodes` argument doing the same query. That
@@ -578,6 +583,11 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
             )
             if not graph_nodes:
                 raise ValueError(f"No nodes found for graph with slug: {graph_slug}")
+            graph_ids = {node.graph_id for node in graph_nodes}
+            # A draft's new nodes share the slug, so only one graph's id is safe.
+            if len(graph_ids) == 1:
+                # Unlike its slug, the graph's id shows the planner how many resources it holds.
+                graph_filter = models.Q(graph_id=graph_ids.pop())
             depth = cap_depth_to_graph(depth, graph_nodes)
             nodes = nodes or graph_nodes
 
@@ -588,11 +598,7 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
         if resource_ids:
             qs = self.filter(graph__slug=graph_slug, pk__in=resource_ids)
         else:
-            filters = models.Q(graph__slug=graph_slug)
-            # arches_version==9.0.0
-            if arches_version >= Version("8.0"):
-                filters &= models.Q(graph__source_identifier=None)
-            qs = self.filter(filters)
+            qs = self.filter(graph_filter)
 
         return (
             qs.select_related("graph")
