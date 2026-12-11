@@ -184,14 +184,17 @@ export const importList = async (file: File, overwriteOption: string) => {
     }
 };
 
-export const exportList = async (listIds: string[]) => {
+export const exportList = async (listIds: string[], separateFiles = false) => {
     const response = await fetch(arches.urls.controlled_list_export, {
         method: "POST",
         headers: {
             "X-CSRFToken": getToken(),
             "Content-Type": "application/json",
         },
-        body: JSON.stringify({ list_ids: listIds }),
+        body: JSON.stringify({
+            list_ids: listIds,
+            separate_files: separateFiles,
+        }),
     });
     try {
         if (response.ok) {

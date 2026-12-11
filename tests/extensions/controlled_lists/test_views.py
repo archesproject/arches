@@ -1,5 +1,7 @@
+import io
 import json
 import uuid
+import zipfile
 import os, sys
 from http import HTTPStatus
 
@@ -923,6 +925,33 @@ class ListTests(TestCase):
         self.assertEqual(response.status_code, HTTPStatus.NOT_FOUND, response.content)
 
     # ListExportView additional tests
+
+    def test_export_skos_separate_files_returns_zip_with_one_file_per_list(self):
+        List.objects.create(name="list1")
+        duplicate_named_list = List.objects.filter(name="list1").exclude(
+            pk=self.list1.pk
+        )[0]
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("controlled_list_export"),
+            {
+                "list_ids": [
+                    str(self.list1.pk),
+                    str(self.list2.pk),
+                    str(duplicate_named_list.pk),
+                ],
+                "separate_files": True,
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+        self.assertEqual(response["Content-Type"], "application/zip")
+        with zipfile.ZipFile(io.BytesIO(response.content)) as exported_zip:
+            filenames = exported_zip.namelist()
+            self.assertIn(b"<skos:ConceptScheme", exported_zip.read(filenames[0]))
+        self.assertEqual(len(filenames), 3)
+        self.assertIn("list2.xml", filenames)
+        self.assertIn(f"list1_{duplicate_named_list.pk}.xml", filenames)
 
     def test_export_skos_empty_list_ids(self):
         self.client.force_login(self.admin)
