@@ -3,13 +3,16 @@ from http import HTTPStatus
 from slugify import slugify
 from uuid import UUID
 import filetype
+import io
 import json
+import zipfile
 
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Max
 from django.db.utils import IntegrityError
+from django.http import HttpResponse
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 
@@ -302,7 +305,9 @@ class FilteredListView(APIBase):
 )
 class ListExportView(APIBase):
     def post(self, request):
-        list_ids = json.loads(request.body).get("list_ids", [])
+        request_body = json.loads(request.body)
+        list_ids = request_body.get("list_ids", [])
+        separate_files = request_body.get("separate_files", False) is True
         try:
             export_lists = List.objects.filter(pk__in=list_ids)
             export_list_items = ListItem.objects.filter(
@@ -310,6 +315,9 @@ class ListExportView(APIBase):
             ).prefetch_related("list_item_values", "parent", "children")
         except List.DoesNotExist:
             return JSONErrorResponse(status=HTTPStatus.NOT_FOUND)
+
+        if len(export_lists) > 1 and separate_files:
+            return self.zip_of_skos_files(export_lists)
 
         if len(export_lists) != 0:
             skos = SKOSWriter()
@@ -331,6 +339,31 @@ class ListExportView(APIBase):
             return JSONErrorResponse(
                 message=_("No lists found to export."), status=HTTPStatus.BAD_REQUEST
             )
+
+    def zip_of_skos_files(self, export_lists):
+        skos = SKOSWriter()
+        used_filenames = set()
+        zip_buffer = io.BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
+            for controlled_list in export_lists:
+                list_items = ListItem.objects.filter(
+                    list=controlled_list
+                ).prefetch_related("list_item_values", "parent", "children")
+                rdf = skos.write_controlled_lists(
+                    [controlled_list], list_items, format="pretty-xml"
+                )
+                filename = slugify(controlled_list.name, separator="_")
+                if not filename or filename in used_filenames:
+                    filename = f"{filename}_{controlled_list.pk}".lstrip("_")
+                used_filenames.add(filename)
+                zip_file.writestr(f"{filename}.xml", rdf)
+
+        zip_filename = (
+            f"{slugify(settings.APP_NAME, separator='_')}_controlled_lists.zip"
+        )
+        response = HttpResponse(zip_buffer.getvalue(), content_type="application/zip")
+        response["Content-Disposition"] = f'attachment; filename="{zip_filename}"'
+        return response
 
 
 @method_decorator(
