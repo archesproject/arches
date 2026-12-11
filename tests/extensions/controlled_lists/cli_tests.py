@@ -1253,20 +1253,37 @@ class BulkChangeURLTests(TestCase):
 
 
 class SKOSDctermsImportTests(TestCase):
-    def test_dcterms_description_imported_as_list_item_value(self):
-        g = Graph()
+    def import_concept_with(self, *predicate_object_pairs):
+        graph = Graph()
         scheme = URIRef("http://example.com/scheme/test")
         concept = URIRef("http://example.com/concept/test")
-        g.add((scheme, RDF.type, SKOS.ConceptScheme))
-        g.add((scheme, DCTERMS.title, Literal("Test")))
-        g.add((concept, RDF.type, SKOS.Concept))
-        g.add((concept, SKOS.inScheme, scheme))
-        g.add((concept, SKOS.prefLabel, Literal("Test Concept", lang="en")))
-        g.add((concept, DCTERMS.description, Literal("A description.", lang="en")))
+        graph.add((scheme, RDF.type, SKOS.ConceptScheme))
+        graph.add((scheme, DCTERMS.title, Literal("Test")))
+        graph.add((concept, RDF.type, SKOS.Concept))
+        graph.add((concept, SKOS.inScheme, scheme))
+        graph.add((concept, SKOS.prefLabel, Literal("Test Concept", lang="en")))
+        for predicate, object in predicate_object_pairs:
+            graph.add((concept, predicate, object))
 
-        SKOSReader().save_controlled_lists_from_skos(g)
+        SKOSReader().save_controlled_lists_from_skos(graph)
 
-        item = List.objects.get(name="Test").list_items.first()
+        return List.objects.get(name="Test").list_items.first()
+
+    def test_dcterms_description_imported_as_list_item_value(self):
+        item = self.import_concept_with(
+            (DCTERMS.description, Literal("A description.", lang="en"))
+        )
         self.assertTrue(
             item.list_item_values.filter(valuetype_id="description").exists()
         )
+
+    def test_dcterms_title_not_imported_as_list_item_value(self):
+        item = self.import_concept_with((DCTERMS.title, Literal("A title.", lang="en")))
+        self.assertFalse(item.list_item_values.filter(valuetype_id="title").exists())
+
+    def test_untagged_literal_falls_back_to_default_language(self):
+        item = self.import_concept_with(
+            (DCTERMS.description, Literal("Untagged label"))
+        )
+        description = item.list_item_values.get(valuetype_id="description")
+        self.assertEqual(description.language_id, settings.LANGUAGE_CODE)
