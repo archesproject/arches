@@ -209,7 +209,7 @@ class CardXNodeXWidgetPermissionTests(GraphTestCase):
                     )
                     self.assertEqual(response.status_code, expected_status_code)
 
-    def test_widget_config_includes_the_node_default_value(self):
+    def test_widget_node_includes_its_default_value(self):
         response = self.get_with_permissions(
             "api-card-x-node-x-widget",
             {
@@ -220,7 +220,7 @@ class CardXNodeXWidgetPermissionTests(GraphTestCase):
         )
 
         self.assertEqual(
-            response.json()["config"]["defaultValue"],
+            response.json()["node"]["config"]["defaultValue"],
             self.default_vals_by_datatype["non-localized-string"],
         )
 
