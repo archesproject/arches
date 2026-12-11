@@ -9,7 +9,6 @@ import {
     watch,
 } from "vue";
 
-import geojsonExtent from "@mapbox/geojson-extent";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -26,6 +25,7 @@ import { useMapControls } from "@/arches_vue_components/components/MapComponent/
 import { useOverlayLayers } from "@/arches_vue_components/components/MapComponent/composables/useOverlayLayers.ts";
 import { GEOCODER_ATTRIBUTION } from "@/arches_vue_components/components/MapComponent/utils/geocoder-api.ts";
 import { registerCoordinateSystems } from "@/arches_vue_components/components/MapComponent/utils/coordinate-systems.ts";
+import { getContinuousBounds } from "@/arches_vue_components/components/MapComponent/utils/antimeridian.ts";
 
 import type { InjectionKey, MaybeRefOrGetter, Ref } from "vue";
 import type { FeatureCollection } from "geojson";
@@ -172,7 +172,7 @@ export function useMapContext(
         ),
     });
 
-    let defaultBounds: [number, number, number, number] | null = null;
+    let defaultBounds: [[number, number], [number, number]] | null = null;
 
     const allowedGeometryTypes = computed(
         () => props.allowedGeometryTypes ?? null,
@@ -264,14 +264,7 @@ export function useMapContext(
         if (!defaultBounds) {
             return;
         }
-        const [west, south, east, north] = defaultBounds;
-        map.value!.fitBounds(
-            [
-                [west, south],
-                [east, north],
-            ],
-            { padding: 20, animate: false },
-        );
+        map.value!.fitBounds(defaultBounds, { padding: 20, animate: false });
     }
 
     function fitToValue(): void {
@@ -346,7 +339,9 @@ export function useMapContext(
             )(candidateOverlayLayers);
 
             if (mapData?.default_bounds) {
-                defaultBounds = geojsonExtent(mapData.default_bounds);
+                defaultBounds = getContinuousBounds(
+                    (mapData.default_bounds as FeatureCollection).features,
+                );
             }
         } catch (error) {
             console.error("Error loading map data:", error);
