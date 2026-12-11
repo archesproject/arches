@@ -993,7 +993,11 @@ class ImagesAPITests(ArchesTestCase):
         original_data = tile.data
         tile.data = {self.node_id: []}
         tile.provisionaledits = {
-            str(ben.pk): {"value": {self.node_id: [provisional]}, "action": "create"}
+            str(ben.pk): {
+                "value": {self.node_id: [provisional]},
+                "action": "create",
+                "status": "review",
+            }
         }
         tile.save()
         self.assertEqual(self.upload("ben").status_code, 200)
