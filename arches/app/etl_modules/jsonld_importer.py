@@ -149,12 +149,17 @@ class JSONLDImporter(BaseImportModule):
             )
 
     def stage_files(self, files, summary, cursor):
+        processed_blocks = set()
         for file in files:
             path = Path(file)
             unused, graph_slug, block, resource_id_with_suffix = path.parts
             resource_id = resource_id_with_suffix.split(".json")[0]
 
-            self.handle_block(graph_slug, block)
+            # The CLI loads all files in a block.
+            block_key = (graph_slug, block)
+            if block_key not in processed_blocks:
+                self.handle_block(graph_slug, block)
+                processed_blocks.add(block_key)
 
             summary["files"][file]["resources"] = [resource_id]
 
