@@ -11,6 +11,6 @@ except Exception as e:
     pass
 
 # VERSION[3] options = "alpha", "beta", "rc", or "final"
-VERSION = (7, 6, 29, "beta", 0)
+VERSION = (7, 6, 29, "final", 0)
 
 __version__ = get_version(VERSION)
