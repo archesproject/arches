@@ -1,12 +1,17 @@
 import json
 import time
 import uuid
+from unittest import mock
 
 from django.urls import reverse
 from arches.app.models import models
 from arches.app.models.graph import Graph
 from arches.app.models.resource import Resource
 from arches.app.models.tile import Tile
+from arches.app.permissions.arches_default_deny import (
+    ArchesDefaultDenyPermissionFramework,
+)
+from arches.app.utils import permission_backend
 from arches.app.utils.betterJSONSerializer import JSONSerializer
 from arches.app.utils.mvt_tiler import MVTTiler
 from django.contrib.auth.models import Group, User
@@ -163,6 +168,15 @@ class MvtTilerTests(ArchesTestCase):
         # add delay to allow for indexes to be updated
         time.sleep(1)
 
+    def setUp(self):
+        self.enterContext(
+            mock.patch.object(
+                permission_backend,
+                "_PERMISSION_FRAMEWORK",
+                ArchesDefaultDenyPermissionFramework(),
+            )
+        )
+
     def test_create_tile(self):
         user = self.user
         viewable_nodegroup = user.userprofile.viewable_nodegroups
@@ -233,6 +247,54 @@ class MvtTilerTests(ArchesTestCase):
         # setUpTestData's point at (0, 0) may sit on this tile's corner
         self.assertGreaterEqual(len(point_ids), 2)
         self.assertTrue(set(point_ids) <= real_ids)
+
+    def test_tile_shows_only_resources_the_user_can_read(self):
+        resources = []
+        for longitude in (20, 20.001):
+            resource = Resource(graph_id=self.search_model_graphid)
+            resource.tiles.append(
+                Tile(
+                    data={
+                        self.search_model_geom_nodeid: {
+                            "type": "FeatureCollection",
+                            "features": [
+                                {
+                                    "geometry": {
+                                        "type": "Point",
+                                        "coordinates": [longitude, 20],
+                                    },
+                                    "type": "Feature",
+                                    "properties": {},
+                                }
+                            ],
+                        }
+                    },
+                    nodegroup_id=self.search_model_geom_nodeid,
+                )
+            )
+            resource.save()
+            resources.append(resource)
+        readable_resource, unreadable_resource = resources
+        assign_perm("view_resourceinstance", self.user, readable_resource)
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT refresh_geojson_geometries();")
+
+        tile = MVTTiler().createTile(
+            self.search_model_geom_nodeid,
+            self.user.userprofile.viewable_nodegroups,
+            self.user,
+            8,
+            142,
+            113,
+        )
+
+        readable_geometry_ids = set(
+            models.GeoJSONGeometry.objects.filter(
+                resourceinstance=readable_resource
+            ).values_list("id", flat=True)
+        )
+        self.assertTrue(readable_geometry_ids)
+        self.assertEqual(set(self.mvt_feature_ids(tile)), readable_geometry_ids)
 
     @staticmethod
     def mvt_feature_ids(tile):
