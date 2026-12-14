@@ -46,7 +46,7 @@ module.exports = {
         path: "./arches/locale", // output path of all created files
         potPath: "./messages.pot", // relative to output.path, so by default "./src/language/messages.pot"
         jsonPath: "./", // relative to output.path, so by default "./src/language/translations.json"
-        locales: ["en"],
+        locales: ["ar", "bg", "ckb", "en", "fr", "he", "id", "ru", "ur"],
         flat: false, // don't create subdirectories for locales
         linguas: false, // create a LINGUAS file
         splitJson: true, // create separate json files for each locale. If used, jsonPath must end with a directory, not a file
