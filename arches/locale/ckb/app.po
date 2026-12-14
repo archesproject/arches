@@ -1,11 +1,11 @@
 msgid ""
 msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
 "Project-Id-Version: PACKAGE VERSION\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
 "Language: ckb\n"
 "MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileMetadataInput.vue:108
@@ -51,15 +51,21 @@ msgid "%{percent}%"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:54
-msgid "A time interval with calendar month precision, beginning sometime in June 2004 and ending sometime in August of 2006"
+msgid ""
+"A time interval with calendar month precision, beginning sometime in June "
+"2004 and ending sometime in August of 2006"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:48
-msgid "A time interval with calendar year precision, beginning sometime in 1964 and ending sometime in 2008"
+msgid ""
+"A time interval with calendar year precision, beginning sometime in 1964 and "
+"ending sometime in 2008"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:60
-msgid "A time interval with calendar year precision, beginning sometime in 2004 and ending sometime in 2005"
+msgid ""
+"A time interval with calendar year precision, beginning sometime in 2004 and "
+"ending sometime in 2005"
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ActionBanner.vue:72
@@ -100,7 +106,10 @@ msgid "Add Preferred Label"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/components/ResourceInstanceCreation.vue:107
-msgid "Add the basic details here. When you save, the new record is created right away and added to the field you're editing. To add more information later, open the new record from its link."
+msgid ""
+"Add the basic details here. When you save, the new record is created right "
+"away and added to the field you're editing. To add more information later, "
+"open the new record from its link."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:320
@@ -133,8 +142,10 @@ msgid "Apply buffer to %{label}"
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:261
-msgid "Are you sure you want to delete %{numItems} item (including all children)?"
-msgid_plural "Are you sure you want to delete %{numItems} items (including all children)?"
+msgid ""
+"Are you sure you want to delete %{numItems} item (including all children)?"
+msgid_plural ""
+"Are you sure you want to delete %{numItems} items (including all children)?"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -546,7 +557,9 @@ msgid "If a list already exists, replace it with the new one"
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemType.vue:23
-msgid "If this item should only display as an intermediate grouping in the list hierarchy, mark it as a guide item to prevent it from being chosen by a user."
+msgid ""
+"If this item should only display as an intermediate grouping in the list "
+"hierarchy, mark it as a guide item to prevent it from being chosen by a user."
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:31
@@ -780,7 +793,8 @@ msgid "No images."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:136
-msgid "No layers currently visible. Switch to the Overlays panel to turn some on."
+msgid ""
+"No layers currently visible. Switch to the Overlays panel to turn some on."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue:140
@@ -840,11 +854,16 @@ msgid "Optionally, add images that illustrate this item."
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:82
-msgid "Optionally, provide a URI for your list item. Useful if your list item is formally defined in a thesaurus or authority document."
+msgid ""
+"Optionally, provide a URI for your list item. Useful if your list item is "
+"formally defined in a thesaurus or authority document."
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:113
-msgid "Optionally, you can provide additional labels for your list item. Useful if you want to make searching for labels with synonyms or common misspellings of your preferred label(s) easier."
+msgid ""
+"Optionally, you can provide additional labels for your list item. Useful if "
+"you want to make searching for labels with synonyms or common misspellings "
+"of your preferred label(s) easier."
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:120
@@ -904,7 +923,9 @@ msgid "Provide at least one preferred label and language for your list item."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:197
-msgid "Read-only — every entry mirrors an overlay currently switched on in Overlays. Toggle something off there and it disappears from here immediately."
+msgid ""
+"Read-only — every entry mirrors an overlay currently switched on in "
+"Overlays. Toggle something off there and it disappears from here immediately."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:30
@@ -1013,11 +1034,15 @@ msgid "Searching..."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:75
-msgid "Select a geometry type above to draw another shape, or select one below to move it or edit its vertices."
+msgid ""
+"Select a geometry type above to draw another shape, or select one below to "
+"move it or edit its vertices."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:71
-msgid "Select a geometry type above, then click on the map to begin drawing — or use Coordinates to type vertices instead."
+msgid ""
+"Select a geometry type above, then click on the map to begin drawing — or "
+"use Coordinates to type vertices instead."
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ActionBanner.vue:94
@@ -1079,11 +1104,16 @@ msgid "Spatial reference system"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:72
-msgid "Spring, 2001. The values 21, 22, 23, 24 may be used used to signify \"Spring\", \"Summer\", \"Autumn\", \"Winter\", respectively, in place of a month value (01 through 12) for a year-and-month format string"
+msgid ""
+"Spring, 2001. The values 21, 22, 23, 24 may be used used to signify "
+"\"Spring\", \"Summer\", \"Autumn\", \"Winter\", respectively, in place of a "
+"month value (01 through 12) for a year-and-month format string"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:162
-msgid "Starts from this map's default configuration — changing it here only affects your current session."
+msgid ""
+"Starts from this map's default configuration — changing it here only affects "
+"your current session."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:61
@@ -1091,7 +1121,10 @@ msgid "Status bar"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:122
-msgid "The EDTF datatype allows you to describe dates (even uncertain dates). You can find a summary of the standard here: EDTF Date Specfication (Library of Congress)"
+msgid ""
+"The EDTF datatype allows you to describe dates (even uncertain dates). You "
+"can find a summary of the standard here: EDTF Date Specfication (Library of "
+"Congress)"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useMapControls.ts:116
@@ -1099,11 +1132,16 @@ msgid "The place search failed. Try again later."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:142
-msgid "The search box in the top-right corner of the map, for finding a place by name."
+msgid ""
+"The search box in the top-right corner of the map, for finding a place by "
+"name."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:66
-msgid "The year -100000. \"Y\" may be used at the beginning of the date string to signify that the date is a year, when (and only when) the year exceeds four digits, i.e. for years later than 9999 or earlier than -9999."
+msgid ""
+"The year -100000. \"Y\" may be used at the beginning of the date string to "
+"signify that the date is a year, when (and only when) the year exceeds four "
+"digits, i.e. for years later than 9999 or earlier than -9999."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/generics/GenericWidget/components/GenericWidgetLabel.vue:26
@@ -1193,11 +1231,14 @@ msgid "Unsaved changes"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:46
-msgid "Unsupported file type \"%{fileName}\". Accepted file types: %{fileTypes}."
+msgid ""
+"Unsupported file type \"%{fileName}\". Accepted file types: %{fileTypes}."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateGeoJsonText.ts:99
-msgid "Unsupported geometry type \"%{type}\" — only Point, LineString, and Polygon are supported."
+msgid ""
+"Unsupported geometry type \"%{type}\" — only Point, LineString, and Polygon "
+"are supported."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:140
@@ -1229,7 +1270,11 @@ msgid "URL Label"
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ControlledListSplash.vue:23
-msgid "Use the Controlled List Manager to create new lists of controlled vocabularies, or update an existing list by selecting it from the tree in the sidebar. Use Arches Designer to select which node(s) in a model can use a list."
+msgid ""
+"Use the Controlled List Manager to create new lists of controlled "
+"vocabularies, or update an existing list by selecting it from the tree in "
+"the sidebar. Use Arches Designer to select which node(s) in a model can use "
+"a list."
 msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:51
@@ -1256,11 +1301,15 @@ msgid "Welcome to Arches' Controlled List Manager"
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:175
-msgid "When off, the map stays flat and north-up — drag-to-tilt and drag-to-rotate are disabled, and any existing tilt/rotation resets."
+msgid ""
+"When off, the map stays flat and north-up — drag-to-tilt and drag-to-rotate "
+"are disabled, and any existing tilt/rotation resets."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:155
-msgid "When on, scrolling over the map with a plain mouse wheel scrolls the page instead of zooming the map — hold Ctrl (or ⌘ on Mac) while scrolling to zoom."
+msgid ""
+"When on, scrolling over the map with a plain mouse wheel scrolls the page "
+"instead of zooming the map — hold Ctrl (or ⌘ on Mac) while scrolling to zoom."
 msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:77
