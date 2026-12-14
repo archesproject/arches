@@ -216,6 +216,10 @@ def get_restricted_users(resource, *, all_users: Iterable[User] = User.objects.n
     )
 
 
+def is_exclusive():
+    return _get_permission_framework().is_exclusive
+
+
 def get_filtered_instances(
     user,
     search_engine=None,
