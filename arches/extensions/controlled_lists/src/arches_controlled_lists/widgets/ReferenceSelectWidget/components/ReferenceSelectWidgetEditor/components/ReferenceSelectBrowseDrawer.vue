@@ -190,8 +190,10 @@ const isVirtualScrolling = computed(
 );
 
 // Long lists only render the rows in view, which needs every row the same
-// height. The search input uses the standard 0.2rem corner radius.
+// height. The search input uses the standard 0.2rem corner radius. The
+// overlay class lets the styles below reach the teleported option list.
 const pickerPassThrough = computed(() => ({
+    overlay: { class: "browse-drawer-picker-overlay" },
     pcFilter: { root: { style: { borderRadius: "0.2rem" } } },
     ...(isVirtualScrolling.value && {
         option: {
@@ -1033,6 +1035,25 @@ function handleUpdateVisible(nextVisible: boolean): void {
 
 .item-picker {
     margin-block-start: 0.25rem;
+    border-radius: 0.2rem;
+}
+
+/* Same 1.2rem size and 0.2rem corners as the dropdowns in Advanced Search.
+   The modular report theme sets Select labels, option lists and inputs to
+   1.4rem with !important, so these need !important and a more specific
+   selector to win. The option list is teleported to <body>. */
+.item-picker :deep(.p-select-label) {
+    font-size: 1.2rem !important;
+}
+
+:global(.p-select-overlay.browse-drawer-picker-overlay) {
+    border-radius: 0.2rem;
+    font-size: 1.2rem !important;
+}
+
+:global(.browse-drawer-picker-overlay .p-select-list),
+:global(.browse-drawer-picker-overlay .p-inputtext) {
+    font-size: 1.2rem !important;
 }
 
 .picker-value {
@@ -1422,5 +1443,20 @@ function handleUpdateVisible(nextVisible: boolean): void {
     padding-block: 1rem;
     border-block-start: 0.1rem solid var(--p-content-border-color);
     background: var(--p-content-hover-background);
+}
+
+/* The small buttons ("+N more" and the Narrower items) use 1.2rem too. The
+   report theme sizes small buttons with a token, not !important. */
+.p-button.p-button-sm {
+    font-size: 1.2rem;
+}
+
+/* Same 1.2rem size and 0.2rem corners as the Advanced Search buttons. The
+   modular report theme sets 1.4rem with !important on
+   ".p-button:not(.p-button-sm):not(.p-button-lg)", so this repeats that
+   selector under .drawer-footer to be more specific. */
+.drawer-footer .p-button:not(.p-button-sm):not(.p-button-lg) {
+    border-radius: 0.2rem;
+    font-size: 1.2rem !important;
 }
 </style>

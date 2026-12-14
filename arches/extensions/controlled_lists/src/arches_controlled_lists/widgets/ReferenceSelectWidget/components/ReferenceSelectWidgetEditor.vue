@@ -242,6 +242,8 @@ function removeListItem(listItemId: string): void {
             option-value="list_item_id"
             :input-id="nodeAlias"
             :fluid="true"
+            :filter="true"
+            :filter-placeholder="$gettext('Search list items...')"
             :loading="isLoading"
             :options="options"
             :expanded-keys="expandedKeys"
