@@ -12,6 +12,7 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections, migrations, transaction
 from django.db.migrations.autodetector import MigrationAutodetector
+from django.utils.translation import gettext as _
 
 from arches.app.models import models
 from arches.app.models.system_settings import settings
@@ -33,10 +34,12 @@ from arches.db.graph_migrations.writer import GraphMigrationWriter
 
 
 class Command(BaseCommand):
-    help = "Creates graph migrations from the graphs in this database."
+    @property
+    def help(self):
+        return _("Creates graph migrations from the graphs in this database.")
 
     def add_arguments(self, parser):
-        parser.add_argument("app_label", help="Arches application to generate for.")
+        parser.add_argument("app_label", help=_("Arches application to generate for."))
         parser.add_argument(
             "--graph",
             "-g",
@@ -44,18 +47,22 @@ class Command(BaseCommand):
             dest="graphs",
             default=[],
             metavar="GRAPH",
-            help="Id or slug of a graph to bring under this application's graph migrations. Repeatable.",
+            help=_(
+                "Id or slug of a graph to bring under this application's graph migrations. Repeatable."
+            ),
         )
-        parser.add_argument("--name", "-n", help="Name for the generated migration.")
+        parser.add_argument("--name", "-n", help=_("Name for the generated migration."))
         parser.add_argument(
             "--dry-run",
             action="store_true",
-            help="Show what would be generated, and write nothing.",
+            help=_("Show what would be generated, and write nothing."),
         )
         parser.add_argument(
             "--check",
             action="store_true",
-            help="Exit non-zero if this database has graph changes no graph migration describes. Writes nothing.",
+            help=_(
+                "Exit non-zero if this database has graph changes no graph migration describes. Writes nothing."
+            ),
         )
 
     def handle(self, *args, **options):
@@ -63,10 +70,16 @@ class Command(BaseCommand):
         app_label = options["app_label"]
         app_config = apps.get_app_config(app_label)
         if not getattr(app_config, "is_arches_application", False):
-            raise CommandError(f"'{app_label}' is not an Arches application.")
+            raise CommandError(
+                _("'{app_label}' is not an Arches application.").format(
+                    app_label=app_label
+                )
+            )
         if options["name"] and not options["name"].isidentifier():
             raise CommandError(
-                f"'{options['name']}' is not a valid migration name. Use letters, digits and underscores."
+                _(
+                    "'{name}' is not a valid migration name. Use letters, digits and underscores."
+                ).format(name=options["name"])
             )
         writing = not (options["check"] or options["dry_run"])
         if writing:
@@ -85,7 +98,9 @@ class Command(BaseCommand):
         )
         if not graphids:
             raise CommandError(
-                f"{app_label} has no graph migrations yet, so there is no record of which graphs it owns. To bring a graph under it, run this once per graph, or repeat --graph:\n  python manage.py makegraphmigrations {app_label} --graph <graph id or slug>"
+                _(
+                    "{app_label} has no graph migrations yet, so there is no record of which graphs it owns. To bring a graph under it, run this once per graph, or repeat --graph:\n  python manage.py makegraphmigrations {app_label} --graph <graph id or slug>"
+                ).format(app_label=app_label)
             )
 
         # Replay only this app's leaf, or other apps' graphs join the diff.
@@ -95,7 +110,9 @@ class Command(BaseCommand):
             present = self._lock(graphids)
             for graphid in sorted(graphids - present):
                 self._warn(
-                    f"Graph {graphid} belongs to {app_label}'s graph migrations but is not in this database. Graph migrations never delete a graph, because that would delete every resource on it, so this graph is left out."
+                    _(
+                        "Graph {graphid} belongs to {app_label}'s graph migrations but is not in this database. Graph migrations never delete a graph, because that would delete every resource on it, so this graph is left out."
+                    ).format(graphid=graphid, app_label=app_label)
                 )
             self._refuse_unpublished(present, writing)
 
@@ -109,13 +126,15 @@ class Command(BaseCommand):
             )
             if not operations:
                 if self.verbosity >= 1:
-                    self.stdout.write("No changes detected.")
+                    self.stdout.write(_("No changes detected."))
                 return
 
             if options["check"]:
                 self._describe(operations)
                 raise CommandError(
-                    f"This database has graph changes that no graph migration describes yet. To make one, run:\n  python manage.py makegraphmigrations {app_label}"
+                    _(
+                        "This database has graph changes that no graph migration describes yet. To make one, run:\n  python manage.py makegraphmigrations {app_label}"
+                    ).format(app_label=app_label)
                 )
 
             if options["dry_run"]:
@@ -141,13 +160,19 @@ class Command(BaseCommand):
             installed = os.path.realpath(sysconfig.get_paths()[key])
             if directory.startswith(os.path.join(installed, "")):
                 raise CommandError(
-                    f"{app_label} is installed in {installed}, not checked out for development. Make graph migrations in its source checkout."
+                    _(
+                        "{app_label} is installed in {installed}, not checked out for development. Make graph migrations in its source checkout."
+                    ).format(app_label=app_label, installed=installed)
                 )
         existing = directory
         while not os.path.exists(existing):
             existing = os.path.dirname(existing)
         if not os.access(existing, os.W_OK):
-            raise CommandError(f"Cannot write graph migrations to {directory}.")
+            raise CommandError(
+                _("Cannot write graph migrations to {directory}.").format(
+                    directory=directory
+                )
+            )
 
     def _refuse_missing_files(self, loader, app_label, writing):
         missing = sorted(
@@ -160,7 +185,9 @@ class Command(BaseCommand):
             return
         missing_names = "\n  ".join(missing)
         self._refuse_or_warn(
-            f"This database has applied these graph migrations, but their files are not in {app_label}:\n  {missing_names}\nA migration made now would repeat their changes. Restore the files, for example by checking out the branch that has them, then run this command again. To have the new migration carry their changes instead, restore the files and mark them as unapplied with --fake:\n  python manage.py migrategraphs {app_label} <the migration before them> --fake",
+            _(
+                "This database has applied these graph migrations, but their files are not in {app_label}:\n  {missing_names}\nA migration made now would repeat their changes. Restore the files, for example by checking out the branch that has them, then run this command again. To have the new migration carry their changes instead, restore the files and mark them as unapplied with --fake:\n  python manage.py migrategraphs {app_label} <the migration before them> --fake"
+            ).format(app_label=app_label, missing_names=missing_names),
             writing,
         )
 
@@ -175,9 +202,12 @@ class Command(BaseCommand):
         if not unapplied:
             return
         self._refuse_or_warn(
-            "This database has not applied these graph migrations:\n  "
-            + "\n  ".join(f"{label}.{name}" for label, name in unapplied)
-            + f"\nA migration made now would be built on changes this database does not have. To apply them and then make the migration, run:\n  python manage.py migrategraphs {app_label}\n  python manage.py makegraphmigrations {app_label}",
+            _(
+                "This database has not applied these graph migrations:\n  {migrations}\nA migration made now would be built on changes this database does not have. To apply them and then make the migration, run:\n  python manage.py migrategraphs {app_label}\n  python manage.py makegraphmigrations {app_label}"
+            ).format(
+                migrations="\n  ".join(f"{label}.{name}" for label, name in unapplied),
+                app_label=app_label,
+            ),
             writing,
         )
 
@@ -200,7 +230,9 @@ class Command(BaseCommand):
             for other_app_label, graphids in graphids_by_app.items():
                 if other_app_label != app_label and graphid in graphids:
                     raise CommandError(
-                        f"Graph {graph.slug} already belongs to {other_app_label}'s graph migrations. To make its migrations there, run:\n  python manage.py makegraphmigrations {other_app_label}"
+                        _(
+                            "Graph {graph} already belongs to {other_app_label}'s graph migrations. To make its migrations there, run:\n  python manage.py makegraphmigrations {other_app_label}"
+                        ).format(graph=graph.slug, other_app_label=other_app_label)
                     )
             requested.add(graphid)
         return requested
@@ -216,16 +248,22 @@ class Command(BaseCommand):
             graph = models.GraphModel.objects.filter(pk=value).first()
         if graph is None:
             raise CommandError(
-                f"No graph in this database has the id or slug '{value}'."
+                _("No graph in this database has the id or slug '{value}'.").format(
+                    value=value
+                )
             )
         if graph.source_identifier_id:
             source_slug = graph.source_identifier.slug
             raise CommandError(
-                f"Graph {value} is the Graph Designer's draft of graph {source_slug}. Name {source_slug} instead."
+                _(
+                    "Graph {value} is the Graph Designer's draft of graph {source_slug}. Name {source_slug} instead."
+                ).format(value=value, source_slug=source_slug)
             )
         if str(graph.graphid) == settings.SYSTEM_SETTINGS_RESOURCE_MODEL_ID:
             raise CommandError(
-                "The System Settings graph belongs to Arches itself, not to an application."
+                _(
+                    "The System Settings graph belongs to Arches itself, not to an application."
+                )
             )
         return graph
 
@@ -294,7 +332,12 @@ class Command(BaseCommand):
                 and "parentnodegroup_id" in operation.changes
             ):
                 self._warn(
-                    f"Nodegroup {operation.pk} is moving to parent nodegroup {operation.changes['parentnodegroup_id']}. Publishing in the Graph Designer deleted its tiles whose parent tile is not in the new parent nodegroup, and installs that apply this migration will delete them too."
+                    _(
+                        "Nodegroup {nodegroup} is moving to parent nodegroup {parent}. Publishing in the Graph Designer deleted its tiles whose parent tile is not in the new parent nodegroup, and installs that apply this migration will delete them too."
+                    ).format(
+                        nodegroup=operation.pk,
+                        parent=operation.changes["parentnodegroup_id"],
+                    )
                 )
                 continue
 
@@ -310,13 +353,17 @@ class Command(BaseCommand):
             if "nodegroup_id" in operation.changes:
                 new_nodegroup_id = operation.changes["nodegroup_id"]
                 self._warn(
-                    f"Node {name} ({operation.pk}) is moving to nodegroup {new_nodegroup_id}. Values already stored for it stay in the old nodegroup's tiles, where nothing reads them. Moving them means moving values between tiles, which depends on cardinality: write a RunGraphPython migration to do it, or accept that the existing values are stranded."
+                    _(
+                        "Node {name} ({node}) is moving to nodegroup {nodegroup}. Values already stored for it stay in the old nodegroup's tiles, where nothing reads them. Moving them means moving values between tiles, which depends on cardinality: write a RunGraphPython migration to do it, or accept that the existing values are stranded."
+                    ).format(name=name, node=operation.pk, nodegroup=new_nodegroup_id)
                 )
 
             if "datatype" in operation.changes:
                 new_datatype = operation.changes["datatype"]
                 self._warn(
-                    f"Node {name} ({operation.pk}) is changing datatype to '{new_datatype}'. Values already stored for it keep the old datatype's format but will be read as the new datatype: write a RunGraphPython migration in the same release to convert them."
+                    _(
+                        "Node {name} ({node}) is changing datatype to '{datatype}'. Values already stored for it keep the old datatype's format but will be read as the new datatype: write a RunGraphPython migration in the same release to convert them."
+                    ).format(name=name, node=operation.pk, datatype=new_datatype)
                 )
 
             if "config" in operation.changes:
@@ -331,7 +378,9 @@ class Command(BaseCommand):
                 new_default = (operation.changes["config"] or {}).get("defaultValue")
                 if previous_default != new_default:
                     self._warn(
-                        f"Node {name} ({operation.pk}) has a new default value. Publishing in the Graph Designer replaced stored values equal to the old default on this database, but installs that apply this migration will keep them: write a RunGraphPython migration if they should change there too."
+                        _(
+                            "Node {name} ({node}) has a new default value. Publishing in the Graph Designer replaced stored values equal to the old default on this database, but installs that apply this migration will keep them: write a RunGraphPython migration if they should change there too."
+                        ).format(name=name, node=operation.pk)
                     )
 
     def _build_migrations(self, app_label, operations, leaf, name):
@@ -405,11 +454,19 @@ class Command(BaseCommand):
         if recorded:
             database = connection.settings_dict
             self.stdout.write(
-                f"Recorded {', '.join(recorded)} as applied on {database['NAME']}@{database['HOST'] or 'localhost'}: this database already has their changes."
+                _(
+                    "Recorded {migrations} as applied on {database}@{host}: this database already has their changes."
+                ).format(
+                    migrations=", ".join(recorded),
+                    database=database["NAME"],
+                    host=database["HOST"] or "localhost",
+                )
             )
         if len(recorded) < len(written):
             self.stdout.write(
-                f"To bring this database's tiles and resources in line with them, run:\n  python manage.py migrategraphs {app_label}"
+                _(
+                    "To bring this database's tiles and resources in line with them, run:\n  python manage.py migrategraphs {app_label}"
+                ).format(app_label=app_label)
             )
 
     def _warn(self, message):
@@ -425,7 +482,9 @@ class Command(BaseCommand):
         if len(leaves) > 1:
             conflicting_names = ", ".join(name for _app_label, name in leaves)
             raise CommandError(
-                f"More than one graph migration is the latest in {app_label} ({conflicting_names}), usually because two branches each added one. Make one depend on the other, then run this command again."
+                _(
+                    "More than one graph migration is the latest in {app_label} ({conflicting_names}), usually because two branches each added one. Make one depend on the other, then run this command again."
+                ).format(app_label=app_label, conflicting_names=conflicting_names)
             )
         return leaves[0] if leaves else None
 
@@ -462,7 +521,7 @@ class Command(BaseCommand):
         return written_paths
 
     def _describe(self, operations):
-        self.stdout.write("Changes detected:")
+        self.stdout.write(_("Changes detected:"))
         for operation in operations:
             self.stdout.write(
                 f"  - {labels.humanize(operation.describe(), self.names)}"

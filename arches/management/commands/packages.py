@@ -43,6 +43,7 @@ from django.db import transaction, connection
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management.base import BaseCommand, CommandError
 from django.core import management
+from django.utils.translation import gettext as _
 from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
@@ -101,9 +102,11 @@ class Command(BaseCommand):
                 "export_package_configs",
                 "import_node_value_data",
             ],
-            help="Operation Type; "
-            + "'setup'=Sets up the database schema and code"
-            + "'setup_indexes'=Creates the indexes in Elastic Search needed by the system",
+            help=_(
+                "Operation Type; "
+                "'setup'=Sets up the database schema and code"
+                "'setup_indexes'=Creates the indexes in Elastic Search needed by the system"
+            ),
         )
 
         group = parser.add_mutually_exclusive_group()
@@ -113,7 +116,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default="",
-            help="Directory or file for processing",
+            help=_("Directory or file for processing"),
         )
         group.add_argument(
             "-a",
@@ -121,7 +124,7 @@ class Command(BaseCommand):
             action="store",
             dest="arches_application",
             default="",
-            help="Name of Arches Application",
+            help=_("Name of Arches Application"),
         )
 
         parser.add_argument(
@@ -130,7 +133,7 @@ class Command(BaseCommand):
             action="store",
             dest="format",
             default="arches",
-            help="Format: shp or arches",
+            help=_("Format: shp or arches"),
         )
 
         parser.add_argument(
@@ -138,7 +141,9 @@ class Command(BaseCommand):
             "--load_id",
             action="store",
             dest="load_id",
-            help="Text string identifying the resources in the data load you want to delete.",
+            help=_(
+                "Text string identifying the resources in the data load you want to delete."
+            ),
         )
 
         parser.add_argument(
@@ -147,7 +152,7 @@ class Command(BaseCommand):
             action="store",
             dest="dest_dir",
             default=".",
-            help="Directory where you want to save exported files.",
+            help=_("Directory where you want to save exported files."),
         )
 
         parser.add_argument(
@@ -156,7 +161,9 @@ class Command(BaseCommand):
             action="store",
             dest="resources",
             default=False,
-            help="A comma separated list of the resourceids of the resources you would like to import/export.",
+            help=_(
+                "A comma separated list of the resourceids of the resources you would like to import/export."
+            ),
         )
 
         parser.add_argument(
@@ -165,7 +172,9 @@ class Command(BaseCommand):
             action="store",
             dest="graphs",
             default=False,
-            help="A comma separated list of the graphids of the resources you would like to import/export.",
+            help=_(
+                "A comma separated list of the graphids of the resources you would like to import/export."
+            ),
         )
 
         parser.add_argument(
@@ -174,7 +183,7 @@ class Command(BaseCommand):
             action="store",
             dest="config_file",
             default=None,
-            help="Usually an export mapping file.",
+            help=_("Usually an export mapping file."),
         )
 
         parser.add_argument(
@@ -183,7 +192,7 @@ class Command(BaseCommand):
             action="store",
             dest="mapbox_json_path",
             default=False,
-            help="A path to a mapbox json file to generate a layer from.",
+            help=_("A path to a mapbox json file to generate a layer from."),
         )
 
         parser.add_argument(
@@ -192,7 +201,7 @@ class Command(BaseCommand):
             action="store",
             dest="layer_name",
             default=False,
-            help="The name of the layer to add or delete.",
+            help=_("The name of the layer to add or delete."),
         )
 
         parser.add_argument(
@@ -201,7 +210,9 @@ class Command(BaseCommand):
             action="store",
             dest="overwrite",
             default="",
-            help="Whether to overwrite existing concepts with ones being imported or not.",
+            help=_(
+                "Whether to overwrite existing concepts with ones being imported or not."
+            ),
         )
 
         parser.add_argument(
@@ -210,7 +221,9 @@ class Command(BaseCommand):
             action="store",
             dest="stage",
             default="keep",
-            help="Whether to stage new concepts or add them to the existing concept scheme.",
+            help=_(
+                "Whether to stage new concepts or add them to the existing concept scheme."
+            ),
         )
 
         parser.add_argument(
@@ -219,7 +232,7 @@ class Command(BaseCommand):
             action="store",
             dest="layer_icon",
             default="fa fa-globe",
-            help="An icon class to use for a map layer.",
+            help=_("An icon class to use for a map layer."),
         )
 
         parser.add_argument(
@@ -227,7 +240,7 @@ class Command(BaseCommand):
             "--is_basemap",
             action="store_true",
             dest="is_basemap",
-            help="Add to make the layer a basemap.",
+            help=_("Add to make the layer a basemap."),
         )
 
         parser.add_argument(
@@ -236,14 +249,14 @@ class Command(BaseCommand):
             action="store_true",
             dest="setup_db",
             default=False,
-            help="Rebuild database",
+            help=_("Rebuild database"),
         )
         parser.add_argument(
             "-dev",
             "--dev",
             action="store_true",
             dest="dev",
-            help="Loading package for development",
+            help=_("Loading package for development"),
         )
 
         parser.add_argument(
@@ -251,8 +264,10 @@ class Command(BaseCommand):
             "--bulk_load",
             action="store_true",
             dest="bulk_load",
-            help="Bulk load values into the database.  By setting this flag the system will bypass any PreSave \
-            functions attached to the resource, as well as prevent some logging statements from printing to console.",
+            help=_(
+                "Bulk load values into the database.  By setting this flag the system will bypass any PreSave \
+            functions attached to the resource, as well as prevent some logging statements from printing to console."
+            ),
         )
 
         parser.add_argument(
@@ -261,7 +276,9 @@ class Command(BaseCommand):
             action="store",
             default=True,
             dest="defer_indexing",
-            help="t/f - True(t) Defer indexing until all data is loaded (default).  Should speed up data load. False(f) to index resources and concepts incrementally during loading which allows users to search data while package load runs.",
+            help=_(
+                "t/f - True(t) Defer indexing until all data is loaded (default).  Should speed up data load. False(f) to index resources and concepts incrementally during loading which allows users to search data while package load runs."
+            ),
         )
 
         parser.add_argument(
@@ -269,7 +286,9 @@ class Command(BaseCommand):
             "--prevent_indexing",
             action="store_true",
             dest="prevent_indexing",
-            help="Prevents indexing the resources or concepts into Elasticsearch.  If set to True will override any 'defer_indexing' setting.",
+            help=_(
+                "Prevents indexing the resources or concepts into Elasticsearch.  If set to True will override any 'defer_indexing' setting."
+            ),
         )
 
         parser.add_argument(
@@ -277,8 +296,10 @@ class Command(BaseCommand):
             "--create_concepts",
             action="store",
             dest="create_concepts",
-            help="Create concepts from your business data on import. When setting this flag the system will pull the \
-            unique values from columns indicated as concepts and load them into candidates and collections.",
+            help=_(
+                "Create concepts from your business data on import. When setting this flag the system will pull the \
+            unique values from columns indicated as concepts and load them into candidates and collections."
+            ),
         )
 
         parser.add_argument(
@@ -286,8 +307,10 @@ class Command(BaseCommand):
             "--single_file",
             action="store_true",
             dest="single_file",
-            help="Export grouped business data attrbiutes one or multiple csv files. By setting this flag the system \
-            will export all grouped business data to one csv file.",
+            help=_(
+                "Export grouped business data attrbiutes one or multiple csv files. By setting this flag the system \
+            will export all grouped business data to one csv file."
+            ),
         )
 
         parser.add_argument(
@@ -295,7 +318,7 @@ class Command(BaseCommand):
             "--graphtype",
             action="store",
             dest="type",
-            help="indicates the type of graph intended for export",
+            help=_("indicates the type of graph intended for export"),
         )
 
         parser.add_argument(
@@ -303,27 +326,31 @@ class Command(BaseCommand):
             "--yes",
             action="store_true",
             dest="yes",
-            help='used to force a yes answer to any user input "continue? y/n" prompt',
+            help=_(
+                'used to force a yes answer to any user input "continue? y/n" prompt'
+            ),
         )
 
         parser.add_argument(
             "--use_multiprocessing",
             action="store_true",
-            help="enables multiprocessing during data import",
+            help=_("enables multiprocessing during data import"),
         )
 
         parser.add_argument(
             "--languages",
             action="store",
             dest="languages",
-            help="languages desired as a comma separated list",
+            help=_("languages desired as a comma separated list"),
         )
 
         parser.add_argument(
             "--skip_branches",
             action="store_true",
             dest="skip_branches",
-            help="Skip loading branch graphs from the package. Resource models are still loaded.",
+            help=_(
+                "Skip loading branch graphs from the package. Resource models are still loaded."
+            ),
         )
 
     def handle(self, *args, **options):
@@ -333,7 +360,7 @@ class Command(BaseCommand):
 
         self.quiet = options["verbosity"] < 2
 
-        print("operation: " + options["operation"])
+        print(_("operation: {operation}").format(operation=options["operation"]))
         package_name = settings.PACKAGE_NAME
         celery_worker_running = task_management.check_if_celery_available()
 
@@ -491,7 +518,7 @@ class Command(BaseCommand):
                 config_file.write(JSONSerializer().serialize(configs))
             except Exception as e:
                 print(e)
-                print("Could not read resource to resource constraints")
+                print(_("Could not read resource to resource constraints"))
 
     def export_resource_graphs(self, dest_dir, force=False):
         """
@@ -503,7 +530,7 @@ class Command(BaseCommand):
         existing_resource_graphs = {}
         existing_resource_graph_paths = glob.glob(os.path.join(dest_dir, "*.json"))
         for existing_graph_file in existing_resource_graph_paths:
-            print("reading", existing_graph_file)
+            print(_("reading"), existing_graph_file)
             with open(existing_graph_file, "r") as f:
                 existing_graph = json.loads(f.read())
                 if "graph" in existing_graph:
@@ -524,7 +551,7 @@ class Command(BaseCommand):
                     graph_name = str(I18n_String(graph["name"])).replace("/", "-")
                     output_file = os.path.join(dest_dir, graph_name + ".json")
                     with open(output_file, "w") as f:
-                        print("writing", output_file)
+                        print(_("writing"), output_file)
                         f.write(graph_json)
                 else:
                     output_file = existing_resource_graphs[graph["graphid"]]["path"]
@@ -532,13 +559,15 @@ class Command(BaseCommand):
                         graph_name = I18n_String(
                             existing_resource_graphs[graph["graphid"]]["name"]
                         )
-                        msg = f'The "{graph_name}" graph already exists in this directory. Overwrite? (Y/N): '
+                        msg = _(
+                            'The "{graph_name}" graph already exists in this directory. Overwrite? (Y/N): '
+                        ).format(graph_name=graph_name)
                         overwrite = input(msg)
                     else:
                         overwrite = "true"
                     if overwrite.lower() in ("t", "true", "y", "yes"):
                         with open(output_file, "w") as f:
-                            print("   writing", output_file)
+                            print("   " + _("writing"), output_file)
                             f.write(graph_json)
 
     def export_package_settings(self, dest_dir, force=False):
@@ -549,8 +578,8 @@ class Command(BaseCommand):
         packages_package_settings_file = os.path.join(dest_dir, "package_settings.py")
         if os.path.exists(projects_package_settings_file):
             if os.path.exists(packages_package_settings_file) and force is False:
-                resp = input('"{0}" already exists in this directory.\
-                    Overwrite? (Y/N): '.format("package_settings.py"))
+                resp = input(_('"{0}" already exists in this directory.\
+                    Overwrite? (Y/N): ').format("package_settings.py"))
                 if resp.lower() in ("t", "true", "y", "yes"):
                     overwrite = True
                 else:
@@ -598,24 +627,30 @@ class Command(BaseCommand):
 
     def update_package(self, dest_dir, yes):
         if os.path.exists(os.path.join(dest_dir, "package_config.json")):
-            print("Updating Widgets")
+            print(_("Updating Widgets"))
             self.export_widgets(os.path.join(dest_dir, "extensions", "widgets"))
-            print("Updating Resource Models")
+            print(_("Updating Resource Models"))
             self.export_resource_graphs(
                 os.path.join(dest_dir, "graphs", "resource_models"), yes
             )
         else:
             print(
-                "Could not update package. This directory does not have a package_config.json file. \
+                _(
+                    "Could not update package. This directory does not have a package_config.json file. \
                 It cannot be verified as a package."
+                )
             )
         self.export_package_settings(dest_dir, yes)
 
     def create_package(self, dest_dir):
         if os.path.exists(dest_dir):
-            print("Cannot create package", dest_dir, "already exists")
+            print(
+                _("Cannot create package {directory} already exists").format(
+                    directory=dest_dir
+                )
+            )
         else:
-            print("Creating template package in", dest_dir)
+            print(_("Creating template package in"), dest_dir)
             dirs = [
                 "business_data",
                 "business_data/files",
@@ -645,7 +680,10 @@ class Command(BaseCommand):
             for directory in dirs:
                 if len(glob.glob(os.path.join(dest_dir, directory, "*"))) == 0:
                     with open(os.path.join(dest_dir, directory, ".gitkeep"), "w"):
-                        print("added", os.path.join(dest_dir, directory, ".gitkeep"))
+                        print(
+                            _("added"),
+                            os.path.join(dest_dir, directory, ".gitkeep"),
+                        )
 
             self.export_package_configs(dest_dir)
             self.export_resource_graphs(
@@ -659,7 +697,7 @@ class Command(BaseCommand):
                 )
             except Exception as e:
                 print(e)
-                print("Could not save system settings")
+                print(_("Could not save system settings"))
             self.export_package_settings(dest_dir, "true")
 
     def update_resource_geojson_geometries(self):
@@ -667,7 +705,9 @@ class Command(BaseCommand):
             with connection.cursor() as cursor:
                 cursor.execute("SELECT * FROM refresh_geojson_geometries();")
         else:
-            self.stdout.write("WARNING: Not refreshing geometries - transaction active")
+            self.stdout.write(
+                _("WARNING: Not refreshing geometries - transaction active")
+            )
 
     def load_package(
         self,
@@ -692,9 +732,9 @@ class Command(BaseCommand):
         def load_ontologies(package_dir):
             ontologies = glob.glob(os.path.join(package_dir, "ontologies/*"))
             if len(ontologies) > 0:
-                print("loading ontologies")
+                print(_("loading ontologies"))
             else:
-                print("No Ontologies to load")
+                print(_("No Ontologies to load"))
             for ontology in ontologies:
                 management.call_command("load_ontology", source=ontology)
 
@@ -703,11 +743,13 @@ class Command(BaseCommand):
             if os.path.exists(settings.SYSTEM_SETTINGS_LOCAL_PATH):
                 if yes is False:
                     response = input(
-                        "Overwrite current system settings with package settings? (Y/N): "
+                        _(
+                            "Overwrite current system settings with package settings? (Y/N): "
+                        )
                     )
                     if response.lower() in ("t", "true", "y", "yes"):
                         update_system_settings = True
-                        print("Using package system settings")
+                        print(_("Using package system settings"))
                     else:
                         update_system_settings = False
 
@@ -738,7 +780,7 @@ class Command(BaseCommand):
                 ):
                     if yes is False:
                         response = input(
-                            "Overwrite current packages_settings.py? (Y/N): "
+                            _("Overwrite current packages_settings.py? (Y/N): ")
                         )
                         if response.lower() not in ("t", "true", "y", "yes"):
                             update_package_settings = False
@@ -792,7 +834,7 @@ class Command(BaseCommand):
                             cursor.execute(sql)
             except Exception as e:
                 print(e)
-                print("Failed to load sql files")
+                print(_("Failed to load sql files"))
 
         @transaction.atomic
         def load_users(package_dir, users_directory):
@@ -808,7 +850,7 @@ class Command(BaseCommand):
                         self.stdout.write("  %s" % user_file)
             except Exception as e:
                 self.stdout.write(e)
-                self.stdout.write("Failed to load user files")
+                self.stdout.write(_("Failed to load user files"))
 
         def load_resource_views(package_dir):
             resource_views = sorted(
@@ -827,12 +869,12 @@ class Command(BaseCommand):
                             cursor.execute(sql)
             except Exception as e:
                 print(e)
-                print("Failed to load resource views")
+                print(_("Failed to load resource views"))
 
         def load_graphs(package_dir):
             overwrite_graphs = True if yes is True else False
             if skip_branches:
-                print("skipping branch graphs (--skip_branches)")
+                print(_("skipping branch graphs (--skip_branches)"))
             else:
                 try:
                     branches = glob.glob(
@@ -935,17 +977,21 @@ class Command(BaseCommand):
                 if os.path.splitext(path)[1] == ".csv"
                 and os.path.isfile(os.path.splitext(path)[0] + ".mapping") is False
             ]
-            message = f"The following .csv files will not load because they are missing accompanying .mapping files: \n\t {','.join(erring_csvs)}"
+            message = _(
+                "The following .csv files will not load because they are missing accompanying .mapping files: \n\t {files}"
+            ).format(files=",".join(erring_csvs))
             if len(erring_csvs) > 0:
                 print(message)
             if yes is False and len(erring_csvs) > 0:
                 response = input(
-                    "Proceed with package load without loading indicated csv files? (Y/N): "
+                    _(
+                        "Proceed with package load without loading indicated csv files? (Y/N): "
+                    )
                 )
                 if response.lower() in ("t", "true", "y", "yes"):
-                    print("Proceeding with package load")
+                    print(_("Proceeding with package load"))
                 else:
-                    print("Aborting operation: Package Load")
+                    print(_("Aborting operation: Package Load"))
                     sys.exit()
 
             if celery_worker_running:
@@ -1206,60 +1252,60 @@ class Command(BaseCommand):
             management.call_command("setup_db", force=True, dev=dev)
 
         load_ontologies(package_location)
-        print("loading Kibana objects")
+        print(_("loading Kibana objects"))
         load_kibana_objects(package_location)
-        print("loading package_settings.py")
+        print(_("loading package_settings.py"))
         load_package_settings(package_location)
-        print("loading preliminary sql")
+        print(_("loading preliminary sql"))
         load_sql(package_location, "preliminary_sql")
-        print("loading system settings")
+        print(_("loading system settings"))
         load_system_settings(package_location)
-        print("loading project extensions from project")
+        print(_("loading project extensions from project"))
         management.call_command("project", "update")
-        print("loading widgets")
+        print(_("loading widgets"))
         load_widgets(package_location)
-        print("loading card components")
+        print(_("loading card components"))
         load_card_components(package_location)
-        print("loading search components")
+        print(_("loading search components"))
         load_search_components(package_location)
-        print("loading plugins")
+        print(_("loading plugins"))
         load_plugins(package_location)
-        print("loading reports")
+        print(_("loading reports"))
         load_reports(package_location)
-        print("loading functions")
+        print(_("loading functions"))
         load_functions(package_location)
-        print("loading datatypes")
+        print(_("loading datatypes"))
         load_datatypes(package_location)
-        print("loading etl modules")
+        print(_("loading etl modules"))
         load_etl_modules(package_location)
-        print("loading concepts")
+        print(_("loading concepts"))
         self.load_concepts(
             package_location, overwrite_concepts, stage_concepts, defer_indexing
         )
         print(
-            "loading resource models"
+            _("loading resource models")
             if skip_branches
-            else "loading resource models and branches"
+            else _("loading resource models and branches")
         )
         load_graphs(package_location)
-        print("loading resource to resource constraints")
+        print(_("loading resource to resource constraints"))
         load_resource_to_resource_constraints(package_location)
-        print("loading map layers")
+        print(_("loading map layers"))
         load_map_layers(package_location)
-        print("loading search indexes")
+        print(_("loading search indexes"))
         load_indexes(package_location)
-        print("loading business data - resource instances and relationships")
+        print(_("loading business data - resource instances and relationships"))
         load_business_data(package_location, defer_indexing)
-        print("loading resource views")
+        print(_("loading resource views"))
         load_resource_views(package_location)
-        print("loading apps")
+        print(_("loading apps"))
         load_apps(package_location)
         root = (
             settings.APP_ROOT
             if settings.APP_ROOT is not None
             else os.path.join(settings.ROOT_DIR, "app")
         )
-        print("loading package css")
+        print(_("loading package css"))
         css_source = os.path.join(package_location, "extensions", "css")
         if os.path.exists(css_source):
             css_dest = os.path.join(root, "media", "css")
@@ -1268,25 +1314,27 @@ class Command(BaseCommand):
             css_files = glob.glob(os.path.join(css_source, "*.css"))
             for css_file in css_files:
                 shutil.copy(css_file, css_dest)
-        print("Refreshing the resource view")
+        print(_("Refreshing the resource view"))
         self.update_resource_geojson_geometries()
-        print("loading post sql")
+        print(_("loading post sql"))
         load_sql(package_location, "post_sql")
-        print("loading users")
+        print(_("loading users"))
         load_users(package_location, "users")
-        print("loading templates")
+        print(_("loading templates"))
         load_templates(package_location)
         if defer_indexing is True and settings.ELASTICSEARCH_ENABLED:
-            print("indexing database")
+            print(_("indexing database"))
             management.call_command(
                 "es", "reindex_database", recalculate_descriptors=True, quiet=self.quiet
             )
         if celery_worker_running:
             print(
-                "Celery detected: Resource instances loading. Log in to arches to be notified on completion."
+                _(
+                    "Celery detected: Resource instances loading. Log in to arches to be notified on completion."
+                )
             )
         else:
-            print("package load complete")
+            print(_("package load complete"))
 
     def load_concepts(self, package_dir, overwrite, stage, defer_indexing):
         file_types = ["*.xml", "*.rdf"]
@@ -1339,7 +1387,11 @@ class Command(BaseCommand):
                 head, tail = os.path.split(path)
                 bar2.update(item_id=tail)
 
-        print("Total time to load concepts: %s s" % (timedelta(seconds=time() - start)))
+        print(
+            _("Total time to load concepts: {duration} s").format(
+                duration=timedelta(seconds=time() - start)
+            )
+        )
 
     def setup(self, package_name, es_install_location=None):
         """
@@ -1360,13 +1412,13 @@ class Command(BaseCommand):
 
     def setup_indexes(self):
         if not settings.ELASTICSEARCH_ENABLED:
-            print("Elasticsearch is disabled; skipping index setup.")
+            print(_("Elasticsearch is disabled; skipping index setup."))
             return
         management.call_command("es", operation="setup_indexes")
 
     def delete_indexes(self):
         if not settings.ELASTICSEARCH_ENABLED:
-            print("Elasticsearch is disabled; skipping index deletion.")
+            print(_("Elasticsearch is disabled; skipping index deletion."))
             return
         management.call_command("es", operation="delete_indexes")
 
@@ -1389,7 +1441,9 @@ class Command(BaseCommand):
             ]
         if graphid is False and file_format != "json":
             utils.print_message(
-                "Exporting data for all graphs is currently only supported for the json format. Please specify a graphid with the -g flag."
+                _(
+                    "Exporting data for all graphs is currently only supported for the json format. Please specify a graphid with the -g flag."
+                )
             )
             sys.exit()
         if graphid:
@@ -1428,17 +1482,21 @@ class Command(BaseCommand):
                                 shutil.copyfileobj(file["outputfile"], f, 16 * 1024)
                 except KeyError:
                     utils.print_message(
-                        "{0} is not a valid export file format.".format(file_format)
+                        _("{0} is not a valid export file format.").format(file_format)
                     )
                     sys.exit()
                 except MissingConfigException:
                     utils.print_message(
-                        "No mapping file specified. Please rerun this command with the '-c' parameter populated."
+                        _(
+                            "No mapping file specified. Please rerun this command with the '-c' parameter populated."
+                        )
                     )
                     sys.exit()
         else:
             utils.print_message(
-                "The destination is unspecified or invalid. Please rerun this command with the '-d' parameter populated with a valid path."
+                _(
+                    "The destination is unspecified or invalid. Please rerun this command with the '-d' parameter populated with a valid path."
+                )
             )
             sys.exit()
 
@@ -1469,26 +1527,28 @@ class Command(BaseCommand):
 
         # messages about experimental multiprocessing and JSONL support.
         if data_source.endswith(".jsonl"):
-            print("""
+            print(_("""
                 WARNING: Support for loading JSONL files is still experimental. Be aware that
-                the format of logging and console messages has not been updated.""")
+                the format of logging and console messages has not been updated."""))
             if use_multiprocessing is True:
-                print("""
+                print(_("""
                     WARNING: Support for multiprocessing files is still experimental. While using
                     multiprocessing to import resources, you will not be able to use ctrl+c (etc.)
                     to cancel the operation. You will need to manually kill all of the processes
                     with or just close the terminal. Also, be aware that print statements
-                    will be very jumbled.""")
+                    will be very jumbled."""))
                 if not force:
-                    confirm = input("continue? Y/n ")
+                    confirm = input(_("continue? Y/n "))
                     if len(confirm) > 0 and not confirm.lower().startswith("y"):
                         exit()
         if use_multiprocessing is True and not data_source.endswith(".jsonl"):
-            print("Multiprocessing is only supported with JSONL import files.")
+            print(_("Multiprocessing is only supported with JSONL import files."))
 
         if overwrite == "":
             utils.print_message(
-                "No overwrite option indicated. Please rerun command with '-ow' parameter."
+                _(
+                    "No overwrite option indicated. Please rerun command with '-ow' parameter."
+                )
             )
             sys.exit()
 
@@ -1503,9 +1563,9 @@ class Command(BaseCommand):
             create_concepts = str(create_concepts).lower()
             if create_concepts == "create":
                 create_collections = True
-                print("Creating new collections . . .")
+                print(_("Creating new collections . . ."))
             elif create_concepts == "append":
-                print("Appending to existing collections . . .")
+                print(_("Appending to existing collections . . ."))
             create_concepts = True
 
         if len(data_source) > 0:
@@ -1513,25 +1573,29 @@ class Command(BaseCommand):
             for source in data_source:
                 path = utils.get_valid_path(source)
                 if path is not None:
-                    print("Importing {0}. . .".format(path))
+                    print(_("Importing {0}. . .").format(path))
                     importer = BusinessDataImporter(path, config_file)
 
                     new_languages = importer.scan_for_new_languages()
 
                     if new_languages is not None and len(new_languages) > 0:
-                        print("\nFound possible new languages while attempting import.")
+                        print(
+                            _("\nFound possible new languages while attempting import.")
+                        )
                         for language in new_languages:
                             print(
-                                'Do you wish to add the language with code "{language}" to Arches? (y or n):'.format(
-                                    language=language
-                                )
+                                _(
+                                    'Do you wish to add the language with code "{language}" to Arches? (y or n):'
+                                ).format(language=language)
                             )
                             create_new_language = input()
                             if create_new_language.lower() == "y":
-                                print("\nEnter the human-readable language name:")
+                                print(_("\nEnter the human-readable language name:"))
                                 language_name = input()
                                 print(
-                                    "\nIs this language primarily read Left-To-Right (y or n):"
+                                    _(
+                                        "\nIs this language primarily read Left-To-Right (y or n):"
+                                    )
                                 )
                                 lang_is_ltr = input()
                                 default_direction = (
@@ -1549,9 +1613,9 @@ class Command(BaseCommand):
 
                                 except Exception as e:
                                     raise Exception(
-                                        "Couldn't save new entry for {language}.".format(
-                                            language=language
-                                        )
+                                        _(
+                                            "Couldn't save new entry for {language}."
+                                        ).format(language=language)
                                     ) from e
 
                     importer.import_business_data(
@@ -1565,14 +1629,14 @@ class Command(BaseCommand):
                     )
                 else:
                     utils.print_message(
-                        "No file found at indicated location: {0}".format(source)
+                        _("No file found at indicated location: {0}").format(source)
                     )
                     sys.exit()
         else:
             utils.print_message(
-                "No BUSINESS_DATA_FILES locations specified in your settings file. \
+                _("No BUSINESS_DATA_FILES locations specified in your settings file. \
                 Please rerun this command with BUSINESS_DATA_FILES locations specified \
-                or pass the locations in manually with the '-s' parameter."
+                or pass the locations in manually with the '-s' parameter.")
             )
             sys.exit()
 
@@ -1583,7 +1647,9 @@ class Command(BaseCommand):
 
         if overwrite == "":
             utils.print_message(
-                "No overwrite option indicated. Please rerun command with '-ow' parameter."
+                _(
+                    "No overwrite option indicated. Please rerun command with '-ow' parameter."
+                )
             )
             sys.exit()
 
@@ -1599,14 +1665,14 @@ class Command(BaseCommand):
                     TileCsvReader(business_data).import_business_data(overwrite=None)
                 else:
                     utils.print_message(
-                        "No file found at indicated location: {0}".format(source)
+                        _("No file found at indicated location: {0}").format(source)
                     )
                     sys.exit()
         else:
             utils.print_message(
-                "No BUSINESS_DATA_FILES locations specified in your settings file.\
+                _("No BUSINESS_DATA_FILES locations specified in your settings file.\
                 Please rerun this command with BUSINESS_DATA_FILES locations specified or \
-                pass the locations in manually with the '-s' parameter."
+                pass the locations in manually with the '-s' parameter.")
             )
             sys.exit()
 
@@ -1624,7 +1690,7 @@ class Command(BaseCommand):
                     RelationImporter().import_relations(relations)
             else:
                 utils.print_message(
-                    "No file found at indicated location: {0}".format(path)
+                    _("No file found at indicated location: {0}").format(path)
                 )
                 sys.exit()
 
@@ -1725,7 +1791,9 @@ class Command(BaseCommand):
                     )
         else:
             utils.print_message(
-                "No destination directory specified. Please rerun this command with the '-d' parameter populated."
+                _(
+                    "No destination directory specified. Please rerun this command with the '-d' parameter populated."
+                )
             )
             sys.exit()
 
@@ -1749,7 +1817,9 @@ class Command(BaseCommand):
                     f.write(file["outputfile"].getvalue())
         else:
             utils.print_message(
-                "No destination directory specified. Please rerun this command with the '-d' parameter populated."
+                _(
+                    "No destination directory specified. Please rerun this command with the '-d' parameter populated."
+                )
             )
             sys.exit()
 
@@ -1810,7 +1880,9 @@ class Command(BaseCommand):
                         map_layer.save()
                     except IntegrityError as e:
                         print(
-                            "Cannot save layer: {0} already exists".format(layer_name)
+                            _("Cannot save layer: {0} already exists").format(
+                                layer_name
+                            )
                         )
 
     def delete_mapbox_layer(self, layer_name=False):
@@ -1818,7 +1890,7 @@ class Command(BaseCommand):
             try:
                 mapbox_layer = models.MapLayer.objects.get(name=layer_name)
             except ObjectDoesNotExist:
-                print('error: no mapbox layer named "{}"'.format(layer_name))
+                print(_('error: no mapbox layer named "{}"').format(layer_name))
                 return
             all_sources = [i.get("source") for i in mapbox_layer.layerdefinitions]
             # remove duplicates and None
@@ -1844,7 +1916,7 @@ class Command(BaseCommand):
         """
         if source == "":
             utils.print_message(
-                "No data source indicated. Please rerun command with '-s' parameter."
+                _("No data source indicated. Please rerun command with '-s' parameter.")
             )
 
         if isinstance(source, str):

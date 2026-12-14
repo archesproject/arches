@@ -51,7 +51,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default=None,
-            help="Ontology configuration file",
+            help=_("Ontology configuration file"),
         )
 
     def handle(self, *args, **options):
@@ -73,7 +73,7 @@ class Command(BaseCommand):
                         pk=configs["base_id"]
                     ).exists()
                     if ontology_exists:
-                        print("reloading")
+                        print(_("reloading"))
                     base_id = configs["base_id"]
                     ontology_name = configs["base_name"]
                     ontology_version = configs["base_version"]
@@ -129,7 +129,7 @@ class Command(BaseCommand):
 
         if verbosity > 0:
             print("")
-            print('Loading Source Ontology: "%s"' % data_source)
+            print(_('Loading Source Ontology: "{}"').format(data_source))
 
         if data_source is not None and version is not None:
             self.graph = Graph()
@@ -154,7 +154,7 @@ class Command(BaseCommand):
 
                 for extension in set(extensions):
                     if verbosity > 0:
-                        print('Loading Extension: "%s"' % extension)
+                        print(_('Loading Extension: "{}"').format(extension))
                     if os.path.isfile(extension):
                         self.add_ontology(
                             data_source=extension,
@@ -266,6 +266,6 @@ class Command(BaseCommand):
                     .lstrip(os.sep)
                 )
         except Exception as e:
-            print("Something went wrong in getting the path to the ontology file", e)
+            print(_("Something went wrong in getting the path to the ontology file"), e)
 
         return ret

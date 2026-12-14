@@ -371,7 +371,7 @@ def resource_lookup_from_db(request):
 def search_results(request, returnDsl=False):
     if not settings.ELASTICSEARCH_ENABLED:
         if returnDsl:
-            raise Http404("This view requires Elasticsearch, which is disabled.")
+            raise Http404(_("This view requires Elasticsearch, which is disabled."))
         return resource_lookup_from_db(request)
 
     search_filter_factory = SearchFilterFactory(request)

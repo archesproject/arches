@@ -4,19 +4,22 @@ from itertools import groupby
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
+from django.utils.translation import gettext as _
 
 from arches.db.graph_migrations.loader import GraphMigrationLoader
 
 
 class Command(BaseCommand):
-    help = "Shows all graph migrations for Arches applications."
+    @property
+    def help(self):
+        return _("Shows all graph migrations for Arches applications.")
 
     def add_arguments(self, parser):
-        parser.add_argument("app_label", nargs="*", help="App labels to limit to.")
+        parser.add_argument("app_label", nargs="*", help=_("App labels to limit to."))
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,
-            help="Database to inspect. Defaults to the 'default' database.",
+            help=_("Database to inspect. Defaults to the 'default' database."),
         )
         formats = parser.add_mutually_exclusive_group()
         formats.add_argument(
@@ -35,7 +38,11 @@ class Command(BaseCommand):
         app_labels = options["app_label"]
         for app_label in app_labels:
             if app_label not in loader.migrated_apps:
-                raise CommandError(f"App '{app_label}' does not have graph migrations.")
+                raise CommandError(
+                    _("App '{app_label}' does not have graph migrations.").format(
+                        app_label=app_label
+                    )
+                )
 
         if options["format"] == "plan":
             self._show_plan(loader, app_labels)
@@ -53,13 +60,15 @@ class Command(BaseCommand):
         if app_labels:
             nodes = [node for node in nodes if node[0] in app_labels]
         if not nodes:
-            self.stdout.write("(no graph migrations found)")
+            self.stdout.write(_("(no graph migrations found)"))
             return
         for app_label, group in groupby(nodes, key=lambda node: node[0]):
             self.stdout.write(app_label, self.style.MIGRATE_LABEL)
             for node in group:
                 if node in missing_files:
-                    line = f" [X] {node[1]} (applied here, but its file is missing)"
+                    line = _(
+                        " [X] {name} (applied here, but its file is missing)"
+                    ).format(name=node[1])
                 elif node in applied:
                     line = f" [X] {node[1]}"
                 else:
@@ -67,7 +76,9 @@ class Command(BaseCommand):
                 if self.verbosity >= 2 and node in applied:
                     record = applied[node]
                     if getattr(record, "applied", None):
-                        line += f" (applied at {record.applied:%Y-%m-%d %H:%M:%S})"
+                        line += _(" (applied at {date})").format(
+                            date=f"{record.applied:%Y-%m-%d %H:%M:%S}"
+                        )
                 self.stdout.write(line)
 
     def _show_plan(self, loader, app_labels):
@@ -81,7 +92,7 @@ class Command(BaseCommand):
         if app_labels:
             plan = [node for node in plan if node[0] in app_labels]
         if not plan:
-            self.stdout.write("(no graph migrations found)")
+            self.stdout.write(_("(no graph migrations found)"))
             return
         for node in plan:
             marker = "[X]" if node in applied else "[ ]"

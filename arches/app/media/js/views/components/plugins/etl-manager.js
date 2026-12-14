@@ -36,10 +36,10 @@ export default ko.components.register('etl-manager', {
         this.moduleSearchString = ko.observable('');
         this.taskSearchString = ko.observable('');
         this.tabs = [
-            {id: 'start', title: 'Start'},
-            {id: 'details', title: 'Task Details'},
-            {id: 'import', title: 'Import Tasks'},
-            {id: 'export', title: 'Export Tasks'},
+            {id: 'start', title: arches.translations.start},
+            {id: 'details', title: arches.translations.taskDetails},
+            {id: 'import', title: arches.translations.importTasks},
+            {id: 'export', title: arches.translations.exportTasks},
         ];
         this.selectModule = function(etlmodule) {
             self.selectedModule(etlmodule);

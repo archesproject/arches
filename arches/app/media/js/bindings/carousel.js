@@ -1,4 +1,5 @@
 import ko from 'knockout';
+import arches from 'arches';
 
 /**
  * Image carousel binding, replacing knockstrap 1.3.2, which was Bootstrap 3-only and
@@ -29,7 +30,7 @@ ko.bindingHandlers.carousel = {
 
         element.classList.add('arches-carousel');
         element.setAttribute('role', 'region');
-        element.setAttribute('aria-roledescription', 'carousel');
+        element.setAttribute('aria-roledescription', arches.translations.carousel);
 
         const track = document.createElement('div');
         track.className = 'arches-carousel-track';
@@ -54,7 +55,7 @@ ko.bindingHandlers.carousel = {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = `arches-carousel-control arches-carousel-control--${direction}`;
-            button.setAttribute('aria-label', direction === 'previous' ? 'Previous image' : 'Next image');
+            button.setAttribute('aria-label', direction === 'previous' ? arches.translations.previousImage : arches.translations.nextImage);
             button.textContent = glyph;
             button.addEventListener('click', function () {
                 goTo(direction === 'previous' ? currentIndex - 1 : currentIndex + 1);
@@ -113,8 +114,8 @@ ko.bindingHandlers.carousel = {
                 const slide = document.createElement('div');
                 slide.className = 'arches-carousel-slide';
                 slide.setAttribute('role', 'group');
-                slide.setAttribute('aria-roledescription', 'slide');
-                slide.setAttribute('aria-label', `${index + 1} of ${items.length}`);
+                slide.setAttribute('aria-roledescription', arches.translations.slide);
+                slide.setAttribute('aria-label', arches.translations.carouselPosition(index + 1, items.length));
 
                 const image = document.createElement('img');
                 image.className = 'arches-carousel-image';
@@ -131,7 +132,7 @@ ko.bindingHandlers.carousel = {
                 indicator.type = 'button';
                 indicator.className = 'arches-carousel-indicator';
                 indicator.setAttribute('role', 'tab');
-                indicator.setAttribute('aria-label', `Show image ${index + 1}`);
+                indicator.setAttribute('aria-label', arches.translations.showImage(index + 1));
                 indicator.addEventListener('click', function () {
                     goTo(index);
                 });

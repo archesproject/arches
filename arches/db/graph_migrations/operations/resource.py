@@ -1,3 +1,5 @@
+from django.utils.translation import gettext as _
+
 from arches.app.models import models
 from arches.db.graph_migrations.operations.base import (
     DEFAULT_BATCH_SIZE,
@@ -62,15 +64,18 @@ class SetResourcePublication(GraphOperation):
         publication_id = self._current_publication(alias)
         if publication_id is None:
             raise GraphMigrationError(
-                f"Graph {self.graphid} has no publication to move its resources onto."
+                _(
+                    "Graph {graph} has no publication to move its resources onto."
+                ).format(graph=self.graphid)
             )
         return self._move(self._pending(alias, publication_id), publication_id)
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         if self.previous_publication_id is None:
             raise NotImplementedError(
-                f"SetResourcePublication for graph {self.graphid} has no previous "
-                "publication to move resources back to."
+                _(
+                    "SetResourcePublication for graph {graph} has no previous publication to move resources back to."
+                ).format(graph=self.graphid)
             )
         if str(self.publication_id) == str(self.previous_publication_id):
             return 0
@@ -81,9 +86,10 @@ class SetResourcePublication(GraphOperation):
             .exists()
         ):
             raise GraphMigrationError(
-                f"Graph {self.graphid} cannot go back to publication "
-                f"{self.previous_publication_id}: this database never had it, "
-                "because the migration that created it was marked as applied with --fake here."
+                _(
+                    "Graph {graph} cannot go back to publication {publication}: this database never had it, "
+                    "because the migration that created it was marked as applied with --fake here."
+                ).format(graph=self.graphid, publication=self.previous_publication_id)
             )
         return self._move(
             self._pending(alias, self.previous_publication_id),
@@ -99,7 +105,9 @@ class SetResourcePublication(GraphOperation):
         return total
 
     def describe(self):
-        return f"Set resources on graph {self.graphid} to its current publication"
+        return _("Set resources on graph {graph} to its current publication").format(
+            graph=self.graphid
+        )
 
     @property
     def migration_name_fragment(self):

@@ -279,7 +279,9 @@ class Resources(APIBase):
         if format == "json-ld" and slug is None and graphid is None:
             return JSONResponse(
                 {
-                    "error": "Need to supply either a graph id or slug in the request url.  See the API reference in the developer documentation at https://arches.readthedocs.io for more details"
+                    "error": _(
+                        "Need to supply either a graph id or slug in the request url.  See the API reference in the developer documentation at {url} for more details"
+                    ).format(url="https://arches.readthedocs.io")
                 },
                 status=400,
             )
@@ -336,7 +338,9 @@ class Resources(APIBase):
                         if resourceid != archesresource["resourceinstanceid"]:
                             return JSONResponse(
                                 {
-                                    "error": "Resource id in the URI does not match the resourceinstanceid supplied in the document"
+                                    "error": _(
+                                        "Resource id in the URI does not match the resourceinstanceid supplied in the document"
+                                    )
                                 },
                                 indent=indent,
                                 status=400,
@@ -378,7 +382,7 @@ class Resources(APIBase):
                     return JSONResponse(status=404)
                 except Exception as e:
                     return JSONResponse(
-                        {"error": "resource data could not be saved"},
+                        {"error": _("resource data could not be saved")},
                         status=500,
                         reason=e,
                     )
@@ -398,7 +402,9 @@ class Resources(APIBase):
         if format == "json-ld" and slug is None and graphid is None:
             return JSONResponse(
                 {
-                    "error": "Need to supply either a graph id or slug in the request url.  See the API reference in the developer documentation at https://arches.readthedocs.io for more details"
+                    "error": _(
+                        "Need to supply either a graph id or slug in the request url.  See the API reference in the developer documentation at {url} for more details"
+                    ).format(url="https://arches.readthedocs.io")
                 },
                 status=400,
             )

@@ -251,7 +251,11 @@ class URLDataType(BaseDataType):
                     "http://www.w3.org/2000/01/rdf-schema#label"
                 ][0]["@value"]
         except (IndexError, AttributeError, KeyError) as e:
-            print(f"Broke trying to import url datatype: {json_ld_node}")
+            print(
+                _("Broke trying to import url datatype: {node}").format(
+                    node=json_ld_node
+                )
+            )
             return None
         return value
 

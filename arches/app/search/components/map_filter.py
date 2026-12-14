@@ -66,7 +66,7 @@ def _buffer(geojson, width=0, unit="ft"):
         int(settings.ANALYSIS_COORDINATE_SYSTEM_SRID)
     except Exception:
         raise ValueError(
-            "Settings ANALYSIS_COORDINATE_SYSTEM_SRID value is not a number."
+            _("Settings ANALYSIS_COORDINATE_SYSTEM_SRID value is not a number.")
         )
 
     if width > 0:

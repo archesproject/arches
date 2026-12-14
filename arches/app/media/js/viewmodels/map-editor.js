@@ -725,7 +725,7 @@ var viewModel = function (params) {
             var extension = files[i].name.split(".").pop();
             if (!["kml", "json", "geojson", "shp", "zip"].includes(extension)) {
                 errors.push({
-                    message: 'File unsupported: "' + files[i].name + '"',
+                    message: arches.translations.unsupportedFile(files[i].name),
                 });
             } else {
                 promises.push(

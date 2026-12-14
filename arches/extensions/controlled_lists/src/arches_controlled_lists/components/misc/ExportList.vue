@@ -151,7 +151,7 @@ onMounted(() => {
                     v-model="filename"
                     type="text"
                     fluid
-                    placeholder="app name_controlled_lists"
+                    :placeholder="$gettext('app name_controlled_lists')"
                     size="large"
                 />
             </div>

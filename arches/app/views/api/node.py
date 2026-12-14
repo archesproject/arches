@@ -68,7 +68,7 @@ class Node(APIBase):
                 node["resourcemodelname"] = graphLookup(node["graph_id"])
             except:
                 return JSONResponse(
-                    _("No graph found for graphid %s" % (node["graph_id"])), status=404
+                    _("No graph found for graphid %s") % node["graph_id"], status=404
                 )
 
         return JSONResponse(permitted_nodes, status=200)

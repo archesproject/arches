@@ -64,6 +64,15 @@ class FileValidatorTests(SimpleTestCase):
             errors = self.validator.validate_file_type(self.mock_file)
         self.assertEqual(errors, ["File type is not permitted: None"])
 
+    @override_settings(FILE_TYPE_CHECKING="strict", FILE_TYPES=[])
+    @patch("arches.app.utils.file_validator._")
+    def test_unknown_filetype_message_is_translated_before_formatting(self, gettext):
+        gettext.return_value = "Not permitted: {extension}"
+        with self.assertLogs("arches.app.utils.file_validator", level="ERROR"):
+            errors = self.validator.test_unknown_filetypes(b"", extension="unknown")
+        self.assertEqual(errors, ["Not permitted: unknown"])
+        gettext.assert_called_once_with("File type is not permitted: {extension}")
+
     @patch("filetype.guess", Mock(return_value=MockFileType("suspicious")))
     def test_filetype_not_listed(self):
         with self.assertLogs("arches.app.utils.file_validator", level="ERROR"):

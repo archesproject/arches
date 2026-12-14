@@ -1015,7 +1015,7 @@ class Concept(object):
         elif isinstance(value, Concept):
             self.parentconcepts.append(value)
         else:
-            raise Exception("Invalid parent concept definition: %s" % (value))
+            raise Exception(_("Invalid parent concept definition: %s") % value)
 
     def addsubconcept(self, value):
         if isinstance(value, dict):

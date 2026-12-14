@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import _ from 'underscore';
 import Backbone from 'backbone';
-import Select2 from 'select-woo';
+import 'utils/select-woo';
 import arches from 'arches';
 
 

@@ -7,7 +7,7 @@ import MapEditorViewModel from 'viewmodels/map-editor';
 import mapWidgetTemplate from 'templates/views/components/widgets/map.htm';
 import mapWidgetEditorTemplate from 'templates/views/components/map-widget-editor.htm';
 import 'bindings/codemirror';
-import 'select-woo';
+import 'utils/select-woo';
 import 'bindings/fadeVisible';
 import 'bindings/maplibre-gl';
 import 'bindings/color-picker';
@@ -27,12 +27,12 @@ var viewModel = function(params) {
             "value": ""
         },
         {
-            "name": "Drawn Location",
+            "name": arches.translations.drawnLocation,
             "defaultOptionid": 1,
             "value": "Drawn Location"
         },
         {
-            "name": "Current Device Location",
+            "name": arches.translations.currentDeviceLocation,
             "defaultOptionid": 2,
             "value": "Current Device Location"
         }

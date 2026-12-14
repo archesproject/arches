@@ -1,5 +1,6 @@
 from arches.app.datatypes import datatypes
 from arches.app.models import models
+from django.utils.translation import gettext as _
 
 
 # arches_version==9.0.0: remove
@@ -19,8 +20,10 @@ class NodeValueDataType(datatypes.NodeValueDataType):
                 return datatype.get_display_value(value_tile, value_node)
             return ""
         except models.TileModel.DoesNotExist:
-            return "Linked Tile Not Found"
+            return _("Linked Tile Not Found")
         except:
             raise Exception(
-                f'Node with name "{node.name}" is not configured correctly.'
+                _('Node with name "{name}" is not configured correctly.').format(
+                    name=node.name
+                )
             )

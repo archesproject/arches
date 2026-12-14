@@ -5,6 +5,7 @@ from django.db import models
 from django.db.migrations.recorder import MigrationRecorder
 from django.utils.functional import classproperty
 from django.utils.timezone import now
+from django.utils.translation import gettext as _
 
 
 class GraphMigrationRecorder(MigrationRecorder):
@@ -26,7 +27,9 @@ class GraphMigrationRecorder(MigrationRecorder):
                     db_table = "arches_graph_migrations"
 
                 def __str__(self):
-                    return f"Graph migration {self.name} for {self.app}"
+                    return _("Graph migration {name} for {app}").format(
+                        name=self.name, app=self.app
+                    )
 
             cls._migration_class = Migration
         return cls._migration_class

@@ -22,6 +22,7 @@ from arches.management.commands import utils
 from arches.app.models import models
 from django.core.management.base import BaseCommand, CommandError
 from django.db.utils import IntegrityError
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -39,7 +40,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default="",
-            help="Widget json file to be loaded",
+            help=_("Widget json file to be loaded"),
         )
 
         parser.add_argument(
@@ -48,7 +49,7 @@ class Command(BaseCommand):
             action="store",
             dest="name",
             default="",
-            help="The name of the widget to unregister",
+            help=_("The name of the widget to unregister"),
         )
 
     def handle(self, *args, **options):
@@ -80,7 +81,7 @@ class Command(BaseCommand):
             uuid.UUID(details["widgetid"])
         except:
             details["widgetid"] = str(uuid.uuid4())
-            print("Registering widget with widgetid: {}".format(details["widgetid"]))
+            print(_("Registering widget with widgetid: {}").format(details["widgetid"]))
 
         instance = models.Widget(
             widgetid=details["widgetid"],

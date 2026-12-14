@@ -544,14 +544,12 @@ class Graph(models.GraphModel):
                 except IntegrityError as err:
                     if "unique_alias_graph" in str(err):
                         message = _(
-                            'Duplicate node alias: "{0}". All aliases must be unique in a resource model.'.format(
-                                node.alias
-                            )
-                        )
+                            'Duplicate node alias: "{0}". All aliases must be unique in a resource model.'
+                        ).format(node.alias)
                         raise GraphValidationError(message)
                     else:
                         logger.error(err)
-                        message = _('Fail to save node "{0}".'.format(node.name))
+                        message = _('Fail to save node "{0}".').format(node.name)
                         raise GraphValidationError(message)
                 if branch_publication_id:
                     for branch_node in models.Node.objects.filter(
@@ -2174,10 +2172,8 @@ class Graph(models.GraphModel):
             unique_names_in_nodegroup = {n for n in names_in_nodegroup}
             if len(names_in_nodegroup) > len(unique_names_in_nodegroup):
                 message = _(
-                    'Duplicate node name: "{0}". All node names in a card must be unique.'.format(
-                        node.name
-                    )
-                )
+                    'Duplicate node name: "{0}". All node names in a card must be unique.'
+                ).format(node.name)
                 raise GraphValidationError(message)
             else:
                 sibling_node_names = [
@@ -2185,10 +2181,8 @@ class Graph(models.GraphModel):
                 ]
                 if node.name in sibling_node_names:
                     message = _(
-                        'Duplicate node name: "{0}". All sibling node names must be unique.'.format(
-                            node.name
-                        )
-                    )
+                        'Duplicate node name: "{0}". All sibling node names must be unique.'
+                    ).format(node.name)
                     raise GraphValidationError(message)
 
     def _validate_widget_count(self, node):
@@ -2484,7 +2478,9 @@ class Graph(models.GraphModel):
         """
         if self.source_identifier_id:  # don't update draft_graph
             raise Exception(
-                "Cannot update graphs with a source_identifier. Please apply updates to the source graph."
+                _(
+                    "Cannot update graphs with a source_identifier. Please apply updates to the source graph."
+                )
             )
         else:
             with transaction.atomic():
@@ -2870,7 +2866,7 @@ class Graph(models.GraphModel):
         and creates a PublishedGraph entry for every active language
         """
         if self.source_identifier_id:
-            raise RuntimeError("Publishing a draft_graph is prohibited.")
+            raise RuntimeError(_("Publishing a draft_graph is prohibited."))
 
         self.refresh_from_database()
 

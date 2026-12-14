@@ -22,7 +22,7 @@
                             <div class="form-group arches-modal-form-group">
 
                                 <h5 id="" class="arches-modal-section">{% trans "Label Information" %}</h5>
-                                <input class="form-control value-input" style="width: 100%;" id="concept-label" placeholder="Concept Label">
+                                <input class="form-control value-input" style="width: 100%;" id="concept-label" placeholder="{% trans "Concept Label" %}">
                                 <input id="label_id" class="id-input" type="hidden"/>
                                 <!-- Spacer (for xs screens) -->
                                 <div class="margin-top-10"></div>
@@ -80,7 +80,7 @@
 
             <!-- Form Header -->
             <div class="modal-header arches-modal-header">
-                <h4 id="notemodaltitle" data-edit-title="Edit Concept Note" data-add-title="{% trans "Add Concept Note" %}" class="modal-title">{% trans "Manage Concept Note" %}</h4>
+                <h4 id="notemodaltitle" data-edit-title="{% trans "Edit Concept Note" %}" data-add-title="{% trans "Add Concept Note" %}" class="modal-title">{% trans "Manage Concept Note" %}</h4>
                 <button aria-hidden="true" data-dismiss="modal" class="close" type="button">×</button>
             </div>
             <!-- End Form Header -->
@@ -111,7 +111,7 @@
                                     <!-- Note Type -->
                                     <div class="col-xs-6">
                                         <h5 id="" class="arches-modal-section">{% trans "Type" %}</h5>
-                                        <select style="width:100%;" class="select2 value-type-input" name="note_valuetype_dd" id="note_valuetype_dd" required placeholder="Note type">
+                                        <select style="width:100%;" class="select2 value-type-input" name="note_valuetype_dd" id="note_valuetype_dd" required placeholder="{% trans "Note type" %}">
                                         {% for note in valuetype_notes %}
                                           <option value="{{note.valuetype}}">{{note.valuetype}}</option>
                                         {% endfor %}
@@ -122,7 +122,7 @@
                                     <!-- Language -->
                                     <div class="col-xs-6">
                                         <h5 id="" class="arches-modal-section">{% trans "Language" %}</h5>
-                                        <select style="width:100%;" class="select2 language language-input" name="note_language_dd" id="note_language_dd" required placeholder="Language">
+                                        <select style="width:100%;" class="select2 language language-input" name="note_language_dd" id="note_language_dd" required placeholder="{% trans "Language" %}">
                                         {% for language in languages %}
                                         <option value="{{language.code}}" {% if language.isdefault %} selected="selected" {% endif %}>{{language.code}} ({{language.name}})</option>
                                         {% endfor %}
@@ -161,7 +161,7 @@
 
             <!-- Form Header -->
             <div class="modal-header arches-modal-header">
-                <h4 class="modal-title" id="related_valuemodaltitle" data-edit-title="Edit Concept Value" data-add-title="{% trans "Add Concept Value" %}">{% trans "Manage Concept Values" %}</h4>
+                <h4 class="modal-title" id="related_valuemodaltitle" data-edit-title="{% trans "Edit Concept Value" %}" data-add-title="{% trans "Add Concept Value" %}">{% trans "Manage Concept Values" %}</h4>
                 <button aria-hidden="true" data-dismiss="modal" class="close" type="button">×</button>
             </div>
             <!-- End Form Header -->
@@ -178,7 +178,7 @@
 
                                 <h5 id="" class="arches-modal-section">{% trans "Define a value" %}</h5>
 
-                                <input class="form-control value-input" style="width: 100%;" id="related_value_value" placeholder="Value">
+                                <input class="form-control value-input" style="width: 100%;" id="related_value_value" placeholder="{% trans "Value" %}">
                                 <input id="related_value_id" class="id-input" type="hidden"/>
 
                                 <!-- Spacer (for xs screens) -->

@@ -1,3 +1,5 @@
+from django.utils.translation import gettext_noop as _noop
+
 from arches.app.models import models
 from arches.db.graph_migrations.operations.base import (
     _AlterRowOperation,
@@ -10,12 +12,12 @@ class CreateNodeGroup(_CreateRowOperation):
     # grouping_node_id's FK is deferred, so this relies on an atomic migration.
 
     model = models.NodeGroup
-    verbose_name = "nodegroup"
+    verbose_name = _noop("nodegroup")
 
 
 class AlterNodeGroup(_AlterRowOperation):
     model = models.NodeGroup
-    verbose_name = "nodegroup"
+    verbose_name = _noop("nodegroup")
 
 
 class DeleteNodeGroup(_DeleteRowOperation):
@@ -26,7 +28,7 @@ class DeleteNodeGroup(_DeleteRowOperation):
     """
 
     model = models.NodeGroup
-    verbose_name = "nodegroup"
+    verbose_name = _noop("nodegroup")
 
     def state_forwards(self, app_label, state):
         graph = state.graph_for_write(self.graphid)

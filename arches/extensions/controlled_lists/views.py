@@ -105,8 +105,15 @@ class ListView(APIBase):
                 # guessed_file_type will be None if the file is xml
                 if extension != "xml" or guessed_file_type is not None:
                     return JSONErrorResponse(
-                        message=(
-                            f"File extension {extension}/{guessed_file_type.extension} not allowed"
+                        message=_(
+                            "File extension {extension}/{detected_extension} not allowed"
+                        ).format(
+                            extension=extension,
+                            detected_extension=(
+                                guessed_file_type.extension
+                                if guessed_file_type
+                                else _("unknown")
+                            ),
                         ),
                         status=HTTPStatus.BAD_REQUEST,
                     )
@@ -673,8 +680,8 @@ class ListItemCopyView(APIBase):
                 ListItemValue.objects.bulk_create(new_children_values)
         except IntegrityError:
             return JSONErrorResponse(
-                message=(
-                    f"Copy disallowed: duplicates URI ({item_to_copy.uri}) in list."
+                message=_("Copy disallowed: duplicates URI ({uri}) in list.").format(
+                    uri=item_to_copy.uri
                 ),
                 status=HTTPStatus.BAD_REQUEST,
             )

@@ -110,10 +110,10 @@
                                     <div class="col-sm-5">
                                         <div class="relative">
                                             <!-- ko if: hasUserEnabledTwoFactorAuthentication() -->
-                                            <p class="text-main account-content-heading" style="color: green;">ENABLED</p>
+                                            <p class="text-main account-content-heading" style="color: green;">{% trans "ENABLED" %}</p>
                                             <!-- /ko -->
                                             <!-- ko ifnot: hasUserEnabledTwoFactorAuthentication() -->
-                                            <p class="text-main account-content-heading" style="color: red;">DISABLED</p>
+                                            <p class="text-main account-content-heading" style="color: red;">{% trans "DISABLED" %}</p>
                                             <!-- /ko -->
                                             <p class="profile-label-shim">{% trans 'Two-Factor Authentication' %}</p>
                                         </div>
@@ -133,7 +133,7 @@
                                                 <span id="edit-username" class="control-label account-label">{% trans 'Arches user name' %}</span>
                                                 <input disabled type="text" class="form-control input-lg account-input" 
                                                     aria-labelledby="edit-username" aria-label="{% trans 'Arches user name' %}" aria-describedby="edit-username-tip"
-                                                    placeholder="Username" name="username" value="{{ user.username }}"
+                                                    placeholder="{% trans "Username" %}" name="username" value="{{ user.username }}"
                                                 >
                                             </div>
                                         </div>

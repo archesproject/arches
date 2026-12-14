@@ -17,15 +17,15 @@ const viewModel = function(params) {
     const self = this;
 
     this.operationLabel = {
-        "trim": "Trim",
-        "replace": "Replace (Case Sensitive)",
-        "replace_i": "Replace (Case Insensitive)",
-        "capitalize": "Capitalize",
-        "capitalize_trim": "Capitalize (Also, remove leading/trailing spaces)",
-        "upper": "Uppercase",
-        "upper_trim": "Uppercase (Also, remove leading/trailing spaces)",
-        "lower": "Lowercase",
-        "lower_trim": "Lowercase (Also, remove leading/trailing spaces)",
+        "trim": arches.translations.trimOperation,
+        "replace": arches.translations.replaceCaseSensitive,
+        "replace_i": arches.translations.replaceCaseInsensitive,
+        "capitalize": arches.translations.capitalizeOperation,
+        "capitalize_trim": arches.translations.capitalizeTrim,
+        "upper": arches.translations.uppercaseOperation,
+        "upper_trim": arches.translations.uppercaseTrim,
+        "lower": arches.translations.lowercaseOperation,
+        "lower_trim": arches.translations.lowercaseTrim,
     };
 
     this.load_details = params.load_details;
@@ -69,9 +69,9 @@ const viewModel = function(params) {
     this.selectedCaseOperation = ko.observable();
 
     this.caseOperations = [
-        {name: 'capitalize', label: 'Capitalize'},
-        {name: 'upper', label: 'Upper Case'},
-        {name: 'lower', label: 'Lower Case'}
+        {name: 'capitalize', label: arches.translations.capitalizeOperation},
+        {name: 'upper', label: arches.translations.upperCase},
+        {name: 'lower', label: arches.translations.lowerCase}
     ];
     this.getGraphs = function(){
         self.loading(true);
@@ -192,7 +192,7 @@ const viewModel = function(params) {
                 new AlertViewModel(
                     'ep-alert-red',
                     "",
-                    "The old and new texts should be provided to replace texts",
+                    arches.translations.replaceTextsRequired,
                     null,
                     function(){}
                 )
@@ -231,7 +231,7 @@ const viewModel = function(params) {
                 new AlertViewModel(
                     'ep-alert-red',
                     "",
-                    "The old and new texts should be provided to replace texts",
+                    arches.translations.replaceTextsRequired,
                     null,
                     function(){}
                 )
