@@ -13,6 +13,7 @@ export { default as MapToolsPanel } from "@/arches_vue_components/components/Map
 export { default as OverlayPanel } from "@/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue";
 export { default as OverlayRow } from "@/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue";
 export { default as OverlaySwatch } from "@/arches_vue_components/components/MapComponent/components/OverlaySwatch.vue";
+export { default as RichTextEditor } from "@/arches_vue_components/components/RichTextEditor/RichTextEditor.vue";
 export { default as SettingsPanel } from "@/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue";
 export { default as ToolButtonGroup } from "@/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/ToolButtonGroup.vue";
 
