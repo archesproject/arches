@@ -3,10 +3,12 @@ import os
 import sys
 import codecs
 
+from django.utils.translation import gettext as _, gettext_lazy
+
 from arches.app.utils.decorators import deprecated
 
 
-def get_yn_input(msg="are you sure you want to continue?", default="Y"):
+def get_yn_input(msg=gettext_lazy("are you sure you want to continue?"), default="Y"):
     """
     function can be passed a custom message and will use that prompt to get
     a y/n response. default defines what will happen if enter is hit with no
@@ -21,13 +23,13 @@ def get_yn_input(msg="are you sure you want to continue?", default="Y"):
         if o.lower().startswith("y") or o == "":
             ret = True
         else:
-            print("operation cancelled.")
+            print(_("operation cancelled."))
             ret = False
 
     if default == "N":
         o = input(msg + " [y/N] ")
         if o.lower().startswith("n") or o == "":
-            print("operation cancelled.")
+            print(_("operation cancelled."))
             ret = False
         else:
             ret = True

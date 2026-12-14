@@ -260,7 +260,11 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
                 .select_related("nodegroup__parentnodegroup")
             )
             if not graph_nodes:
-                raise ValueError(f"No nodes found for graph with slug: {graph_slug}")
+                raise ValueError(
+                    _("No nodes found for graph with slug: {slug}").format(
+                        slug=graph_slug
+                    )
+                )
             depth = cap_depth_to_graph(depth, graph_nodes)
             resolved_nodes = resolved_nodes or graph_nodes
 
@@ -582,7 +586,11 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
                 .order_by()
             )
             if not graph_nodes:
-                raise ValueError(f"No nodes found for graph with slug: {graph_slug}")
+                raise ValueError(
+                    _("No nodes found for graph with slug: {slug}").format(
+                        slug=graph_slug
+                    )
+                )
             graph_ids = {node.graph_id for node in graph_nodes}
             # A draft's new nodes share the slug, so only one graph's id is safe.
             if len(graph_ids) == 1:
@@ -820,7 +828,7 @@ class GraphWithPrefetchingQuerySet(models.QuerySet):  # pragma: no cover
             else:
                 qs = qs.filter(slug=graph_slug)
         else:
-            raise ValueError("graph_slug or resource_ids must be provided")
+            raise ValueError(_("graph_slug or resource_ids must be provided"))
 
         # arches_version==9.0.0
         if arches_version >= Version("8.0"):

@@ -88,8 +88,8 @@ var NodeFormView = Backbone.View.extend({
 
             return !descriptorType ? false :
                 (descriptorType === "name" ?
-                    "This node participates in the name function" :
-                    "This node participates in the descriptor function"
+                    arches.translations.nodeNameFunction :
+                    arches.translations.nodeDescriptorFunction
                 );
         };
 

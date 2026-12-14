@@ -20,7 +20,7 @@ import type {
 function getToken() {
     const token = Cookies.get("csrftoken");
     if (!token) {
-        throw new Error("Missing csrftoken");
+        throw new Error(arches.translations.missingCsrfToken);
     }
     return token;
 }

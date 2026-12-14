@@ -54,7 +54,9 @@ class Validator(APIBase):
         if itemtype not in valid_item_types:
             return JSONResponse(
                 {
-                    "message": f"items to validate can only be of the following types: {valid_item_types} -- eg: .../item_type/item_id"
+                    "message": _(
+                        "items to validate can only be of the following types: {types} -- eg: {example}"
+                    ).format(types=valid_item_types, example=".../item_type/item_id")
                 },
                 status=400,
             )
@@ -92,7 +94,9 @@ class Validator(APIBase):
         if itemtype not in valid_item_types:
             return JSONResponse(
                 {
-                    "message": f"items to validate can only be of the following types: {valid_item_types} -- eg: .../item_type/item_id"
+                    "message": _(
+                        "items to validate can only be of the following types: {types} -- eg: {example}"
+                    ).format(types=valid_item_types, example=".../item_type/item_id")
                 },
                 status=400,
             )

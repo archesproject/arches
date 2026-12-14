@@ -3,6 +3,7 @@ import json
 import logging
 import zipfile
 from django.conf import settings
+from django.utils.translation import gettext as _
 import filetype
 import csv
 from openpyxl import load_workbook
@@ -23,23 +24,31 @@ class FileValidator(object):
                         "DS_Store file encountered, proceeding with caution.",
                     )
                 else:
-                    errors.append(f"File type is not permitted: {extension}")
+                    errors.append(
+                        _("File type is not permitted: {extension}").format(
+                            extension=extension
+                        )
+                    )
             case _ if extension not in settings.FILE_TYPES and (
                 settings.FILE_TYPE_CHECKING != "lenient" or extension is not None
             ):
-                errors.append(f"File type is not permitted: {extension}")
+                errors.append(
+                    _("File type is not permitted: {extension}").format(
+                        extension=extension
+                    )
+                )
             case "docx":
                 try:
                     with zipfile.ZipFile(io.BytesIO(file)) as zf:
                         if "word/document.xml" not in zf.namelist():
                             raise zipfile.BadZipFile("Missing word/document.xml")
                 except (zipfile.BadZipFile, KeyError):
-                    errors.append("Invalid docx file")
+                    errors.append(_("Invalid docx file"))
             case "xlsx":
                 try:
                     load_workbook(io.BytesIO(file), read_only=True)
                 except (InvalidFileException, zipfile.BadZipFile):
-                    errors.append("Invalid xlsx workbook")
+                    errors.append(_("Invalid xlsx workbook"))
             case "csv":
                 try:
                     datareader = csv.reader(
@@ -52,15 +61,15 @@ class FileValidator(object):
                         elif length is None:
                             length = len(row)
                 except csv.Error:
-                    errors.append("Invalid csv file")
+                    errors.append(_("Invalid csv file"))
             case "json":
                 try:
                     json.load(io.BytesIO(file))
                 except json.decoder.JSONDecodeError:
-                    errors.append("Invalid json file")
+                    errors.append(_("Invalid json file"))
             case _:
                 if settings.FILE_TYPE_CHECKING != "lenient":
-                    errors.append("Cannot validate file")
+                    errors.append(_("Cannot validate file"))
 
         for error in errors:
             self.logger.log(logging.ERROR, error)
@@ -91,12 +100,12 @@ class FileValidator(object):
                             extension=zip_file.filename.split(".")[-1],
                         )
                     if len(errors) > 0:
-                        error = "Unsafe zip file contents"
+                        error = _("Unsafe zip file contents")
                         errors.append(error)
                         self.logger.log(logging.ERROR, error)
 
             if file_type.extension not in settings.FILE_TYPES:
-                error = "Unsafe file type {}".format(str(file_type.extension))
+                error = _("Unsafe file type {}").format(str(file_type.extension))
                 errors.append(error)
                 self.logger.log(logging.ERROR, error)
 

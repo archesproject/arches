@@ -275,8 +275,8 @@ export default function(params) {
         params.pageVm.alert(            
             new AlertViewModel(
                 'ep-alert-red',
-                'Item Deletion.',
-                'Are you sure you would like to delete this item?',
+                arches.translations.itemDeletion,
+                arches.translations.confirmItemDeletion,
                 function(){}, //does nothing when canceled
                 function() {
                     self.loading(true);

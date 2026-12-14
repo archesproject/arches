@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import ko from 'knockout';
 import _ from 'underscore';
-import 'select-woo';
+import 'utils/select-woo';
 
 ko.bindingHandlers.select2Query = {
     init: function (el, valueAccessor, allBindingsAccessor) {

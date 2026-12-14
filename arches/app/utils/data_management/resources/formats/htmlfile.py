@@ -6,6 +6,7 @@ from io import StringIO
 from .format import Writer
 from django.template import Context, Template, TemplateDoesNotExist
 from django.template.loader import get_template
+from django.utils.translation import gettext as _
 from arches.app.models.models import GraphModel
 from arches.app.models.resource import Resource
 from arches.app.models.system_settings import settings
@@ -130,7 +131,9 @@ class HtmlWriter(Writer):
         valid_graphs = HtmlWriter.get_graphids_with_export_template()
         if len(valid_graphs) == 0:
             logger.warning(
-                "There are no valid graph html templates in the project - cannot generate html exports."
+                _(
+                    "There are no valid graph html templates in the project - cannot generate html exports."
+                )
             )
             return []
 

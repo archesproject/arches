@@ -2,7 +2,7 @@ import ko from 'knockout';
 import $ from 'jquery';
 import _ from 'underscore';
 import arches from 'arches';
-import 'select-woo';
+import 'utils/select-woo';
 
 ko.bindingHandlers.termSearch = {
     init: function(el, valueAccessor, allBindingsAccessor, viewmodel, bindingContext) {
@@ -156,7 +156,7 @@ ko.bindingHandlers.termSearch = {
                     }
                 });
                 $(container).find('span.select2-selection__choice__remove').eq(0)
-                    .attr('tabindex', '0').attr('aria-label', 'remove item')
+                    .attr('tabindex', '0').attr('aria-label', arches.translations.removeItem)
                     .on('keydown', function(evt) {
                         if(evt.keyCode === 13){
                             $(evt.currentTarget).trigger('click');
@@ -187,7 +187,7 @@ ko.bindingHandlers.termSearch = {
             let el = params.el;
             let selectedTerm = params.result;
 
-            if (selectedTerm.id !== "Advanced Search") {
+            if (selectedTerm.id !== arches.translations.advancedSearch) {
                 if(!selectedTerm.inverted()){
                     $(el).find('.fa-minus').show();
                 }else{

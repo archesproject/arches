@@ -1,4 +1,5 @@
 {% load webpack_static from webpack_loader %}
+{% load i18n %}
 
 <div data-bind="if: ready" class="related-resources-filter">
     <!--ko ifnot: ko.unwrap(searchResultsVm.selectedResourceId) -->
@@ -6,7 +7,7 @@
     <div id="rr-splash" class="rr-splash">
         <!-- Image -->
         <div class="img-lg img-circle rr-splash-img-container" aria-hidden="true">
-            <img class="rr-splash-img" src="{% webpack_static 'img/Workflow.png' %}" alt="Related Resources">
+            <img class="rr-splash-img" src="{% webpack_static 'img/Workflow.png' %}" alt="{% trans "Related Resources" %}">
         </div>
 
         <!-- Splash Title -->

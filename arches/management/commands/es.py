@@ -21,6 +21,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 import uuid
 import logging
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.translation import gettext as _
 from arches.app.models.system_settings import settings
 from arches.app.search.base_index import get_index
 from arches.app.search.mappings import (
@@ -66,21 +67,23 @@ class Command(BaseCommand):
                 "list_snapshots",
                 "snapshot_restore_status",
             ],
-            help="Operation Type; "
-            + "'setup_indexes'=Creates the indexes in Elastic Search needed by the system"
-            + "'delete_indexes'=Deletes all indexes in Elasticsearch required by the system"
-            + "'index_database'=Indexes all the data (resources, concepts, and resource relations) found in the database"
-            + "'reindex_database'=Deletes and re-creates all indices in ElasticSearch, then indexes all data found in the database"
-            + "'index_concepts'=Indexes all concepts from the database"
-            + "'index_resources'=Indexes all resources from the database"
-            + "'index_resources_by_type'=Indexes only resources of a given resource_model/graph"
-            + "'index_resources_by_transaction'=Indexes only resources of a given transaction"
-            + "'add_index'=Register a new index in Elasticsearch"
-            + "'delete_index'=Deletes a named index from Elasticsearch"
-            + "'restore_snapshot'=Restores a named snapshot from Elasticsearch"
-            + "'create_snapshot'=Creates a new snapshot in specified Elasticsearch repository"
-            + "'list_snapshots'=Lists snapshots in specified Elasticsearch repository"
-            + "'snapshot_restore_status'=Lists snapshots restore status for the current indices",
+            help=_(
+                "Operation Type; "
+                "'setup_indexes'=Creates the indexes in Elastic Search needed by the system"
+                "'delete_indexes'=Deletes all indexes in Elasticsearch required by the system"
+                "'index_database'=Indexes all the data (resources, concepts, and resource relations) found in the database"
+                "'reindex_database'=Deletes and re-creates all indices in ElasticSearch, then indexes all data found in the database"
+                "'index_concepts'=Indexes all concepts from the database"
+                "'index_resources'=Indexes all resources from the database"
+                "'index_resources_by_type'=Indexes only resources of a given resource_model/graph"
+                "'index_resources_by_transaction'=Indexes only resources of a given transaction"
+                "'add_index'=Register a new index in Elasticsearch"
+                "'delete_index'=Deletes a named index from Elasticsearch"
+                "'restore_snapshot'=Restores a named snapshot from Elasticsearch"
+                "'create_snapshot'=Creates a new snapshot in specified Elasticsearch repository"
+                "'list_snapshots'=Lists snapshots in specified Elasticsearch repository"
+                "'snapshot_restore_status'=Lists snapshots restore status for the current indices"
+            ),
         )
 
         parser.add_argument(
@@ -89,7 +92,7 @@ class Command(BaseCommand):
             action="store",
             dest="dest_dir",
             default="",
-            help="Directory from where you want to run elasticsearch.",
+            help=_("Directory from where you want to run elasticsearch."),
         )
 
         parser.add_argument(
@@ -98,7 +101,7 @@ class Command(BaseCommand):
             action="store",
             dest="port",
             default=settings.ELASTICSEARCH_HTTP_PORT,
-            help="Port to use for elasticsearch.",
+            help=_("Port to use for elasticsearch."),
         )
 
         parser.add_argument(
@@ -107,7 +110,7 @@ class Command(BaseCommand):
             action="store",
             dest="resource_types",
             default="",
-            help="UUID of resource_model to index resources of.",
+            help=_("UUID of resource_model to index resources of."),
         )
 
         parser.add_argument(
@@ -116,7 +119,7 @@ class Command(BaseCommand):
             action="store",
             dest="transaction",
             default="",
-            help="The transaction id of the resources to index.",
+            help=_("The transaction id of the resources to index."),
         )
 
         parser.add_argument(
@@ -126,7 +129,9 @@ class Command(BaseCommand):
             dest="batch_size",
             type=int,
             default=settings.BULK_IMPORT_BATCH_SIZE,
-            help="The number of records to index as a group, the larger the number to more memory required",
+            help=_(
+                "The number of records to index as a group, the larger the number to more memory required"
+            ),
         )
 
         parser.add_argument(
@@ -136,7 +141,9 @@ class Command(BaseCommand):
             dest="clear_index",
             default=True,
             type=str_to_bool,
-            help="Whether to remove all target resources from the index before reindexing. Accepts 'true'/'false', 'yes'/'no', 'y'/'n', 't'/'f', 'on'/'off', or '1'/'0' (case-insensitive). Default is True.",
+            help=_(
+                "Whether to remove all target resources from the index before reindexing. Accepts 'true'/'false', 'yes'/'no', 'y'/'n', 't'/'f', 'on'/'off', or '1'/'0' (case-insensitive). Default is True."
+            ),
         )
 
         parser.add_argument(
@@ -145,7 +152,9 @@ class Command(BaseCommand):
             action="store_true",
             dest="quiet",
             default=False,
-            help="Silences the status bar output during certain operations, use in celery operations for example",
+            help=_(
+                "Silences the status bar output during certain operations, use in celery operations for example"
+            ),
         )
 
         parser.add_argument(
@@ -154,7 +163,7 @@ class Command(BaseCommand):
             action="store",
             dest="name",
             default=None,
-            help="Name of the custom index",
+            help=_("Name of the custom index"),
         )
 
         parser.add_argument(
@@ -163,7 +172,7 @@ class Command(BaseCommand):
             action="store",
             dest="snapshot_name",
             default=None,
-            help="Name of the snapshot",
+            help=_("Name of the snapshot"),
         )
 
         parser.add_argument(
@@ -172,7 +181,7 @@ class Command(BaseCommand):
             action="store",
             dest="repository_name",
             default=None,
-            help="Name of the snapshot repository",
+            help=_("Name of the snapshot repository"),
         )
 
         parser.add_argument(
@@ -181,7 +190,7 @@ class Command(BaseCommand):
             action="store_true",
             dest="use_multiprocessing",
             default=False,
-            help="indexes the batches in parallel processes",
+            help=_("indexes the batches in parallel processes"),
         )
 
         parser.add_argument(
@@ -191,7 +200,9 @@ class Command(BaseCommand):
             type=int,
             dest="max_subprocesses",
             default=0,
-            help="Changes the process pool size when using use_multiprocessing. Default is ceil(cpu_count()/2)",
+            help=_(
+                "Changes the process pool size when using use_multiprocessing. Default is ceil(cpu_count()/2)"
+            ),
         )
 
         parser.add_argument(
@@ -200,13 +211,17 @@ class Command(BaseCommand):
             action="store_true",
             dest="recalculate_descriptors",
             default=False,
-            help="forces the primary descriptors to be recalculated before (re)indexing",
+            help=_(
+                "forces the primary descriptors to be recalculated before (re)indexing"
+            ),
         )
 
     def handle(self, *args, **options):
         if not settings.ELASTICSEARCH_ENABLED:
             raise CommandError(
-                "The 'es' command requires Elasticsearch, but ELASTICSEARCH_ENABLED is False."
+                _(
+                    "The 'es' command requires Elasticsearch, but ELASTICSEARCH_ENABLED is False."
+                )
             )
 
         if options["operation"] == "setup_indexes":
@@ -273,7 +288,9 @@ class Command(BaseCommand):
                 uuid.UUID(options["transaction"])
             except ValueError:
                 logger.error(
-                    "A valid transaction id is required. Use -t or --transaction , eg. -t 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'"
+                    _(
+                        "A valid transaction id is required. Use -t or --transaction , eg. -t 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx'"
+                    )
                 )
             index_database_util.index_resources_by_transaction(
                 transaction_id=options["transaction"],
@@ -366,7 +383,7 @@ class Command(BaseCommand):
 
     def create_snapshot(self, repository_name=None, snapshot_name=None):
         if not repository_name:
-            print("Repaository name is required.  Use -rn or --repository_name")
+            print(_("Repaository name is required.  Use -rn or --repository_name"))
         else:
             SearchEngineFactory().create().create_snapshot(
                 repository_name, snapshot_name
@@ -375,7 +392,9 @@ class Command(BaseCommand):
     def restore_snapshot(self, repository_name=None, snapshot_name=None, options=None):
         if not repository_name or not snapshot_name:
             print(
-                "Snapshot name and repository name are required.  Use -sn or --snapshot_name and -rn or --repository_name"
+                _(
+                    "Snapshot name and repository name are required.  Use -sn or --snapshot_name and -rn or --repository_name"
+                )
             )
         else:
             if (
@@ -406,9 +425,9 @@ class Command(BaseCommand):
                         recalculate_descriptors=options["recalculate_descriptors"],
                     )
                 else:
-                    print("Snapshot restore failed, manual intervention required.")
+                    print(_("Snapshot restore failed, manual intervention required."))
             else:
-                print("Snapshot does not exist")
+                print(_("Snapshot does not exist"))
 
     def snapshot_restore_status(self):
         print(SearchEngineFactory().create().restore_status())

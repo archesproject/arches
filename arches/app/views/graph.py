@@ -611,7 +611,11 @@ class GraphDataView(View):
                     {
                         "success": resp["success"],
                         "message": resp["message"],
-                        "title": f"Resources {'Successfully' if success else 'Unsuccessfully'} Deleted from {graph.name}.",
+                        "title": (
+                            _("Resources Successfully Deleted from {graph}.")
+                            if success
+                            else _("Resources Unsuccessfully Deleted from {graph}.")
+                        ).format(graph=graph.name),
                     }
                 )
             except GraphValidationError as e:

@@ -316,7 +316,7 @@ const viewModel = Backbone.View.extend({
                 });
             });
 
-            this.relationshipTypePlaceholder = ko.observable('Select a Relationship Type');
+            this.relationshipTypePlaceholder = ko.observable(arches.translations.selectRelationshipType);
             this.relatedProperties = koMapping.fromJS({
                 datestarted: '',
                 dateended: '',
@@ -357,7 +357,7 @@ const viewModel = Backbone.View.extend({
         var url = ko.observable(arches.urls.search_results);
         this.url = url;
         this.select2Config = {
-            placeholder: 'Search for resources',
+            placeholder: arches.translations.searchForResources,
             value: this.relationshipCandidateIds,
             clickBubble: true,
             multiple: false,

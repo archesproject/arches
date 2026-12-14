@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import Backbone from 'backbone';
 import 'bootstrap';
-import 'select-woo';
+import 'utils/select-woo';
 
 
 export default Backbone.View.extend({

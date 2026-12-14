@@ -19,6 +19,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 from django.core.management.base import BaseCommand
 from openpyxl import Workbook, styles
 from django.db import connection
+from django.utils.translation import gettext as _
 from arches.app.models.models import CardModel, Node
 from arches.app.models.system_settings import settings
 from arches.app.utils.db_utils import dictfetchall
@@ -37,7 +38,9 @@ class Command(BaseCommand):
             action="store",
             dest="template",
             default="branchcsv",
-            help="Type of template you would like to create - options include 'branchcsv'.",
+            help=_(
+                "Type of template you would like to create - options include 'branchcsv'."
+            ),
         )
         parser.add_argument(
             "-d",
@@ -45,7 +48,9 @@ class Command(BaseCommand):
             action="store",
             dest="dest",
             required=True,
-            help="Destination (directory and filename) where template should be saved. e.g. ~/Documents/mytemplate.xlsx",
+            help=_(
+                "Destination (directory and filename) where template should be saved. e.g. ~/Documents/mytemplate.xlsx"
+            ),
         )
         parser.add_argument(
             "-g",
@@ -53,7 +58,7 @@ class Command(BaseCommand):
             action="store",
             dest="graph",
             required=True,
-            help="Graphid for your template",
+            help=_("Graphid for your template"),
         )
 
     def handle(self, *args, **options):

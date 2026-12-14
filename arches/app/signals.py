@@ -12,6 +12,7 @@ from django.core.mail import EmailMultiAlternatives
 from django.db.models.signals import pre_save, post_save, post_delete, m2m_changed
 from django.dispatch import receiver
 from django.template.loader import get_template, render_to_string
+from django.utils.translation import gettext as _
 
 from arches.app.models import models
 from arches.app.utils.external_oauth_backend import ExternalOauthAuthenticationBackend
@@ -281,7 +282,7 @@ def ensure_single_default_searchview(sender, instance, **kwargs):
         ).exclude(searchcomponentid=instance.searchcomponentid)
         if existing_default.exists():
             raise ValidationError(
-                "Only one search logic component can be default at a time."
+                _("Only one search logic component can be default at a time.")
             )
 
 

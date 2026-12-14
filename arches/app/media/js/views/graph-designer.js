@@ -116,8 +116,8 @@ var GraphDesignerView = BaseManagerView.extend({
                 else {
                     viewModel.alert(new AlertViewModel(
                         'ep-alert-red', 
-                        _("Could not obtain the Resource Model active status"),
-                        _('Please contact your System Administrator'),
+                        arches.translations.resourceModelStatusUnavailable,
+                        arches.translations.contactSystemAdministrator,
                         null,
                         function(){},
                     ));
@@ -223,8 +223,8 @@ var GraphDesignerView = BaseManagerView.extend({
             if (viewModel.isDirty() || viewModel.graphHasUnpublishedChanges()) {
                 viewModel.alert(new AlertViewModel(
                     'ep-alert-red',
-                    _("Cannot create a draft."),
-                    _("You must save all changes before creating a draft. If you want to create a draft without saving, please discard your changes first."),
+                    arches.translations.cannotCreateDraft,
+                    arches.translations.saveBeforeCreatingDraft,
                     null,
                     function(){},
                 ));

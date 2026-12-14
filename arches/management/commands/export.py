@@ -22,6 +22,7 @@ from arches.app.models.system_settings import settings
 from arches.management.commands import utils
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -39,7 +40,7 @@ class Command(BaseCommand):
             action="store",
             dest="dest",
             default="",
-            help="The destination directory of the output",
+            help=_("The destination directory of the output"),
         )
 
         parser.add_argument(
@@ -48,7 +49,7 @@ class Command(BaseCommand):
             action="store",
             dest="table",
             default="",
-            help="The table to be exported",
+            help=_("The table to be exported"),
         )
 
         parser.add_argument(
@@ -57,7 +58,7 @@ class Command(BaseCommand):
             action="store",
             dest="name",
             default="",
-            help="The name of destination file",
+            help=_("The name of destination file"),
         )
 
     def handle(self, *args, **options):
@@ -101,10 +102,10 @@ class Command(BaseCommand):
                             cmd_process.append(sql)
                             subprocess.call(cmd_process)
                 else:
-                    print("No records in table for export")
+                    print(_("No records in table for export"))
         else:
             print(
-                "Cannot export data. Destination directory, {0} already exists".format(
-                    dest
-                )
+                _(
+                    "Cannot export data. Destination directory, {0} already exists"
+                ).format(dest)
             )

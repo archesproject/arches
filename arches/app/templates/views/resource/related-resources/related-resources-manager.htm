@@ -10,7 +10,7 @@
 
     <!-- Image -->
     <div class="img-lg img-circle rr-splash-img-container">
-        <img class="rr-splash-img" src="{% webpack_static 'img/Workflow.png' %}" alt="Resource Editor">
+        <img class="rr-splash-img" src="{% webpack_static 'img/Workflow.png' %}" alt="{% trans "Resource Editor" %}">
     </div>
 
     <!-- Splash Title -->
@@ -284,11 +284,11 @@
 
                                         <div class="relative">
                                             <div class="col-xs-6">
-                                                <input type="text" class="form-control input-lg widget-input" placeholder="date from"
+                                                <input type="text" class="form-control input-lg widget-input" placeholder="{% trans "date from" %}"
                                                     data-bind="datepicker: {format: 'YYYY-MM-DD'}, value: relationship.datestarted">
                                             </div>
                                             <div class="col-xs-6">
-                                                <input type="text" class="form-control input-lg widget-input" placeholder="date to"
+                                                <input type="text" class="form-control input-lg widget-input" placeholder="{% trans "date to" %}"
                                                     data-bind="datepicker: {format: 'YYYY-MM-DD'}, value: relationship.dateended">
                                             </div>
                                         </div>
@@ -369,7 +369,7 @@
         <div id="rr-splash" class="rr-splash" style="margin: 50px 310px 0px 40px;">
             <!-- Image -->
             <div class="img-lg img-circle rr-splash-img-container">
-                <img class="rr-splash-img" src="{% webpack_static 'img/Workflow.png' %}" alt="Saved Search">
+                <img class="rr-splash-img" src="{% webpack_static 'img/Workflow.png' %}" alt="{% trans "Saved Search" %}">
             </div>
 
             <!-- Splash Title -->

@@ -15,6 +15,7 @@ from django.core import management
 from multiprocessing import Pool, TimeoutError, cpu_count
 import django
 from django.db.models.expressions import F
+from django.utils.translation import gettext as _
 
 # django.setup() must be called here to prepare for multiprocessing. specifically,
 # it must be called before any models are imported, otherwise things will crash
@@ -77,8 +78,10 @@ class BusinessDataImporter(object):
             except:
                 print("*" * 80)
                 print(
-                    "ERROR: Mapping file is missing or improperly named. Make sure you have \
+                    _(
+                        "ERROR: Mapping file is missing or improperly named. Make sure you have \
                     mapping file with the same basename as your business data file and the extension .mapping"
+                    )
                 )
                 print("*" * 80)
                 sys.exit()
@@ -88,8 +91,10 @@ class BusinessDataImporter(object):
             except:
                 print("*" * 80)
                 print(
-                    "ERROR: Mapping file is missing or improperly named. Make sure you have \
+                    _(
+                        "ERROR: Mapping file is missing or improperly named. Make sure you have \
                     mapping file with the same basename as your business data file and the extension .mapping"
+                    )
                 )
                 print("*" * 80)
                 sys.exit()
@@ -142,13 +147,15 @@ class BusinessDataImporter(object):
                         shp = [i for i in os.listdir(unzip_dir) if i.endswith(".shp")]
                         if len(shp) == 0:
                             print("*" * 80)
-                            print("ERROR: There is no shapefile in this zipfile.")
+                            print(_("ERROR: There is no shapefile in this zipfile."))
                             print("*" * 80)
                             exit()
                         elif len(shp) > 1:
                             print("*" * 80)
                             print(
-                                "ERROR: There are multiple shapefiles in this zipfile. Please load each individually:"
+                                _(
+                                    "ERROR: There are multiple shapefiles in this zipfile. Please load each individually:"
+                                )
                             )
                             for s in shp:
                                 print(
@@ -253,14 +260,16 @@ class BusinessDataImporter(object):
                 else:
                     print("*" * 80)
                     print(
-                        f"ERROR: No mapping file detected for {self.file[0]}. Please indicate one \
+                        _(
+                            "ERROR: No mapping file detected for {file}. Please indicate one \
                         with the '-c' parameter or place one in the same directory as your business data."
+                        ).format(file=self.file[0])
                     )
                     print("*" * 80)
 
             elapsed = time() - start
             print(
-                "Time to import_business_data = {0}".format(
+                _("Time to import_business_data = {0}").format(
                     datetime.timedelta(seconds=elapsed)
                 )
             )

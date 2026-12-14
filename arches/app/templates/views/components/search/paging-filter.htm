@@ -1,5 +1,6 @@
+{% load i18n %}
 <div id="paginator" data-bind="with: paginator">
-    <nav class="text-center" aria-label="paginator">
+    <nav class="text-center" aria-label="{% trans "paginator" %}">
         <ul class="pagination" role="menubar">
             <li><a data-bind="css: {'disabled': !has_previous()}, onEnterkeyClick, click: $parent.newPage.bind($parent, previous_page_number()), 
                 attr: {'aria-label': $root.translations.previousPage, 'aria-disabled': !has_previous(), 'role': 'menuitem'}" href="#">«</a></li>

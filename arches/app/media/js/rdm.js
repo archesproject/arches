@@ -13,7 +13,7 @@ import AddCollectionForm from 'views/rdm/modals/add-collection-form';
 import DeleteCollectionForm from 'views/rdm/modals/delete-collection-form';
 import BaseManagerView from 'views/base-manager';
 import JsonErrorAlertViewModel from 'viewmodels/alert-json';
-import 'jquery-validate';
+import 'utils/jquery-validation';
 
 
 var RDMView = BaseManagerView.extend({

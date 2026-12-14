@@ -24,6 +24,7 @@ import sys
 from arches.management.commands import utils
 from arches.app.models import models
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -41,7 +42,7 @@ class Command(BaseCommand):
             action="store",
             dest="dt_source",
             default="",
-            help="Datatype file to be loaded",
+            help=_("Datatype file to be loaded"),
         )
 
         parser.add_argument(
@@ -50,7 +51,7 @@ class Command(BaseCommand):
             action="store",
             dest="datatype",
             default="",
-            help="The name of the datatype to unregister",
+            help=_("The name of the datatype to unregister"),
         )
 
     def handle(self, *args, **options):
@@ -76,9 +77,9 @@ class Command(BaseCommand):
             details = sys.modules["dt_source"].details
         except AttributeError:
             sys.stderr.write(
-                "Datatype details not found in {0}, skipping datatype registration.".format(
-                    source
-                )
+                _(
+                    "Datatype details not found in {0}, skipping datatype registration."
+                ).format(source)
             )
             return
         self.validate_details(details)
@@ -99,7 +100,7 @@ class Command(BaseCommand):
         if len(models.DDataType.objects.filter(datatype=dt.datatype)) == 0:
             dt.save()
         else:
-            print("{0} already exists".format(dt.datatype))
+            print(_("{0} already exists").format(dt.datatype))
 
     def validate_details(self, details):
         try:

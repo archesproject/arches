@@ -23,6 +23,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from arches.app.models import models
 from arches.app.models.system_settings import settings
@@ -140,7 +141,7 @@ def requires_elasticsearch(function):
     @functools.wraps(function)
     def wrapper(request, *args, **kwargs):
         if not settings.ELASTICSEARCH_ENABLED:
-            raise Http404("This view requires Elasticsearch, which is disabled.")
+            raise Http404(_("This view requires Elasticsearch, which is disabled."))
         return function(request, *args, **kwargs)
 
     return wrapper
