@@ -1,11 +1,13 @@
 from arches.app.models import models
 from arches.app.models.system_settings import settings
+from arches.app.search.search_engine_factory import SearchEngineFactory
 from arches.app.utils import permission_backend
 from django.core.cache import cache
 from django.db import connection
 
 
 class MVTTiler:
+    se = SearchEngineFactory().create()
     EARTHCIRCUM = 40075016.6856
     PIXELSPERTILE = 256
 
@@ -32,11 +34,27 @@ class MVTTiler:
         cache_key = self.create_mvt_cache_key(node, zoom, x, y, user)
         tile = cache.get(cache_key)
         if tile is None:
-            visible_geometries = permission_backend.filter_resource_queryset(
-                user,
-                models.GeoJSONGeometry.objects.filter(node_id=nodeid),
-                resourceinstance_field="resourceinstance",
-            )
+            geometries = models.GeoJSONGeometry.objects.filter(node_id=nodeid)
+            if permission_backend.is_exclusive():
+                visible_geometries = permission_backend.filter_resource_queryset(
+                    user, geometries, resourceinstance_field="resourceinstance"
+                )
+            else:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """SELECT resourceinstanceid::text
+                        FROM geojson_geometries
+                        WHERE ST_Intersects(geom, TileBBox(%s, %s, %s, 3857))
+                        AND nodeid = %s""",
+                        [zoom, x, y, nodeid],
+                    )
+                    resources = [record[0] for record in cursor.fetchall()]
+                _, restricted_ids = permission_backend.get_filtered_instances(
+                    user, search_engine=self.se, resources=resources
+                )
+                visible_geometries = geometries.exclude(
+                    resourceinstance_id__in=restricted_ids
+                )
             visible_geometries_sql, visible_geometries_params = (
                 visible_geometries.query.sql_with_params()
             )
