@@ -439,7 +439,7 @@ class MigrateGraphsTests(GraphMigrationOperationTests):
             )
             with self.assertRaises(CommandError) as refusal:
                 self._migrategraphs(APP_NAME, "zero", verbosity=0)
-            self.assertIn("1 tiles", str(refusal.exception))
+            self.assertIn("has 1 tile", str(refusal.exception))
             self.assertIn("--force", str(refusal.exception))
 
             self._migrategraphs(APP_NAME, "zero", force=True, verbosity=0)
