@@ -78,11 +78,13 @@ function toggleMax(): void {
             class="rich-text-editor-content"
             :dir="direction"
         >
+            <!-- eslint-disable vue/no-v-html -->
             <div
                 v-show="isEmpty"
                 class="rich-text-editor-placeholder"
                 v-html="cleanPlaceholder"
             ></div>
+            <!-- eslint-enable vue/no-v-html -->
         </div>
         <Textarea
             v-show="isSourceMode"
