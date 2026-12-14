@@ -21,7 +21,10 @@ import json
 import shutil
 import os
 import uuid
-from arches.app.models.models import EditLog
+from types import SimpleNamespace
+from unittest.mock import patch
+from arches.app.datatypes.datatypes import DataTypeFactory
+from arches.app.models.models import Concept, DDataType, EditLog, Node, Value
 from arches.app.models.graph import Graph
 from arches.app.utils.betterJSONSerializer import JSONDeserializer
 from arches.app.utils.data_management.resource_graphs.importer import (
@@ -34,12 +37,15 @@ from arches.app.etl_modules.branch_excel_exporter import (
     tile_tree_query,
 )
 from arches.app.models.system_settings import settings
+from arches.extensions.controlled_lists.datatypes.datatypes import ReferenceDataType
 from tests.base_test import ArchesTransactionTestCase
+from tests.extensions.controlled_lists import test_views as controlled_list_tests
 from django.contrib.auth.models import User
 from django.core.files.storage import default_storage
 from django.core.management import call_command
 from django.db import connection
 from django.http import HttpRequest
+from django.test import TestCase
 
 # these tests can be run from the command line via
 # python manage.py test tests.bulkdata.branch_excel_tests --settings="tests.test_settings"
@@ -316,3 +322,193 @@ class BranchExcelTests(ArchesTransactionTestCase):
         call_command("etl", "branch-excel-importer", source=excel_file_path, stdout=out)
 
         self.assertIn("succeeded", out.getvalue())
+
+
+class CustomReferenceDataType(ReferenceDataType):
+    pass
+
+
+class BranchExcelExportValueTests(TestCase):
+    exporter_class = BranchExcelExporter
+    default_export_concepts_as = "uuids"
+
+    @classmethod
+    def setUpTestData(cls):
+        list_tests = controlled_list_tests.ListTests
+        list_tests.setUpTestData()
+        cls.node = Node.objects.get(pk=list_tests.node_using_list1.pk)
+        cls.item = list_tests.list1.list_items.get(sortorder=0)
+        cls.reference_value = [cls.item.build_tile_value()]
+        cls.wood = cls.create_concept_value("Wood")
+        cls.stone = cls.create_concept_value("Stone")
+        cls.option_a, cls.option_b = str(uuid.uuid4()), str(uuid.uuid4())
+        cls.domain_config = {
+            "options": [
+                {"id": cls.option_a, "selected": False, "text": {"en": "Option A"}},
+                {"id": cls.option_b, "selected": False, "text": {"en": "Option B"}},
+            ]
+        }
+
+    @staticmethod
+    def create_concept_value(label):
+        value = Value.objects.create(
+            concept=Concept.objects.create(nodetype_id="Concept", legacyoid=label),
+            valuetype_id="prefLabel",
+            value=label,
+            language_id="en",
+        )
+        return str(value.pk)
+
+    def use_datatype(self, datatype, config=None):
+        Node.objects.filter(pk=self.node.pk).update(
+            datatype=datatype, config=config or {}
+        )
+
+    def export_cell(self, node_value, export_concepts_as):
+        nodegroup_id = str(self.node.nodegroup_id)
+        tile = {
+            "tileid": uuid.uuid4(),
+            "parenttileid": None,
+            "tiledata": json.dumps({str(self.node.pk): node_value}),
+            "nodegroupid": nodegroup_id,
+            "resourceinstanceid": uuid.uuid4(),
+            "depth": 0,
+        }
+        nodegroup_tree = [
+            {"nodegroupid": nodegroup_id, "root_nodegroup": nodegroup_id, "alias": "ng"}
+        ]
+        exporter = BranchExcelExporter(loadid=uuid.uuid4())
+        module = "arches.app.etl_modules.branch_excel_exporter"
+        with (
+            patch(f"{module}.dictfetchall", return_value=nodegroup_tree),
+            patch.object(
+                exporter,
+                "get_tiles_by_resource",
+                return_value=[(tile["resourceinstanceid"], [tile])],
+            ),
+            patch(f"{module}.create_workbook") as create_workbook,
+            patch.object(
+                exporter,
+                "get_files_in_zip_file",
+                return_value=(
+                    SimpleNamespace(
+                        fileid=uuid.uuid4(), path=SimpleNamespace(name="export.zip")
+                    ),
+                    [],
+                    [],
+                    [],
+                ),
+            ),
+        ):
+            exporter.run_export_task(
+                uuid.uuid4(),
+                self.node.graph_id,
+                "graph",
+                [tile["resourceinstanceid"]],
+                export_concepts_as=export_concepts_as,
+            )
+        tiles_to_export = create_workbook.call_args.args[1]
+        return tiles_to_export["ng"][0][self.node.alias]
+
+    def test_reference_export_value_types(self):
+        value = self.reference_value
+        self.assertEqual(self.export_cell(value, "uuids"), str(self.item.pk))
+        self.assertEqual(self.export_cell(value, "uris"), self.item.uri)
+        self.assertEqual(self.export_cell(value, "labels"), "label0-pref")
+
+    def test_concept_export_value_types(self):
+        self.use_datatype("concept")
+        self.assertEqual(self.export_cell(self.wood, "uuids"), self.wood)
+        # Concepts have no uris, so they fall back to ids
+        self.assertEqual(self.export_cell(self.wood, "uris"), self.wood)
+        self.assertEqual(self.export_cell(self.wood, "labels"), "Wood")
+
+    def test_concept_list_export_value_types(self):
+        self.use_datatype("concept-list")
+        value = [self.wood, self.stone]
+        ids = f"{self.wood},{self.stone}"
+        self.assertEqual(self.export_cell(value, "uuids"), ids)
+        self.assertEqual(self.export_cell(value, "uris"), ids)
+        self.assertEqual(self.export_cell(value, "labels"), "Wood,Stone")
+
+    def test_domain_value_export_value_types(self):
+        self.use_datatype("domain-value", self.domain_config)
+        self.assertEqual(self.export_cell(self.option_a, "uuids"), self.option_a)
+        # Domain options have no uris, so they fall back to ids
+        self.assertEqual(self.export_cell(self.option_a, "uris"), self.option_a)
+        self.assertEqual(self.export_cell(self.option_a, "labels"), "Option A")
+
+    def test_domain_value_list_export_value_types(self):
+        self.use_datatype("domain-value-list", self.domain_config)
+        value = [self.option_a, self.option_b]
+        ids = f"{self.option_a},{self.option_b}"
+        self.assertEqual(self.export_cell(value, "uuids"), ids)
+        self.assertEqual(self.export_cell(value, "uris"), ids)
+        self.assertEqual(self.export_cell(value, "labels"), "Option A,Option B")
+
+    def test_custom_reference_datatype_export_value_types(self):
+        custom_reference = CustomReferenceDataType(
+            DDataType.objects.get(pk="reference")
+        )
+        get_instance = DataTypeFactory.get_instance
+
+        def get_custom_instance(factory, datatype):
+            if datatype == "custom-reference":
+                return custom_reference
+            return get_instance(factory, datatype)
+
+        node_lookup = {
+            str(self.node.pk): {
+                "alias": self.node.alias,
+                "datatype": "custom-reference",
+                "config": self.node.config,
+            }
+        }
+        with (
+            patch.object(
+                DataTypeFactory,
+                "get_instance",
+                autospec=True,
+                side_effect=get_custom_instance,
+            ),
+            patch.object(
+                self.exporter_class, "get_node_lookup_by_id", return_value=node_lookup
+            ),
+        ):
+            value = self.reference_value
+            self.assertEqual(self.export_cell(value, "uuids"), str(self.item.pk))
+            self.assertEqual(self.export_cell(value, "uris"), self.item.uri)
+            self.assertEqual(self.export_cell(value, "labels"), "label0-pref")
+
+    def test_missing_export_concepts_as_uses_default(self):
+        default = self.default_export_concepts_as
+        self.assertEqual(
+            self.export_cell(self.reference_value, None),
+            self.export_cell(self.reference_value, default),
+        )
+        self.use_datatype("concept-list")
+        value = [self.wood, self.stone]
+        self.assertEqual(
+            self.export_cell(value, None), self.export_cell(value, default)
+        )
+
+    def test_get_export_value_type(self):
+        datatype_factory = DataTypeFactory()
+        cases = [
+            ("reference", "uris", "uri"),
+            ("concept", "uris", "id"),
+            ("domain-value-list", "uris", "id"),
+            ("reference", "uuids", "id"),
+            ("concept", "uuids", "id"),
+            ("reference", "labels", "label"),
+            ("concept", None, "label"),
+            ("string", "uuids", None),
+        ]
+        for datatype, export_concepts_as, expected in cases:
+            with self.subTest(datatype=datatype, export_concepts_as=export_concepts_as):
+                self.assertEqual(
+                    datatype_factory.get_instance(datatype).get_export_value_type(
+                        export_concepts_as
+                    ),
+                    expected,
+                )

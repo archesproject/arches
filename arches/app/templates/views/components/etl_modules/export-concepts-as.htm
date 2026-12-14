@@ -1,0 +1,11 @@
+{% load i18n %}
+<fieldset style="padding: 20px 0 0 0; margin: 0; border: 0; min-width: 0; font-size: 15px;">
+    <legend style="float: left; width: auto; margin: 0; border: 0; font-size: inherit;" data-bind="text: $root.translations.exportConceptsAs"></legend>
+    <div style="padding-left: 10px; overflow: hidden;">
+        <div><label style="margin: 0; font-weight: normal; cursor: pointer;"><input style="margin-right: 4px; cursor: pointer;" type="radio" name="{{ radio_name }}" value="uuids" data-bind="checked: $data.exportConceptsAs" />{% trans 'UUIDs' %}</label></div>
+        <!-- ko if: $data.controlledListsAvailable -->
+        <div><label style="margin: 0; font-weight: normal; cursor: pointer;"><input style="margin-right: 4px; cursor: pointer;" type="radio" name="{{ radio_name }}" value="uris" data-bind="checked: $data.exportConceptsAs" />{% trans 'URIs' %}</label></div>
+        <!-- /ko -->
+        <div><label style="margin: 0; font-weight: normal; cursor: pointer;"><input style="margin-right: 4px; cursor: pointer;" type="radio" name="{{ radio_name }}" value="labels" data-bind="checked: $data.exportConceptsAs" />{% trans 'Labels' %}</label></div>
+    </div>
+</fieldset>
