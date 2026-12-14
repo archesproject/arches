@@ -21,6 +21,7 @@ from arches.management.commands import utils
 from arches.app.models.system_settings import settings
 from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -33,14 +34,14 @@ class Command(BaseCommand):
         parser.add_argument(
             "operation",
             nargs="?",
-            help="operation 'start' starts a celery worker for your project",
+            help=_("operation 'start' starts a celery worker for your project"),
         )
         parser.add_argument(
             "-b",
             "--beat",
             action="store_true",
             dest="beat",
-            help="Includes the beat worker with your celery worker",
+            help=_("Includes the beat worker with your celery worker"),
         )
 
     def handle(self, *args, **options):

@@ -68,7 +68,7 @@ const viewModel = function(sharedStateObject) {
     });
 
     this.copyGeojsonUrlText = function(){
-        self.copyGeojsonText("Geojson url copied to clipboard.")
+        self.copyGeojsonText(arches.translations.geojsonUrlCopied)
         self.showCopyText(true);
         window.setTimeout(function(){
             self.showCopyText(false);

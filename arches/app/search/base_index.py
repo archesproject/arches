@@ -12,7 +12,7 @@ from arches.app.search.elasticsearch_dsl_builder import Query, Term, Ids
 class BaseIndex(object):
     def __init__(self, index_name=None):
         if index_name is None or index_name == "":
-            raise SearchIndexError("Index name is not defined")
+            raise SearchIndexError(_("Index name is not defined"))
 
         self.se = SearchEngineFactory().create()
         self.index_metadata = None
@@ -34,7 +34,7 @@ class BaseIndex(object):
         if self.index_metadata is not None:
             self.se.create_index(index=self.index_name, **self.index_metadata)
         else:
-            raise SearchIndexError("No index metadata defined.")
+            raise SearchIndexError(_("No index metadata defined."))
 
     def get_documents_to_index(self, resourceinstance, tiles):
         """
@@ -108,13 +108,24 @@ class BaseIndex(object):
             self.se.count(index=self.index_name, **q.dsl) - count_before
         )
         status = (
-            "Passed"
+            _("Passed")
             if result_summary["database"] == result_summary["indexed"]
-            else "Failed"
+            else _("Failed")
         )
-        print(f"Custom Index - {settings.ELASTICSEARCH_PREFIX}_{self.index_name}")
         print(
-            f"    Status: {status}, In Database: {result_summary['database']}, Indexed: {result_summary['indexed']}, Took: {(datetime.now() - start).seconds} seconds"
+            _("Custom Index - {prefix}_{index}").format(
+                prefix=settings.ELASTICSEARCH_PREFIX, index=self.index_name
+            )
+        )
+        print(
+            _(
+                "    Status: {status}, In Database: {database}, Indexed: {indexed}, Took: {seconds} seconds"
+            ).format(
+                status=status,
+                database=result_summary["database"],
+                indexed=result_summary["indexed"],
+                seconds=(datetime.now() - start).seconds,
+            )
         )
 
     def delete_resources(self, resources=None):
@@ -211,8 +222,8 @@ class SearchIndexError(Exception):
 class SearchIndexNotDefinedError(Exception):
     def __init__(self, name=None):
         self.title = _("Search Index Not Defined Error:")
-        self.message = _(
-            'The index "%s" is not defined in settings.ELASTICSEARCH_CUSTOM_INDEXES'
+        self.message = (
+            _('The index "%s" is not defined in settings.ELASTICSEARCH_CUSTOM_INDEXES')
             % name
         )
 

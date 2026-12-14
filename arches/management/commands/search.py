@@ -22,6 +22,7 @@ import uuid
 from arches.app.models import models
 from arches.management.commands import utils
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -39,7 +40,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default="",
-            help="Search Component json file or string to be loaded",
+            help=_("Search Component json file or string to be loaded"),
         )
 
         parser.add_argument(
@@ -48,7 +49,7 @@ class Command(BaseCommand):
             action="store",
             dest="name",
             default="",
-            help="The js component name of the search component",
+            help=_("The js component name of the search component"),
         )
 
     def handle(self, *args, **options):
@@ -80,8 +81,9 @@ class Command(BaseCommand):
             except:
                 details["searchcomponentid"] = str(uuid.uuid4())
             print(
-                "Registering the search component, %s, with componentid: %s"
-                % (details["name"], details["searchcomponentid"])
+                _("Registering the search component, {}, with componentid: {}").format(
+                    details["name"], details["searchcomponentid"]
+                )
             )
 
             instance = models.SearchComponent(

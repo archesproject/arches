@@ -18,12 +18,14 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 {% load static %}
 {% load webpack_static from webpack_loader %}
 {% load render_bundle from webpack_loader %}
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
 
 
 <!DOCTYPE html>
-<!--[if IE 8]> <html lang="en" class="ie8"> <![endif]-->
-<!--[if IE 9]> <html lang="en" class="ie9"> <![endif]-->
-<!--[if !IE]><!--> <html lang="en"> <!--<![endif]-->
+<!--[if IE 8]> <html lang="{{ LANGUAGE_CODE }}" class="ie8"> <![endif]-->
+<!--[if IE 9]> <html lang="{{ LANGUAGE_CODE }}" class="ie9"> <![endif]-->
+<!--[if !IE]><!--> <html lang="{{ LANGUAGE_CODE }}"> <!--<![endif]-->
 
 {% block head %}
 <head>

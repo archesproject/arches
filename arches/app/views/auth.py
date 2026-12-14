@@ -292,8 +292,10 @@ class SignupView(View):
             msg.attach_alternative(html_content, "text/html")
             msg.send()
 
-            confirmation_message = _(
-                "An email has been sent to <br><strong>%s</strong><br> with a link to activate your account"
+            confirmation_message = (
+                _(
+                    "An email has been sent to <br><strong>%s</strong><br> with a link to activate your account"
+                )
                 % form.cleaned_data["email"]
             )
             showform = False

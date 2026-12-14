@@ -36,7 +36,7 @@ import arches.app.utils.task_management as task_management
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Q
-from django.utils.translation import gettext as _, get_language
+from django.utils.translation import gettext as _, get_language, ngettext
 
 logger = logging.getLogger(__name__)
 
@@ -539,15 +539,23 @@ class CsvReader(Reader):
 
         else:
             logger.warning(
-                "No resource created for legacyid: {legacyid}. Make sure there is data to be imported \
+                _(
+                    "No resource created for legacyid: {legacyid}. Make sure there is data to be imported \
                     for this resource and it is mapped properly in your mapping file."
+                ).format(legacyid=legacyid)
             )
 
         if len(errors) > 0:
             self.errors += errors
 
         if save_count % (settings.BULK_IMPORT_BATCH_SIZE / 4) == 0:
-            print("%s resources processed" % str(save_count))
+            print(
+                ngettext(
+                    "{count} resource processed",
+                    "{count} resources processed",
+                    save_count,
+                ).format(count=save_count)
+            )
 
     def scan_for_new_languages(self, business_data=None):
         new_languages = []
@@ -579,7 +587,7 @@ class CsvReader(Reader):
         # errors = businessDataValidator(self.business_data)
         celery_worker_running = task_management.check_if_celery_available()
 
-        print("Starting import of business data")
+        print(_("Starting import of business data"))
         self.start = time()
 
         def get_display_nodes(graphid):
@@ -671,8 +679,10 @@ class CsvReader(Reader):
                 except KeyError:
                     print("*" * 80)
                     logger.error(
-                        "No column 'ResourceID' found in business data file. \
+                        _(
+                            "No column 'ResourceID' found in business data file. \
                         Please add a 'ResourceID' column with a unique resource identifier."
+                        )
                     )
                     print("*" * 80)
                     if (
@@ -767,10 +777,16 @@ class CsvReader(Reader):
                 if len(non_contiguous_resource_ids) > 0:
                     print("*" * 80)
                     for non_contiguous_resource_id in non_contiguous_resource_ids:
-                        logger.error("ResourceID: " + non_contiguous_resource_id)
+                        logger.error(
+                            _("ResourceID: {resource_id}").format(
+                                resource_id=non_contiguous_resource_id
+                            )
+                        )
                     logger.error(
-                        "ERROR: The preceding ResourceIDs are non-contiguous in your csv file. \
+                        _(
+                            "ERROR: The preceding ResourceIDs are non-contiguous in your csv file. \
                         Please sort your csv file by ResourceID and try import again."
+                        )
                     )
                     print("*" * 80)
                     if (
@@ -798,8 +814,10 @@ class CsvReader(Reader):
                                 # check to see that there is not already a collection for this node
                                 if node.config["rdmCollection"] is not None:
                                     logger.warning(
-                                        "A collection already exists for the {node.name} node. \
+                                        _(
+                                            "A collection already exists for the {node} node. \
                                             Use the add option to add concepts to this collection."
+                                        ).format(node=node.name)
                                     )
                                     if len(errors) > 0:
                                         self.errors += errors
@@ -1030,7 +1048,7 @@ class CsvReader(Reader):
                                 value = None
                             self.errors += errors
                     else:
-                        logger.error(_("No datatype detected for {0}".format(value)))
+                        logger.error(_("No datatype detected for {0}").format(value))
 
                     return {"value": value, "request": request}
 
@@ -1076,9 +1094,11 @@ class CsvReader(Reader):
                                     errors.append(
                                         {
                                             "type": "WARNING",
-                                            "message": "The {0} node is required and must be populated in \
+                                            "message": _(
+                                                "The {0} node is required and must be populated in \
                                             order to populate the {1} nodes. \
-                                            This data was not imported.".format(
+                                            This data was not imported."
+                                            ).format(
                                                 required_nodes[target_k],
                                                 ", ".join(
                                                     all_nodes.filter(
@@ -1166,8 +1186,10 @@ class CsvReader(Reader):
                             except ObjectDoesNotExist as e:
                                 print("*" * 80)
                                 logger.error(
-                                    "ERROR: No resource model found. Please make sure the resource model \
+                                    _(
+                                        "ERROR: No resource model found. Please make sure the resource model \
                                     this business data is mapped to has been imported into Arches."
+                                    )
                                 )
                                 print(e)
                                 print("*" * 80)

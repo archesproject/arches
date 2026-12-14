@@ -18,6 +18,7 @@ from django.db.models.functions import Cast, NullIf
 from django.db.models.fields.json import KT
 from django.http import HttpRequest
 from django.utils.functional import cached_property
+from django.utils.translation import gettext as _
 
 from arches import __version__ as _arches_version_str
 from packaging.version import Version
@@ -112,7 +113,7 @@ def generate_node_alias_expressions(model, nodes):
         alias_expressions[alias] = tile_values_query
 
     if not alias_expressions:
-        raise ValueError("All fields were excluded.")
+        raise ValueError(_("All fields were excluded."))
 
     return alias_expressions
 
@@ -204,7 +205,9 @@ def filter_nodes_by_highest_parent(nodes, aliases):
             if node.alias == alias:
                 break
         else:
-            raise ValueError("Node alias {alias} not found in nodes.")
+            raise ValueError(
+                _("Node alias {alias} not found in nodes.").format(alias=alias)
+            )
         nodegroups = get_nodegroups_here_and_below(node.nodegroup)
         for nodegroup in nodegroups:
             filtered_nodes |= set(nodegroup.node_set.all())

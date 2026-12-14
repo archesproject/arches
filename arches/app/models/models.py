@@ -2698,7 +2698,9 @@ class SpatialView(models.Model):
         validators=[
             RegexValidator(
                 regex=r"^[a-zA-Z_]([a-zA-Z0-9_]+)$",
-                message="Slug must contain only letters, numbers and underscores, but not begin with a number.",
+                message=_(
+                    "Slug must contain only letters, numbers and underscores, but not begin with a number."
+                ),
                 code="nomatch",
             )
         ],
@@ -2773,7 +2775,9 @@ class SpatialView(models.Model):
                     publication__graph_id=self.geometrynode.graph.graphid,
                 ).exists():
                     raise ValidationError(
-                        "Language must belong to a published graph for the graph of the geometry node"
+                        _(
+                            "Language must belong to a published graph for the graph of the geometry node"
+                        )
                     )
 
     def clean(self):
@@ -2783,7 +2787,7 @@ class SpatialView(models.Model):
         if not isinstance(self.dbroles, list) or not all(
             isinstance(role, str) for role in self.dbroles
         ):
-            raise ValidationError("dbroles must be a list of role names")
+            raise ValidationError(_("dbroles must be a list of role names"))
 
         if not self.geometrynode_id:
             return
@@ -2792,12 +2796,14 @@ class SpatialView(models.Model):
         try:
             node_ids = set(node["nodeid"] for node in self.attributenodes)
         except (KeyError, TypeError):
-            raise ValidationError("attributenodes must be a list of node objects")
+            raise ValidationError(_("attributenodes must be a list of node objects"))
 
         found_graph_nodes = Node.objects.filter(pk__in=node_ids, graph=graph)
         if len(node_ids) != found_graph_nodes.count():
             raise ValidationError(
-                "One or more attributenodes do not belong to the graph of the geometry node"
+                _(
+                    "One or more attributenodes do not belong to the graph of the geometry node"
+                )
             )
 
         # check if any attribute nodes are geojson-feature-collection
@@ -2805,7 +2811,9 @@ class SpatialView(models.Model):
             graph_nodes.datatype for graph_nodes in found_graph_nodes
         ]:
             raise ValidationError(
-                "One or more attributenodes have a geojson-feature-collection datatype"
+                _(
+                    "One or more attributenodes have a geojson-feature-collection datatype"
+                )
             )
 
         # validate the schema is a valid schema in the database
@@ -2815,7 +2823,7 @@ class SpatialView(models.Model):
                 [self.schema],
             )
             if cursor.rowcount == 0:
-                raise ValidationError("Schema does not exist in the database")
+                raise ValidationError(_("Schema does not exist in the database"))
 
     def to_json(self):
         """

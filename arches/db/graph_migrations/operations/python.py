@@ -1,6 +1,8 @@
 """Like RunPython, but the callable receives live models: there is no historical
 registry for graph migrations."""
 
+from django.utils.translation import gettext as _
+
 from arches.db.graph_migrations.operations.base import GraphOperation
 
 
@@ -23,11 +25,11 @@ class RunGraphPython(GraphOperation):
 
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         if self.reverse_code is None:
-            raise NotImplementedError("This graph migration is not reversible.")
+            raise NotImplementedError(_("This graph migration is not reversible."))
         return self.reverse_code(schema_editor, to_state)
 
     def describe(self):
-        return "Run custom graph migration code"
+        return _("Run custom graph migration code")
 
     @property
     def migration_name_fragment(self):
