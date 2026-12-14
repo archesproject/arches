@@ -156,6 +156,7 @@ export function useMapContext(
     emit: MapComponentEmit,
     mapContainer: Readonly<Ref<HTMLDivElement | null>>,
     fullscreenContainer: Readonly<Ref<HTMLElement | null>>,
+    getMapObstruction?: () => HTMLElement | null,
 ): UseMapContextReturn {
     const map = shallowRef<MaplibreMap | null>(null);
     const isLoading = ref(false);
@@ -178,7 +179,12 @@ export function useMapContext(
         () => props.allowedGeometryTypes ?? null,
     );
 
-    const drawnFeatureControls = useDrawnFeatures(map, props, emit);
+    const drawnFeatureControls = useDrawnFeatures(
+        map,
+        props,
+        emit,
+        getMapObstruction,
+    );
     const {
         overlayOpacities,
         overlayLayerIds,
