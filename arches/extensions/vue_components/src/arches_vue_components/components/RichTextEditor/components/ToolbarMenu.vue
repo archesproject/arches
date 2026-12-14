@@ -29,6 +29,8 @@ const emit = defineEmits<{
     (event: typeof SELECT_EVENT, name: string): void;
 }>();
 
+defineOptions({ inheritAttrs: false });
+
 const menu = useTemplateRef<InstanceType<typeof Menu>>("menu");
 const menuId = useId();
 const isOpen = ref(false);
