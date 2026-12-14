@@ -36,6 +36,9 @@ logger = logging.getLogger(__name__)
 
 
 class BaseConceptDataType(BaseDataType):
+    # Concepts have no uris, so fall back to ids
+    export_value_types = {"uuids": "id", "uris": "id"}
+
     def __init__(self, model=None):
         super(BaseConceptDataType, self).__init__(model=model)
         self.value_lookup = {}

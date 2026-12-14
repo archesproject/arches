@@ -342,7 +342,13 @@ def export_excel_data(
 
 @shared_task
 def export_branch_excel(
-    userid, load_id, graph_id, graph_name, resource_ids, filename=None
+    userid,
+    load_id,
+    graph_id,
+    graph_name,
+    resource_ids,
+    filename=None,
+    export_concepts_as=None,
 ):
     from arches.app.etl_modules import branch_excel_exporter
 
@@ -356,6 +362,7 @@ def export_branch_excel(
         graph_id,
         graph_name,
         resource_ids,
+        export_concepts_as=export_concepts_as,
         filename=filename,
     )
 

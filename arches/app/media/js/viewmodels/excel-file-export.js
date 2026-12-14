@@ -3,6 +3,7 @@ import ko from 'knockout';
 import uuid from 'uuid';
 import arches from 'arches';
 import JsonErrorAlertViewModel from 'viewmodels/alert-json';
+import controlledListUtils from 'utils/controlled-list';
 import 'dropzone';
 import 'bindings/select2-query';
 import 'bindings/dropzone';
@@ -22,6 +23,7 @@ const ExcelFileExportViewModel = function(params) {
     this.formatTime = params.formatTime;
     this.timeDifference = params.timeDifference;
     this.exportConceptsAs = ko.observable('uuids');
+    this.controlledListsAvailable = controlledListUtils.isAvailable();
 
     this.graphs = arches.resources.map(resource => ({name: resource.name, graphid: resource.graphid}));
     this.selectedGraph = ko.observable();

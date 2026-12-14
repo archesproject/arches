@@ -1781,6 +1781,9 @@ class FileListDataType(BaseDataType):
 
 
 class BaseDomainDataType(BaseDataType):
+    # Domain options have no uris, so fall back to ids
+    export_value_types = {"uuids": "id", "uris": "id"}
+
     def __init__(self, model=None):
         super(BaseDomainDataType, self).__init__(model=model)
         self.value_lookup = {}
