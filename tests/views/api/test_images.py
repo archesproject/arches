@@ -23,6 +23,7 @@ from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
+from guardian.shortcuts import assign_perm
 
 from arches.app.models import models
 from arches.app.models.resource import Resource
@@ -143,3 +144,59 @@ class ImagesAPITests(ArchesTestCase):
         with override_settings(FILE_TYPE_CHECKING=None):
             self.assertEqual(self.upload("ben", file_name="a.html").status_code, 400)
         self.assertEqual(self.upload("ben", file_name="a.PNG").status_code, 200)
+
+    def test_second_upload_requires_reviewer(self):
+        self.assertEqual(self.upload("ben").status_code, 200)
+        image_file = models.File.objects.get(pk=self.file_id)
+        name = image_file.path.name
+        changed = self.png + b"\x00"
+        response = self.upload(
+            "ben", data=SimpleUploadedFile("a.png", changed, content_type="image/png")
+        )
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(image_file.path.storage.open(name).read(), self.png)
+
+        response = self.upload(
+            "sam", data=SimpleUploadedFile("a.png", changed, content_type="image/png")
+        )
+        self.assertEqual(response.status_code, 200)
+        image_file.refresh_from_db()
+        self.assertEqual(
+            image_file.path.storage.open(image_file.path.name).read(), changed
+        )
+        if image_file.path.name != name:
+            self.assertFalse(image_file.path.storage.exists(name))
+
+    def test_file_owned_by_another_tile_rejected(self):
+        other_tile = models.TileModel.objects.create(
+            nodegroup_id=self.nodegroup_id,
+            resourceinstance=Resource.objects.create(graph_id=self.graph_id),
+            data={},
+        )
+        existing = models.File.objects.create(fileid=self.file_id, tile=other_tile)
+        existing.path.save("orig.png", ContentFile(b"original"))
+        self.assertEqual(self.upload("ben").status_code, 400)
+        existing.refresh_from_db()
+        self.assertEqual(existing.tile_id, other_tile.pk)
+        self.assertEqual(existing.path.read(), b"original")
+
+    def test_non_image_content_rejected(self):
+        for name, data in (("a.png", b"<html></html>"), ("a.pdf", b"%PDF-1.4\n%%EOF")):
+            response = self.upload(
+                "ben", file_name=name, data=SimpleUploadedFile(name, data)
+            )
+            self.assertEqual(response.status_code, 400, name)
+            self.assertFalse(models.File.objects.filter(pk=self.file_id).exists())
+
+    def test_invalid_requests_rejected(self):
+        self.assertEqual(self.upload("ben", tileid="").status_code, 400)
+        self.assertEqual(self.upload("ben", file_id="nope").status_code, 400)
+        self.assertEqual(self.upload("ben", tileid=str(uuid.uuid4())).status_code, 404)
+
+    def test_user_without_nodegroup_write_rejected(self):
+        nodegroup = models.NodeGroup.objects.get(pk=self.nodegroup_id)
+        assign_perm(
+            "no_access_to_nodegroup", User.objects.get(username="ben"), nodegroup
+        )
+        self.assertEqual(self.upload("ben").status_code, 403)
+        self.assertFalse(models.File.objects.filter(pk=self.file_id).exists())
