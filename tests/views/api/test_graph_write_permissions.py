@@ -52,6 +52,9 @@ class GraphWriteGuardsTests(ArchesTestCase):
         self.assertFalse(self.draft_exists())
 
         self.create_draft()
+        response = self.client.get(self.draft_url)
+        self.assertEqual(response.status_code, 403)
+
         response = self.client.delete(self.draft_url)
         self.assertEqual(response.status_code, 403)
         self.assertTrue(self.draft_exists())
@@ -75,6 +78,9 @@ class GraphWriteGuardsTests(ArchesTestCase):
         response = self.client.post(self.draft_url)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(self.draft_exists())
+
+        response = self.client.get(self.draft_url)
+        self.assertEqual(response.status_code, 200)
 
         response = self.client.delete(self.draft_url)
         self.assertEqual(response.status_code, 200)

@@ -125,6 +125,7 @@ class GraphIsActive(APIBase):
 
 
 class DraftGraph(APIBase):
+    @graph_editor_required
     def get(self, request, graph_id):
         """
         Get a draft graph.
