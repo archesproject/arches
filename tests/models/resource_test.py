@@ -23,6 +23,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import User, Group, Permission
 from django.db import connection
+from django.http import HttpRequest
 from django.urls import reverse
 from django.test.client import Client
 from django.test.utils import CaptureQueriesContext
@@ -404,6 +405,21 @@ class ResourceTests(ArchesTestCase):
                 edittype="update_resource_instance_lifecycle_state",
             ).exists()
         )
+
+    def test_lifecycle_handlers_receive_the_request(self):
+        self.test_resource.graph.resource_instance_lifecycle = self.lifecycle
+        self.test_resource.graph.save()
+        request = HttpRequest()
+        request.user = self.permissioned_user
+
+        with patch(
+            "arches.app.models.models.ResourceInstance.run_lifecycle_handlers"
+        ) as run_lifecycle_handlers:
+            self.test_resource.update_resource_instance_lifecycle_state(
+                self.permissioned_user, self.state2, request=request
+            )
+
+        self.assertIs(run_lifecycle_handlers.call_args.kwargs["request"], request)
 
     def test_update_resource_instance_lifecycle_state_no_change(self):
         self.test_resource.graph.resource_instance_lifecycle = self.lifecycle

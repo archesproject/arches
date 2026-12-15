@@ -1216,7 +1216,7 @@ class Resource(models.ResourceInstance):
         self.index()
 
     def update_resource_instance_lifecycle_state(
-        self, user, resource_instance_lifecycle_state
+        self, user, resource_instance_lifecycle_state, request=None
     ):
         if not user_is_resource_reviewer(user, resource=self):
             raise PermissionDenied
@@ -1243,6 +1243,7 @@ class Resource(models.ResourceInstance):
             with transaction.atomic():
                 self.save(
                     user=user,
+                    request=request,
                     current_resource_instance_lifecycle_state=current_resource_instance_lifecycle_state,
                     should_update_resource_instance_lifecycle_state=True,
                 )
