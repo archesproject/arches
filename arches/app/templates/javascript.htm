@@ -84,13 +84,6 @@
         }'
         permissions-source-default='"{% jsescaped_trans "implicit" %}"'
         missing-csrf-token='"{% jsescaped_trans "Missing csrftoken" %}"'
-        select-woo-error-loading='"{% jsescaped_trans "The results could not be loaded." %}"'
-        select-woo-input-too-long='(count) => {return {% trans "Please delete ${count} character(s)" as selectWooInputTooLong %} `{{ selectWooInputTooLong|escapejs }}` }'
-        select-woo-input-too-short='(count) => {return {% trans "Please enter ${count} or more characters" as selectWooInputTooShort %} `{{ selectWooInputTooShort|escapejs }}` }'
-        select-woo-loading-more='"{% jsescaped_trans "Loading more results…" %}"'
-        select-woo-maximum-selected='(count) => {return {% trans "You can only select ${count} item(s)" as selectWooMaximumSelected %} `{{ selectWooMaximumSelected|escapejs }}` }'
-        select-woo-no-results='"{% jsescaped_trans "No results found" %}"'
-        select-woo-searching='"{% jsescaped_trans "Searching…" %}"'
         validation-messages='{
             "required": "{% jsescaped_trans "This field is required." %}",
             "remote": "{% jsescaped_trans "Please fix this field." %}",
