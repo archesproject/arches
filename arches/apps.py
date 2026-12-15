@@ -1,4 +1,5 @@
 import re
+import sys
 import warnings
 from importlib.metadata import PackageNotFoundError, requires
 from pathlib import Path
@@ -171,3 +172,17 @@ def warn_old_compatibility_settings(app_configs, **kwargs):
             )
         )
     return errors
+
+
+@register(Tags.compatibility)
+def check_python_version(app_configs, **kwargs):
+    if sys.version_info >= (3, 11):
+        return []
+    return [
+        Warning(
+            msg="Python 3.10 has reached end of life and no longer receives security fixes.",
+            hint="Upgrade to Python 3.11 or newer.",
+            obj=settings.APP_NAME,
+            id="arches.W003",
+        )
+    ]

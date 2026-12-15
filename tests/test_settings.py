@@ -81,6 +81,7 @@ TEST_RUNNER = "arches.test.runner.ArchesTestRunner"
 SILENCED_SYSTEM_CHECKS.append(
     "arches.W001"
 )  # Cache backend does not support rate-limiting
+SILENCED_SYSTEM_CHECKS.append("arches.W003")  # Python 3.10 end of life
 
 FILE_TYPE_CHECKING = "lenient"
 
