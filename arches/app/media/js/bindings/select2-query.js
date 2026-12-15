@@ -22,6 +22,7 @@ ko.bindingHandlers.select2Query = {
 
         ko.utils.domNodeDisposal.addDisposeCallback(el, function () {
             try {
+                $(el).selectWoo('close');                
                 $(el).selectWoo('destroy');
             }
             catch (e) { }
