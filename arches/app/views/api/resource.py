@@ -657,6 +657,7 @@ class ResourceInstanceLifecycleState(APIBase):
                 resource.update_resource_instance_lifecycle_state(
                     user=request.user,
                     resource_instance_lifecycle_state=resource_instance_lifecycle_state,
+                    request=request,
                 )
             )
         except ValueError as e:
