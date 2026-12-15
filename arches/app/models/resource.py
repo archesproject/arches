@@ -1240,11 +1240,12 @@ class Resource(models.ResourceInstance):
             )
             self.resource_instance_lifecycle_state = resource_instance_lifecycle_state
 
-            self.save(
-                user=user,
-                current_resource_instance_lifecycle_state=current_resource_instance_lifecycle_state,
-                should_update_resource_instance_lifecycle_state=True,
-            )
+            with transaction.atomic():
+                self.save(
+                    user=user,
+                    current_resource_instance_lifecycle_state=current_resource_instance_lifecycle_state,
+                    should_update_resource_instance_lifecycle_state=True,
+                )
 
         return self.resource_instance_lifecycle_state
 
