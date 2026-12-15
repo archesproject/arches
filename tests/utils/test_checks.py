@@ -6,6 +6,7 @@ from django.core.management import call_command
 from django.core.management.base import SystemCheckError
 from django.test import SimpleTestCase, override_settings
 
+from arches.apps import check_python_version
 
 # these tests can be run from the command line via
 # python manage.py test tests.utils.test_checks.SystemCheckTests --settings="tests.test_settings"
@@ -48,3 +49,15 @@ class SystemCheckTests(SimpleTestCase):
         ):
             with self.assertRaisesMessage(SystemCheckError, "arches==1.0.1"):
                 call_command("check")
+
+
+class PythonVersionCheckTests(SimpleTestCase):
+    def test_warns_on_python_310(self):
+        with mock.patch("arches.apps.sys.version_info", (3, 10, 14)):
+            self.assertEqual(
+                [m.id for m in check_python_version(None)], ["arches.W003"]
+            )
+
+    def test_silent_on_python_311(self):
+        with mock.patch("arches.apps.sys.version_info", (3, 11, 9)):
+            self.assertEqual(check_python_version(None), [])
