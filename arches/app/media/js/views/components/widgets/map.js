@@ -7,7 +7,7 @@ import MapEditorViewModel from 'viewmodels/map-editor';
 import mapWidgetTemplate from 'templates/views/components/widgets/map.htm';
 import mapWidgetEditorTemplate from 'templates/views/components/map-widget-editor.htm';
 import 'bindings/codemirror';
-import 'utils/select-woo';
+import 'select-woo';
 import 'bindings/fadeVisible';
 import 'bindings/maplibre-gl';
 import 'bindings/color-picker';

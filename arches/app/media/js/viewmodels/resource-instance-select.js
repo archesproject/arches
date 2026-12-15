@@ -6,7 +6,7 @@ import WidgetViewModel from 'viewmodels/widget';
 import ontologyUtils from 'utils/ontology';
 import controlledListUtils from 'utils/controlled-list';
 import resourceUtils from 'utils/resource';
-import 'utils/select-woo';
+import 'select-woo';
 import 'views/components/resource-report-abstract';
 import 'views/components/related-instance-creator';
 

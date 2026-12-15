@@ -12,7 +12,7 @@ import 'leaflet-fullscreen';
 import 'leaflet-side-by-side';
 import 'bindings/select2-query';
 import 'bindings/leaflet';
-import 'utils/select-woo';
+import 'select-woo';
 
 const selectWooUtils = $.fn.select2.amd.require('select2/utils');
 const selectWooArrayAdapter = $.fn.select2.amd.require('select2/data/array');

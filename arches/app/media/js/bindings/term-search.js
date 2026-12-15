@@ -2,7 +2,7 @@ import ko from 'knockout';
 import $ from 'jquery';
 import _ from 'underscore';
 import arches from 'arches';
-import 'utils/select-woo';
+import 'select-woo';
 
 ko.bindingHandlers.termSearch = {
     init: function(el, valueAccessor, allBindingsAccessor, viewmodel, bindingContext) {
