@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 from typing import Union, Any, Dict
 from django.http import QueryDict
@@ -19,6 +21,16 @@ def get_str_kwarg_as_bool(
     if isinstance(value, bool):
         return value
     return str_to_bool(str(value))
+
+
+def join_as_csv(values):
+    """
+    Joins values with commas, quoting any that contain commas or quotes so that
+    csv.reader can split them again
+    """
+    output = io.StringIO()
+    csv.writer(output, lineterminator="").writerow(values)
+    return output.getvalue()
 
 
 def deserialize_json_like_string(val, depth=2):
