@@ -1,5 +1,4 @@
 import csv
-import io
 import uuid
 from dataclasses import asdict, dataclass
 from typing import Iterable, Mapping
@@ -13,6 +12,7 @@ from arches.app.datatypes.base import BaseDataType
 from arches.app.models.models import Node
 from arches.app.models.graph import GraphValidationError
 from arches.app.search.elasticsearch_dsl_builder import Bool, Exists, Term
+from arches.app.utils.string_utils import join_as_csv
 
 from arches.extensions.controlled_lists.models import ListItem
 
@@ -236,7 +236,12 @@ class ReferenceDataType(BaseDataType):
 
         if not list_id:
             return None
-        if found_item := ListItem.objects.filter(uri=value, list_id=list_id).first():
+        # A uri can repeat within a list, under different parents
+        if (
+            found_item := ListItem.objects.filter(uri=value, list_id=list_id)
+            .order_by(F("parent").asc(nulls_first=True), "sortorder", "pk")
+            .first()
+        ):
             return found_item
 
         return self.lookup_listitem_from_label(value, list_id)
@@ -262,22 +267,18 @@ class ReferenceDataType(BaseDataType):
             concept_export_value_type = kwargs.get("concept_export_value_type")
 
             if concept_export_value_type == "id":
-                return ",".join(val["labels"][0]["list_item_id"] for val in value)
-            if concept_export_value_type == "uri":
-                return ",".join(val["uri"] for val in value)
-
-            best_labels = [
-                ListItem.find_best_label_from_set(
-                    [ReferenceLabel(**label) for label in val["labels"]],
-                    kwargs.get("language"),
-                )
-                for val in value
-            ]
-            # Quote labels containing commas or quotes so they survive
-            # re-import, which parses with csv.reader.
-            output = io.StringIO()
-            csv.writer(output, lineterminator="").writerow(best_labels)
-            return output.getvalue()
+                new_values = [val["labels"][0]["list_item_id"] for val in value]
+            elif concept_export_value_type == "uri":
+                new_values = [val["uri"] for val in value]
+            else:
+                new_values = [
+                    ListItem.find_best_label_from_set(
+                        [ReferenceLabel(**label) for label in val["labels"]],
+                        kwargs.get("language"),
+                    )
+                    for val in value
+                ]
+            return join_as_csv(new_values)
 
     def get_display_value(self, tile, node, **kwargs):
         requested_language = kwargs.pop("language", None)
