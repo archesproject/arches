@@ -1,4 +1,4 @@
-import { ref, shallowRef, toValue } from "vue";
+import { nextTick, ref, shallowRef, toValue } from "vue";
 
 import MapboxDraw from "@mapbox/mapbox-gl-draw";
 import geojsonExtent from "@mapbox/geojson-extent";
@@ -466,14 +466,15 @@ export function useDrawnFeatures(
         updateDrawnFeatures({ shouldFitBounds: true });
     }
 
-    function fitToFeatures(
+    async function fitToFeatures(
         features: Feature[],
         { animate = true }: { animate?: boolean } = {},
-    ): void {
+    ): Promise<void> {
         if (!features.length) {
             return;
         }
 
+        await nextTick();
         const [west, south, east, north] = geojsonExtent({
             type: "FeatureCollection",
             features,

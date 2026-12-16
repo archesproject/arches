@@ -150,7 +150,7 @@ export interface MapContext {
     fitToFeatures: (
         features: Feature[],
         options?: { animate?: boolean },
-    ) => void;
+    ) => Promise<void>;
     isFeatureClickBlockedByDrawing: (point: MapMouseEvent["point"]) => boolean;
     moveOverlay: (overlay: MapLayer, toIndex: number) => void;
     setOverlayOpacity: (overlay: MapLayer, opacityPercent: number) => void;
