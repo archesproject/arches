@@ -1,4 +1,4 @@
-import arches from "arches";
+import { generateArchesURL } from "@/arches_vue_components/application/generate-arches-url.ts";
 
 import { fetchListItemAncestorPath } from "@/arches_controlled_lists/api.ts";
 
@@ -11,13 +11,15 @@ import type {
 export async function fetchControlledListOptions(
     graphSlug: string,
     nodeAlias: string,
+    languageCode?: string,
 ): Promise<ReferenceSelectTreeNode[]> {
-    const queryParams = new URLSearchParams({
-        graph_slug: graphSlug,
-        node_alias: nodeAlias,
-    });
     const response = await fetch(
-        `${arches.urls.controlled_list_options}?${queryParams}`,
+        generateArchesURL(
+            "arches:controlled_list_options",
+            {},
+            { graph_slug: graphSlug, node_alias: nodeAlias },
+            languageCode,
+        ),
     );
     const parsed = await response.json();
     if (!response.ok) throw new Error(parsed.message || response.statusText);

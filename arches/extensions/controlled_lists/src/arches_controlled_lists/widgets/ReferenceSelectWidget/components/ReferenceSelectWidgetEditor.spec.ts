@@ -115,7 +115,10 @@ function mountEditor(
             nodeAlias: "color_type",
             systemLanguageCode: "en",
         },
-        global: { plugins: [[OpenVue, { theme: "none" }]] },
+        global: {
+            plugins: [[OpenVue, { theme: "none" }]],
+            mocks: { $gettext: (text: string) => text },
+        },
     });
 }
 

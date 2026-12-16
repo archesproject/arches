@@ -14,10 +14,11 @@ class ETLManagerTests(ArchesTestCase):
     @classmethod
     def setUpTestData(cls):
         super().setUpTestData()
-        resource_editor_group = Group.objects.get(name="Resource Editor")
         cls.anonymous = User.objects.get(username="anonymous")
         cls.full_name_user = User.objects.create(first_name="Full", last_name="Name")
-        cls.full_name_user.groups.add(resource_editor_group)
+        cls.full_name_user.groups.add(
+            *Group.objects.filter(name__in=["Resource Editor", "Resource Reviewer"])
+        )
         cls.csv_module = ETLModule.objects.get(name="Import Single CSV")
         cls.admin_load_event = LoadEvent(
             user=cls.test_users["admin"], etl_module=cls.csv_module
