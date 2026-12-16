@@ -1287,3 +1287,10 @@ class SKOSDctermsImportTests(TestCase):
         )
         description = item.list_item_values.get(valuetype_id="description")
         self.assertEqual(description.language_id, settings.LANGUAGE_CODE)
+
+    def test_lowercase_region_language_tag_is_normalized(self):
+        item = self.import_concept_with(
+            (SKOS.prefLabel, Literal("Bonjour", lang="fr-ca"))
+        )
+        label = item.list_item_values.get(value="Bonjour")
+        self.assertEqual(label.language_id, "fr-CA")
