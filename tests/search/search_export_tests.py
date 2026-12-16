@@ -8,7 +8,9 @@ import time
 from base64 import b64encode
 from http import HTTPStatus
 from pathlib import Path
+from unittest.mock import patch
 from arches.app.models import models
+from arches.app.const import DefaultLifecycleStates
 from arches.app.models.graph import Graph
 from arches.app.models.tile import Tile
 from arches.app.models.resource import Resource
@@ -16,18 +18,21 @@ from arches.app.search.elasticsearch_dsl_builder import Query
 from arches.app.search.mappings import TERMS_INDEX, CONCEPTS_INDEX, RESOURCES_INDEX
 from arches.app.search.search_engine_factory import SearchEngineFactory
 from arches.app.search.search_export import SearchResultsExporter
+from arches.app.utils.response import JSONResponse
 from arches.app.utils.skos import SKOSReader
 
 from django.conf import settings
 from django.core.cache import cache
 from django.contrib.auth.models import Group, User
 from django.test import override_settings
+from django.test import TestCase
 from django.test.client import RequestFactory
 from django.urls import get_script_prefix, reverse, set_script_prefix
 from guardian.shortcuts import assign_perm
 
 from arches.app.views.api import SearchExport
 from tests.base_test import ArchesTestCase
+from tests.bulkdata import branch_excel_tests
 from tests.utils.search_test_utils import sync_es
 
 # these tests can be run from the command line via
@@ -407,6 +412,126 @@ class SearchExportTests(ArchesTestCase):
             if record["resourceid"] == "26ad70b1-dc07-4105-80a9-fc0a351e3b7d"
         ]
         self.assertEqual(exported_value[0], "Linked Tile Not Found")
+
+
+class SearchExportSystemValueTests(TestCase):
+    """System values are ids for references, concepts and domains."""
+
+    @classmethod
+    def setUpTestData(cls):
+        # Provides a node, plus reference, concept and domain values to put in it
+        fixtures = branch_excel_tests.BranchExcelExportValueTests
+        fixtures.setUpTestData()
+        cls.node = fixtures.node
+        cls.item = fixtures.item
+        cls.reference_value = fixtures.reference_value
+        cls.wood, cls.stone = fixtures.wood, fixtures.stone
+        cls.option_a, cls.option_b = fixtures.option_a, fixtures.option_b
+        cls.domain_config = fixtures.domain_config
+        models.Node.objects.filter(pk=cls.node.pk).update(exportable=True)
+        models.CardModel.objects.create(
+            name="Card",
+            graph_id=cls.node.graph_id,
+            nodegroup_id=cls.node.nodegroup_id,
+        )
+        cls.resource = models.ResourceInstance.objects.create(
+            graph_id=cls.node.graph_id,
+            resource_instance_lifecycle_state_id=DefaultLifecycleStates.PERPETUAL.value,
+        )
+        cls.user = User.objects.get(username="admin")
+
+    def export_value(self, node_value, format, system_values, datatype, config=None):
+        models.Node.objects.filter(pk=self.node.pk).update(
+            datatype=datatype, config=config or {}
+        )
+        models.TileModel.objects.filter(resourceinstance=self.resource).delete()
+        tile = models.TileModel.objects.create(
+            resourceinstance=self.resource,
+            nodegroup_id=self.node.nodegroup_id,
+            data={str(self.node.pk): node_value},
+        )
+        search_results = {
+            "results": {
+                "hits": {
+                    "hits": [
+                        {
+                            "_source": {
+                                "graph_id": str(self.node.graph_id),
+                                "tiles": [
+                                    {
+                                        "tileid": str(tile.pk),
+                                        "resourceinstance_id": str(self.resource.pk),
+                                        "nodegroup_id": str(tile.nodegroup_id),
+                                        "data": tile.data,
+                                        "provisionaledits": None,
+                                    }
+                                ],
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+        request = RequestFactory().get(
+            "/search",
+            {"format": format, "exportsystemvalues": str(system_values).lower()},
+        )
+        request.user = self.user
+        with patch(
+            "arches.app.search.search_export.resolve",
+            return_value=(lambda request: JSONResponse(search_results), (), {}),
+        ):
+            files, _ = SearchResultsExporter(search_request=request).export(
+                format=format, report_link="false"
+            )
+        output = files[0]["outputfile"]
+        if format == "tilexl":
+            header, row = output.worksheets[0].iter_rows(values_only=True, max_row=2)
+            return dict(zip(header, row))[self.node.alias]
+        return next(csv.DictReader(io.StringIO(output.getvalue())))[self.node.name]
+
+    def assert_exports(self, node_value, datatype, system_value, label, config=None):
+        for format in ("tilecsv", "tilexl"):
+            for system_values, expected in ((True, system_value), (False, label)):
+                with self.subTest(
+                    datatype=datatype, format=format, system_values=system_values
+                ):
+                    self.assertEqual(
+                        self.export_value(
+                            node_value, format, system_values, datatype, config
+                        ),
+                        expected,
+                    )
+
+    def test_reference(self):
+        self.assert_exports(
+            self.reference_value, "reference", str(self.item.pk), "label0-pref"
+        )
+
+    def test_concepts(self):
+        self.assert_exports(self.wood, "concept", self.wood, "Wood")
+        self.assert_exports(
+            [self.wood, self.stone],
+            "concept-list",
+            f"{self.wood},{self.stone}",
+            "Wood,Stone",
+        )
+
+    def test_domains(self):
+        self.assert_exports(
+            self.option_a,
+            "domain-value",
+            self.option_a,
+            "Option A",
+            self.domain_config,
+        )
+        self.assert_exports(
+            [self.option_a, self.option_b],
+            "domain-value-list",
+            f"{self.option_a},{self.option_b}",
+            "Option A,Option B",
+            self.domain_config,
+        )
 
 
 def is_valid_uuid(value, version=4):
