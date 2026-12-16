@@ -28,7 +28,7 @@ class TileExcelExporter(BaseExcelExporter):
         from arches.app.datatypes.datatypes import DataTypeFactory
 
         datatype_factory = DataTypeFactory()
-        export_concepts_as = kwargs.get("export_concepts_as")
+        export_concepts_as = kwargs.get("export_concepts_as") or "uuids"
 
         if resource_ids is None:
             with connection.cursor() as cursor:
