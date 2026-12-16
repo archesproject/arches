@@ -330,7 +330,6 @@ class CustomReferenceDataType(ReferenceDataType):
 
 class BranchExcelExportValueTests(TestCase):
     exporter_class = BranchExcelExporter
-    default_export_concepts_as = "uuids"
 
     @classmethod
     def setUpTestData(cls):
@@ -446,6 +445,52 @@ class BranchExcelExportValueTests(TestCase):
         self.assertEqual(self.export_cell(value, "uris"), ids)
         self.assertEqual(self.export_cell(value, "labels"), "Option A,Option B")
 
+    def test_domain_label_export_with_missing_option(self):
+        """An option removed from the node exports as its id."""
+        missing = str(uuid.uuid4())
+        logger_name = "arches.app.datatypes.datatypes"
+        self.use_datatype("domain-value", self.domain_config)
+        with self.assertLogs(logger_name, level="WARNING"):
+            self.assertEqual(self.export_cell(missing, "labels"), missing)
+        self.use_datatype("domain-value-list", self.domain_config)
+        with self.assertLogs(logger_name, level="WARNING"):
+            self.assertEqual(
+                self.export_cell([self.option_a, missing], "labels"),
+                f"Option A,{missing}",
+            )
+
+    def test_labels_with_commas_survive_reimport(self):
+        datatype_factory = DataTypeFactory()
+
+        paint = self.create_concept_value("Paint, oil")
+        self.use_datatype("concept-list")
+        exported = self.export_cell([paint, self.wood], "labels")
+        self.assertEqual(exported, '"Paint, oil",Wood')
+        concept_list = datatype_factory.get_instance("concept-list")
+        label_ids = {"Paint, oil": paint, "Wood": self.wood}
+        with patch.object(
+            concept_list,
+            "lookup_labelid_from_label",
+            side_effect=lambda label, config: label_ids[label],
+        ):
+            self.assertEqual(
+                concept_list.transform_value_for_tile(exported), [paint, self.wood]
+            )
+
+        self.domain_config["options"][0]["text"]["en"] = "Option A, revised"
+        self.use_datatype("domain-value-list", self.domain_config)
+        value = [self.option_a, self.option_b]
+        exported = self.export_cell(value, "labels")
+        self.assertEqual(exported, '"Option A, revised",Option B')
+        domain_list = datatype_factory.get_instance("domain-value-list")
+        with patch.object(domain_list, "value_lookup", {}):
+            self.assertEqual(
+                domain_list.transform_value_for_tile(
+                    exported, nodeid=str(self.node.pk)
+                ),
+                value,
+            )
+
     def test_custom_reference_datatype_export_value_types(self):
         custom_reference = CustomReferenceDataType(
             DDataType.objects.get(pk="reference")
@@ -480,16 +525,15 @@ class BranchExcelExportValueTests(TestCase):
             self.assertEqual(self.export_cell(value, "uris"), self.item.uri)
             self.assertEqual(self.export_cell(value, "labels"), "label0-pref")
 
-    def test_missing_export_concepts_as_uses_default(self):
-        default = self.default_export_concepts_as
+    def test_missing_export_concepts_as_uses_uuids(self):
         self.assertEqual(
             self.export_cell(self.reference_value, None),
-            self.export_cell(self.reference_value, default),
+            self.export_cell(self.reference_value, "uuids"),
         )
         self.use_datatype("concept-list")
         value = [self.wood, self.stone]
         self.assertEqual(
-            self.export_cell(value, None), self.export_cell(value, default)
+            self.export_cell(value, None), self.export_cell(value, "uuids")
         )
 
     def test_get_export_value_type(self):

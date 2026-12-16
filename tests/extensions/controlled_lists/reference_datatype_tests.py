@@ -356,6 +356,9 @@ class ReferenceDataTypeTests(TestCase):
         ListItemValue.objects.filter(
             value="label0-pref", list_item_id__list_id=list1_pk
         ).update(value='paint, "other"')
+        ListItem.objects.filter(list_id=list1_pk, sortorder=0).update(
+            uri="https://archesproject.org/Paris,_Texas"
+        )
         node_value = [item.build_tile_value() for item in items]
         expected_ids = [str(item.pk) for item in items]
 
@@ -872,6 +875,21 @@ class ReferenceDataTypeTests(TestCase):
             "https://archesproject.org/0", controlledList=str(ListTests.list2.pk)
         )
         self.assertEqual(result_other_list, [])
+
+    def test_transform_value_for_tile_duplicate_uri(self):
+        """A uri shared by a root and a nested item matches the root item."""
+        reference = DataTypeFactory().get_instance("reference")
+        root_item = ListTests.list1.list_items.get(sortorder=4)
+        parent = ListTests.list1.list_items.get(sortorder=1)
+        new_items, new_values = root_item.duplicate_under_new_parent([parent])
+        new_items[0].sortorder = 0
+        ListItem.objects.bulk_create(new_items)
+        ListItemValue.objects.bulk_create(new_values)
+
+        result = reference.transform_value_for_tile(
+            root_item.uri, controlledList=str(ListTests.list1.pk)
+        )
+        self.assertEqual(result[0]["labels"][0]["list_item_id"], str(root_item.pk))
 
     def test_transform_value_for_tile_unquoted_delimiter(self):
         reference = DataTypeFactory().get_instance("reference")
