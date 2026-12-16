@@ -24,7 +24,14 @@ import uuid
 from types import SimpleNamespace
 from unittest.mock import patch
 from arches.app.datatypes.datatypes import DataTypeFactory
-from arches.app.models.models import Concept, DDataType, EditLog, Node, Value
+from arches.app.models.models import (
+    Concept,
+    DDataType,
+    EditLog,
+    ETLModule,
+    Node,
+    Value,
+)
 from arches.app.models.graph import Graph
 from arches.app.utils.betterJSONSerializer import JSONDeserializer
 from arches.app.utils.data_management.resource_graphs.importer import (
@@ -45,7 +52,7 @@ from django.core.files.storage import default_storage
 from django.core.management import call_command
 from django.db import connection
 from django.http import HttpRequest
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 
 # these tests can be run from the command line via
 # python manage.py test tests.bulkdata.branch_excel_tests --settings="tests.test_settings"
@@ -535,6 +542,47 @@ class BranchExcelExportValueTests(TestCase):
         self.assertEqual(
             self.export_cell(value, None), self.export_cell(value, "uuids")
         )
+
+    def test_request_options_reach_export_task(self):
+        """The choices in the request survive the trip through the celery task."""
+        etl_module = ETLModule.objects.get(classname=self.exporter_class.__name__)
+        load_id = str(uuid.uuid4())
+        request = RequestFactory().post(
+            "/etl-manager",
+            {
+                "module": str(etl_module.pk),
+                "load_id": load_id,
+                "graph_id": str(self.node.graph_id),
+                "graph_name": "graph",
+                "export_concepts_as": "uris",
+                "filename": "my-export",
+            },
+        )
+        request.user = User.objects.get(username="admin")
+
+        def run_task_now(task, args=(), kwargs=None, **options):
+            task(*args, **(kwargs or {}))
+            return SimpleNamespace(task_id=str(uuid.uuid4()))
+
+        with (
+            patch(
+                "arches.app.utils.task_management.check_if_celery_available",
+                return_value=True,
+            ),
+            patch(
+                "celery.app.task.Task.apply_async",
+                autospec=True,
+                side_effect=run_task_now,
+            ),
+            patch("arches.app.tasks.notify_completion"),
+            patch.object(self.exporter_class, "run_export_task") as run_export_task,
+        ):
+            self.exporter_class(request=request, loadid=load_id).export(request)
+
+        run_export_task.assert_called_once()
+        options = run_export_task.call_args.kwargs
+        self.assertEqual(options["export_concepts_as"], "uris")
+        self.assertEqual(options["filename"], "my-export")
 
     def test_get_export_value_type(self):
         datatype_factory = DataTypeFactory()
