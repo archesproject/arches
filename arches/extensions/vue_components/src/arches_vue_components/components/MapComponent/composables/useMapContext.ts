@@ -156,7 +156,7 @@ export function useMapContext(
     emit: MapComponentEmit,
     mapContainer: Readonly<Ref<HTMLDivElement | null>>,
     fullscreenContainer: Readonly<Ref<HTMLElement | null>>,
-    getMapObstruction?: () => HTMLElement | null,
+    floatingPanelElement: MaybeRefOrGetter<HTMLElement | undefined>,
 ): UseMapContextReturn {
     const map = shallowRef<MaplibreMap | null>(null);
     const isLoading = ref(false);
@@ -183,7 +183,7 @@ export function useMapContext(
         map,
         props,
         emit,
-        getMapObstruction,
+        floatingPanelElement,
     );
     const {
         overlayOpacities,

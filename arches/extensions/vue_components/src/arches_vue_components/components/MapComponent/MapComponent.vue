@@ -128,7 +128,7 @@ const {
     emit,
     mapContainer,
     mapShell,
-    getFloatingPanelElement,
+    () => floatingPanel.value?.$el,
 );
 const {
     hosts: geocoderHosts,
@@ -208,12 +208,6 @@ const activeTool = computed(() =>
         (tool) => tool.name === activeToolName.value,
     ),
 );
-
-// An open tool panel covers part of the map, so fitting to features keeps
-// them out from under it.
-function getFloatingPanelElement(): HTMLElement | null {
-    return (floatingPanel.value?.$el as HTMLElement | undefined) ?? null;
-}
 
 function openPanel(toolName: string): void {
     activeToolName.value = toolName;

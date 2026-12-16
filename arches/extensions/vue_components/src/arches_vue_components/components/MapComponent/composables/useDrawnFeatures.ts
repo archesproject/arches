@@ -24,15 +24,13 @@ import {
     DRAW_UPDATE_EVENT,
     EMPTY_FEATURE_COLLECTION,
     FIT_TO_FEATURES_MAX_ZOOM,
-    FIT_TO_FEATURES_MIN_WIDTH,
-    FIT_TO_FEATURES_PADDING,
     GEOMETRY_TYPE_POINT,
     METERS,
     SIMPLE_SELECT,
     STATIC,
 } from "@/arches_vue_components/components/MapComponent/constants.ts";
 import { onDrawEvent } from "@/arches_vue_components/components/MapComponent/utils/draw-events.ts";
-import { fitPaddingAroundObstruction } from "@/arches_vue_components/components/MapComponent/utils/fit-padding.ts";
+import { getFitToFeaturesPadding } from "@/arches_vue_components/components/MapComponent/utils/fit-to-features-padding.ts";
 
 import type { MaybeRefOrGetter, Ref, ShallowRef } from "vue";
 import type { Feature, FeatureCollection } from "geojson";
@@ -102,7 +100,7 @@ export function useDrawnFeatures(
         openPopupsInsideDrawnShapes?: boolean;
     },
     emit: MapComponentEmit,
-    getMapObstruction: () => HTMLElement | null = () => null,
+    floatingPanelElement: MaybeRefOrGetter<HTMLElement | undefined>,
 ): UseDrawnFeaturesReturn {
     const toast = useToast();
     const { $gettext } = useGettext();
@@ -480,20 +478,16 @@ export function useDrawnFeatures(
             type: "FeatureCollection",
             features,
         });
-        const obstruction = getMapObstruction();
-        const padding = fitPaddingAroundObstruction(
-            map.value!.getContainer().getBoundingClientRect(),
-            obstruction?.getBoundingClientRect() ?? null,
-            FIT_TO_FEATURES_PADDING,
-            FIT_TO_FEATURES_MIN_WIDTH,
-        );
         map.value!.fitBounds(
             [
                 [west, south],
                 [east, north],
             ],
             {
-                padding,
+                padding: getFitToFeaturesPadding(
+                    map.value!.getContainer().getBoundingClientRect(),
+                    toValue(floatingPanelElement)?.getBoundingClientRect(),
+                ),
                 maxZoom: FIT_TO_FEATURES_MAX_ZOOM,
                 animate,
             },
