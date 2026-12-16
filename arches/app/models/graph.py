@@ -2778,6 +2778,8 @@ class Graph(models.GraphModel):
                 )
             )
             self.delete_associated_entities(include_nodes=False)
+            # recreated from the serialized graph by save()
+            models.SpatialView.objects.filter(geometrynode__graph_id=self.pk).delete()
 
             # Nodes and nodegroups present in the serialized graph are updated in
             # place so DB-level dependents (resource_x_resource, geojson_geometries)
