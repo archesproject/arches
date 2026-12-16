@@ -9,6 +9,7 @@ from rdflib.graph import Graph
 from arches.app.models import models
 from arches.app.models.system_settings import settings
 from arches.app.utils.betterJSONSerializer import JSONSerializer
+from arches.app.utils.i18n import capitalize_region
 from arches.app.utils.skos import SKOSReader, SKOSWriter
 from arches.extensions.controlled_lists.models import List, ListItem, ListItemValue
 
@@ -151,9 +152,11 @@ class SKOSReader(SKOSReader):
                             for lang in models.Language.objects.all():
                                 allowed_languages[lang.code] = lang
 
-                        object_language = (
-                            allowed_languages.get(object.language) or default_lang
-                        )
+                        object_language = default_lang
+                        if object.language:
+                            object_language = allowed_languages.get(
+                                capitalize_region(object.language), default_lang
+                            )
                         relation_or_value_type = (
                             predicate.replace(str(SKOS), "")
                             .replace(str(ARCHES), "")
