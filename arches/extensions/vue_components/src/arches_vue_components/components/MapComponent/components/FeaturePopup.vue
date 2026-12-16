@@ -310,7 +310,7 @@ function navigateToNextFeature(): void {
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
-    padding-block: 0 0.95rem;
+    padding-block-end: 0.95rem;
     padding-inline: 1.45rem;
 }
 
@@ -318,10 +318,8 @@ function navigateToNextFeature(): void {
     overflow-wrap: break-word;
 }
 
-/* The HTML comes from the model's map popup descriptor; its paragraphs'
-   default margins would add space the popup's own spacing already sets */
-.popup-html-content :deep(p) {
-    margin: 0;
+.popup-html-content > :deep(*) {
+    margin-block: 0;
 }
 
 .popup-footer {
