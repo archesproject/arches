@@ -1,26 +1,32 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch, watchEffect } from "vue";
+import {
+    computed,
+    onBeforeUnmount,
+    ref,
+    useTemplateRef,
+    watch,
+    watchEffect,
+} from "vue";
 
 import { useGettext } from "vue3-gettext";
 import Button from "openvue/button";
 import TreeSelect from "openvue/treeselect";
 
-import ReferenceSelectBrowseDrawer from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer.vue";
+import ReferenceSelectBrowseDrawer from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue";
 
 import { useReferenceSelectOptionsStore } from "@/arches_controlled_lists/stores/useReferenceSelectOptionsStore.ts";
 import { buildReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/utils.ts";
 import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 
-import type { Ref } from "vue";
+import type { ComponentPublicInstance, Ref } from "vue";
 import type { TreeExpandedKeys } from "openvue/tree";
 import type { TreeNode } from "openvue/treenode";
-
-import type { BrowseDrawerSelectedValue } from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer.vue";
 
 import type { ReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
 import type {
     ReferenceSelectDatatypeCardXNodeXWidgetData,
     ReferenceSelectDetails,
+    ReferenceSelectSelectedValue,
     ReferenceSelectTreeNode,
     ReferenceSelectNodeValue,
 } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
@@ -69,19 +75,18 @@ const expandedKeys: Ref<TreeExpandedKeys> = ref({});
 const preFilterExpandedKeys: Ref<TreeExpandedKeys | null> = ref(null);
 let filterExpandTimeoutId: ReturnType<typeof setTimeout> | null = null;
 const shouldShowBrowseDrawer = ref(false);
+const browseListButton =
+    useTemplateRef<ComponentPublicInstance>("browseListButton");
 
-// Graph designers can hide the button per field; a missing setting means shown.
 const showBrowseList = computed(
     () => cardXNodeXWidgetData?.config.showBrowseList !== false,
 );
 const isMultiValue = computed(
-    () => !!cardXNodeXWidgetData?.node.config.multiValue,
+    () => cardXNodeXWidgetData?.node.config.multiValue === true,
 );
-
-// The values in the field, in field order, for the Browse List drawer.
-const selectedValues = computed<BrowseDrawerSelectedValue[]>(() =>
+const selectedValues = computed<ReferenceSelectSelectedValue[]>(() =>
     (aliasedNodeData?.node_value ?? []).map((item) => ({
-        id: item.labels?.[0]?.list_item_id ?? "",
+        id: item.labels[0].list_item_id,
         label: getItemLabel(item, gettext.current, systemLanguageCode).value,
     })),
 );
@@ -270,8 +275,7 @@ function onUpdateModelValue(
     const nodeValue: ReferenceSelectNodeValue[] = [];
 
     for (const updatedListItemId of Object.keys(updatedValue)) {
-        // A stored value whose item is no longer in the list has no option
-        // to rebuild it from, so keep the stored value as it is.
+        // An item removed from its list has no option to rebuild it from.
         const storedValue = aliasedNodeData?.node_value?.find(
             (item) => item.labels?.[0]?.list_item_id === updatedListItemId,
         );
@@ -317,8 +321,7 @@ function onUpdateModelValue(
     );
 }
 
-// Browse List drawer actions. Values keep their order: additions go last.
-function useListItem(listItemId: string): void {
+function replaceValueWithListItem(listItemId: string): void {
     onUpdateModelValue({ [listItemId]: true });
 }
 
@@ -332,7 +335,14 @@ function addListItem(listItemId: string): void {
 function removeListItem(listItemId: string): void {
     const remaining = { ...(initialValueFromTileData.value ?? {}) };
     delete remaining[listItemId];
-    onUpdateModelValue(Object.keys(remaining).length ? remaining : null);
+    onUpdateModelValue(Object.keys(remaining).length > 0 ? remaining : null);
+}
+
+function onBrowseDrawerVisibilityChange(isVisible: boolean): void {
+    shouldShowBrowseDrawer.value = isVisible;
+    if (!isVisible) {
+        browseListButton.value?.$el.focus();
+    }
 }
 </script>
 
@@ -361,24 +371,26 @@ function removeListItem(listItemId: string): void {
         />
         <template v-if="showBrowseList">
             <Button
+                ref="browseListButton"
                 class="custom-text-button"
                 variant="text"
                 size="small"
-                :disabled="!optionsLoaded || !!optionsError"
+                :disabled="!optionsLoaded || optionsError !== null"
                 @click="shouldShowBrowseDrawer = true"
             >
                 <span>{{ $gettext("Browse List") }}</span>
             </Button>
 
             <ReferenceSelectBrowseDrawer
-                v-model:visible="shouldShowBrowseDrawer"
+                :visible="shouldShowBrowseDrawer"
                 :field-label="cardXNodeXWidgetData?.label ?? ''"
                 :options="options ?? []"
                 :selected-values="selectedValues"
                 :is-multi-value="isMultiValue"
                 :preferred-language-code="gettext.current"
                 :system-language-code="systemLanguageCode"
-                @use="useListItem"
+                @update:visible="onBrowseDrawerVisibilityChange"
+                @use="replaceValueWithListItem"
                 @add="addListItem"
                 @remove="removeListItem"
                 @clear="onUpdateModelValue(null)"

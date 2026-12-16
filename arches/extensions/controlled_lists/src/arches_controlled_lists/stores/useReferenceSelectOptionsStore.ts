@@ -48,8 +48,6 @@ export const useReferenceSelectOptionsStore = defineStore(
             return nodeAliasCache.get(nodeAlias)!;
         }
 
-        // Cached per list item. A failed fetch is dropped from the cache so
-        // that showing the item again retries it.
         function fetchItemDetails(
             itemId: string,
         ): Promise<ReferenceSelectItemDetails> {

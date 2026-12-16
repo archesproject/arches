@@ -9,7 +9,6 @@ import type { ControlledListItem } from "@/arches_controlled_lists/types.ts";
 export interface ReferenceSelectDatatypeCardXNodeXWidgetData
     extends CardXNodeXWidgetData {
     config: CardXNodeXWidgetData["config"] & {
-        // Shows the "Browse List" button. Missing means true.
         showBrowseList?: boolean;
     };
     node: CardXNodeXWidgetData["node"] & {
@@ -52,8 +51,6 @@ export interface ReferenceSelectTreeNode extends TreeNode {
     data: ReferenceSelectDetails;
 }
 
-// One list item as shown by the Browse List drawer: the item itself (labels,
-// notes, images), its ancestors from the top of the list down, and the list.
 export interface ReferenceSelectItemDetails {
     listId: string;
     listName: string;
@@ -61,17 +58,19 @@ export interface ReferenceSelectItemDetails {
     item: ControlledListItem;
 }
 
-// A row in the Browse List drawer's dropdown: the widget's option tree,
-// flattened in display order.
 export interface ReferenceSelectBrowseOption {
     id: string;
     label: string;
     depth: number;
     path: string[];
     parentId: string | null;
-    // Every label of the item, joined, so the dropdown filter also matches
-    // alternate and other-language labels.
+    labels: ReferenceSelectLabel[];
     searchText: string;
+}
+
+export interface ReferenceSelectSelectedValue {
+    id: string;
+    label: string;
 }
 
 export interface ReferenceSelectAliasedNodeData extends AliasedNodeData {

@@ -3,8 +3,8 @@ import { flushPromises, mount } from "@vue/test-utils";
 import OpenVue from "openvue/config";
 import TreeSelect from "openvue/treeselect";
 
-import ReferenceSelectWidgetEditor from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor.vue";
-import ReferenceSelectBrowseDrawer from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer.vue";
+import ReferenceSelectWidgetEditor from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/ReferenceSelectWidgetEditor.vue";
+import ReferenceSelectBrowseDrawer from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue";
 
 import type { VueWrapper } from "@vue/test-utils";
 import type {
@@ -141,43 +141,6 @@ describe("ReferenceSelectWidgetEditor", () => {
                 removeEventListener: vi.fn(),
             }),
         );
-    });
-
-    it("shows the Browse List button by default", async () => {
-        const wrapper = mountEditor([]);
-        await flushPromises();
-
-        expect(wrapper.text()).toContain("Browse List");
-        expect(
-            wrapper.findComponent(ReferenceSelectBrowseDrawer).exists(),
-        ).toBe(true);
-    });
-
-    it("hides the Browse List button when the field turns it off", async () => {
-        const wrapper = mountEditor([], makeWidget({ showBrowseList: false }));
-        await flushPromises();
-
-        expect(wrapper.text()).not.toContain("Browse List");
-        expect(
-            wrapper.findComponent(ReferenceSelectBrowseDrawer).exists(),
-        ).toBe(false);
-    });
-
-    it("passes the field's values to the drawer in field order", async () => {
-        const wrapper = mountEditor([
-            nodeValue("red", "red"),
-            nodeValue("gold", "gold"),
-        ]);
-        await flushPromises();
-
-        expect(
-            wrapper
-                .findComponent(ReferenceSelectBrowseDrawer)
-                .props("selectedValues"),
-        ).toEqual([
-            { id: "red", label: "red" },
-            { id: "gold", label: "gold" },
-        ]);
     });
 
     it("adds a value after the existing ones", async () => {

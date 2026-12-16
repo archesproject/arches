@@ -26,8 +26,6 @@ export async function fetchControlledListOptions(
     return parsed;
 }
 
-// Uses the list item path endpoint, which returns the list followed by each
-// item from the top of the hierarchy down to the requested one.
 export async function fetchReferenceSelectItemDetails(
     itemId: string,
 ): Promise<ReferenceSelectItemDetails> {
@@ -36,14 +34,10 @@ export async function fetchReferenceSelectItemDetails(
         { id: string; name: string },
         ...ControlledListItem[],
     ];
-    const item = items.pop();
-    if (!item) {
-        throw new Error(`List item ${itemId} not found`);
-    }
     return {
         listId: list.id,
         listName: list.name,
-        ancestors: items,
-        item,
+        ancestors: items.slice(0, -1),
+        item: items[items.length - 1],
     };
 }
