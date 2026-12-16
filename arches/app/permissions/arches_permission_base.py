@@ -124,9 +124,14 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
 
             user_permissions = ObjectPermissionChecker(user)
 
-            for map_layer in MapLayer.objects.all():
+            map_layers = list(MapLayer.objects.all())
+            user_permissions.prefetch_perms(map_layers)
+
+            for map_layer in map_layers:
                 # explicit user/group perms take precedence, else fall back to ispublic
                 explicit_map_layer_perms = user_permissions.get_perms(map_layer)
+                if "no_access_to_maplayer" in explicit_map_layer_perms:
+                    continue
                 if len(explicit_map_layer_perms):
                     if any_perm:
                         if len(set(formatted_perms) & set(explicit_map_layer_perms)):
@@ -140,34 +145,10 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
             return permitted_map_layers
 
     def user_can_read_map_layers(self, user):
-        map_layers_with_read_permission = self.get_map_layers_by_perm(
-            user, ["models.read_maplayer"]
-        )
-        map_layers_allowed = []
-
-        for map_layer in map_layers_with_read_permission:
-            user_permissions = [
-                perm.codename for perm in self.get_user_perms(user, map_layer)
-            ]
-            if "no_access_to_maplayer" not in user_permissions:
-                map_layers_allowed.append(map_layer)
-
-        return map_layers_allowed
+        return self.get_map_layers_by_perm(user, ["models.read_maplayer"])
 
     def user_can_write_map_layers(self, user: User) -> list[MapLayer]:
-        map_layers_with_write_permission = self.get_map_layers_by_perm(
-            user, ["models.write_maplayer"]
-        )
-        map_layers_allowed = []
-
-        for map_layer in map_layers_with_write_permission:
-            user_permissions = [
-                perm.codename for perm in self.get_user_perms(user, map_layer)
-            ]
-            if "no_access_to_maplayer" not in user_permissions:
-                map_layers_allowed.append(map_layer)
-
-        return map_layers_allowed
+        return self.get_map_layers_by_perm(user, ["models.write_maplayer"])
 
     def get_nodegroups_by_perm(
         self, user: User, perms: str | Iterable[str], any_perm: bool = True
