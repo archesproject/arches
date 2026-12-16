@@ -16,17 +16,11 @@ export default function (params) {
 
     WidgetViewModel.apply(this, [params]);
 
-    // "Browse List" button in the Vue widget. A missing setting means shown.
     this.isBrowseListShown = ko.pureComputed(
         () => self.showBrowseList() !== false,
     );
     this.toggleShowBrowseList = function () {
         self.showBrowseList(!self.isBrowseListShown());
-        // WidgetViewModel only marks the widget as changed for truthy values,
-        // so turning the setting off has to do it here.
-        if (ko.isObservable(params.graphDesignerHasDirtyWidget)) {
-            params.graphDesignerHasDirtyWidget(true);
-        }
     };
 
     this.getPrefLabel = function (labels) {
