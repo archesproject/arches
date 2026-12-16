@@ -97,6 +97,8 @@ const { $gettext } = useGettext();
 const mapShell = useTemplateRef<HTMLDivElement>("mapShell");
 const mapContainer = useTemplateRef<HTMLDivElement>("mapContainer");
 const mapHeader = useTemplateRef<InstanceType<typeof MapHeader>>("mapHeader");
+const floatingPanel =
+    useTemplateRef<InstanceType<typeof FloatingPanel>>("floatingPanel");
 
 const {
     context,
@@ -126,6 +128,7 @@ const {
     emit,
     mapContainer,
     mapShell,
+    () => floatingPanel.value?.$el,
 );
 const {
     hosts: geocoderHosts,
@@ -281,6 +284,7 @@ async function closePanel(): Promise<void> {
                     class="floating-panel-layer"
                 >
                     <FloatingPanel
+                        ref="floatingPanel"
                         :title="activeTool.header"
                         :panel-id="panelId"
                         :wide="activeTool.wide === true"
