@@ -2136,26 +2136,23 @@ class DraftGraphTests(ArchesTestCase):
         self.assertTrue(models.GeoJSONGeometry.objects.filter(pk=geometry.pk).exists())
         self.assertEqual(models.Node.objects.get(pk=nodes["other"].pk).name, "Renamed")
 
-    def test_restore_deletes_dependents_of_removed_nodes(self):
-        graph, nodes, relationship, geometry, serialized = (
-            self.create_graph_with_dependents()
-        )
-        removed_ids = {str(nodes["related"].pk), str(nodes["geo"].pk)}
-        for key in ("nodes", "nodegroups", "cards", "edges"):
-            serialized[key] = [
-                item
-                for item in serialized[key]
-                if not removed_ids
-                & {
-                    str(value)
-                    for value in item.values()
-                    if isinstance(value, (str, uuid.UUID))
-                }
-            ]
-        print("DBG", [(k, len(serialized[k])) for k in ("nodes","nodegroups","cards","edges")], serialized["nodegroups"][:1])
-        graph.restore_state_from_serialized_graph(serialized)
+    def test_promote_deletes_dependents_of_removed_nodes(self):
+        graph, nodes, relationship, geometry, _ = self.create_graph_with_dependents()
+        draft_graph = graph.create_draft_graph()
+        for key in ("related", "geo"):
+            draft_node = next(
+                node
+                for node in draft_graph.nodes.values()
+                if node.source_identifier_id == nodes[key].pk
+            )
+            draft_graph.delete_node(draft_node)
+        graph.promote_draft_graph_to_active_graph()
 
-        self.assertFalse(models.Node.objects.filter(pk__in=removed_ids).exists())
+        self.assertFalse(
+            models.Node.objects.filter(
+                pk__in=[nodes["related"].pk, nodes["geo"].pk]
+            ).exists()
+        )
         self.assertFalse(
             models.ResourceXResource.objects.filter(pk=relationship.pk).exists()
         )

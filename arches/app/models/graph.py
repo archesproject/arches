@@ -2770,13 +2770,11 @@ class Graph(models.GraphModel):
         Restores a Graph's state from a serialized graph
         """
         with transaction.atomic(), self.preserve_staging_records():
-            existing_nodegroup_ids = {
-                nodegroup.pk
-                for nodegroup in self.get_nodegroups(force_recalculation=True)
-            }
-            existing_node_ids = set(
-                models.Node.objects.filter(graph_id=self.pk).values_list(
-                    "pk", flat=True
+            existing_nodes = models.Node.objects.filter(graph_id=self.pk)
+            existing_node_ids = set(existing_nodes.values_list("pk", flat=True))
+            existing_nodegroup_ids = set(
+                existing_nodes.filter(nodegroup__isnull=False).values_list(
+                    "nodegroup_id", flat=True
                 )
             )
             self.delete_associated_entities(include_nodes=False)
@@ -2787,7 +2785,7 @@ class Graph(models.GraphModel):
             # after the upsert (so kept nodes have left any doomed nodegroup).
             # Existing nodes get placeholder names/aliases first so renames and
             # swaps can't trip the (non-deferrable) unique constraints mid-upsert.
-            models.Node.objects.filter(graph_id=self.pk).update(
+            existing_nodes.update(
                 name=Cast("nodeid", TextField()), alias=Cast("nodeid", TextField())
             )
 
