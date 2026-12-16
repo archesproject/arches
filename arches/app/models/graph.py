@@ -24,7 +24,8 @@ from copy import deepcopy
 from django.core.cache import caches
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction, connection
-from django.db.models import Q, FETCH_RAISE, prefetch_related_objects
+from django.db.models import Q, FETCH_RAISE, TextField, prefetch_related_objects
+from django.db.models.functions import Cast
 from django.db.utils import IntegrityError
 from arches.app.utils.decorators import deprecated
 from arches.app.const import IntegrityCheck
@@ -668,9 +669,10 @@ class Graph(models.GraphModel):
 
         return self
 
-    def delete_associated_entities(self):
+    def delete_associated_entities(self, include_nodes=True):
         """
         Deletes all associated cards, cards_x_nodes_x_widgets, edges, nodes, and nodegroups
+        (nodes and nodegroups are left alone if include_nodes is False)
         """
         with transaction.atomic():
             try:
@@ -678,14 +680,16 @@ class Graph(models.GraphModel):
             except Graph.DoesNotExist:
                 pass  # no draft_graph to delete
 
-            for nodegroup in self.get_nodegroups(force_recalculation=True):
-                nodegroup.delete()
+            if include_nodes:
+                for nodegroup in self.get_nodegroups(force_recalculation=True):
+                    nodegroup.delete()
 
             for edge in self.edges.values():
                 edge.delete()
 
-            for node in self.nodes.values():
-                node.delete()
+            if include_nodes:
+                for node in self.nodes.values():
+                    node.delete()
 
             for card in self.cards.values():
                 card.delete()
@@ -2766,7 +2770,26 @@ class Graph(models.GraphModel):
         Restores a Graph's state from a serialized graph
         """
         with transaction.atomic(), self.preserve_staging_records():
-            self.delete_associated_entities()
+            existing_nodegroup_ids = {
+                nodegroup.pk
+                for nodegroup in self.get_nodegroups(force_recalculation=True)
+            }
+            existing_node_ids = set(
+                models.Node.objects.filter(graph_id=self.pk).values_list(
+                    "pk", flat=True
+                )
+            )
+            self.delete_associated_entities(include_nodes=False)
+
+            # Nodes and nodegroups present in the serialized graph are updated in
+            # place so DB-level dependents (resource_x_resource, geojson_geometries)
+            # aren't cascade-deleted. Only entities missing from it are deleted,
+            # after the upsert (so kept nodes have left any doomed nodegroup).
+            # Existing nodes get placeholder names/aliases first so renames and
+            # swaps can't trip the (non-deferrable) unique constraints mid-upsert.
+            models.Node.objects.filter(graph_id=self.pk).update(
+                name=Cast("nodeid", TextField()), alias=Cast("nodeid", TextField())
+            )
 
             for serialized_nodegroup in serialized_graph["nodegroups"]:
                 for key, value in serialized_nodegroup.items():
@@ -2790,6 +2813,17 @@ class Graph(models.GraphModel):
 
                 node = models.Node(**serialized_node)
                 node.save()
+
+            kept_nodegroup_ids = {
+                ng["nodegroupid"] for ng in serialized_graph["nodegroups"]
+            }
+            kept_node_ids = {n["nodeid"] for n in serialized_graph["nodes"]}
+            models.Node.objects.filter(
+                pk__in=existing_node_ids - kept_node_ids
+            ).delete()
+            models.NodeGroup.objects.filter(
+                pk__in=existing_nodegroup_ids - kept_nodegroup_ids
+            ).delete()
 
             for serialized_edge in serialized_graph["edges"]:
                 for key, value in serialized_edge.items():

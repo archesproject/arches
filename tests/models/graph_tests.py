@@ -17,9 +17,12 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
 import uuid
+from copy import deepcopy
+from datetime import datetime
 from unittest import mock
 
 from django.contrib.auth.models import Group, Permission, User
+from django.contrib.gis.geos import Point
 from django.db import connection
 from guardian.models import GroupObjectPermission, UserObjectPermission
 from guardian.shortcuts import assign_perm, get_perms
@@ -2074,6 +2077,107 @@ class DraftGraphTests(ArchesTestCase):
         self.assertEqual(load_errors.node, result["node"])
         load_staging.refresh_from_db()
         self.assertEqual(load_staging.nodegroup, nodegroup)
+
+    def create_graph_with_dependents(self):
+        graph = Graph.objects.create_graph(name="TEST RESOURCE", is_resource=True)
+        draft_graph = graph.get_draft_graph()
+        nodes = {}
+        for key, datatype in (
+            ("related", "resource-instance"),
+            ("geo", "geojson-feature-collection"),
+            ("other", "string"),
+        ):
+            nodes[key] = draft_graph.append_node()["node"]
+            nodes[key].datatype = datatype
+        nodes["related"].config = {"graphs": []}
+        draft_graph.save()
+        graph = graph.promote_draft_graph_to_active_graph()
+        graph.publish(user=self.test_users["admin"])
+
+        resource = models.ResourceInstance.objects.create(graph=graph)
+        now = datetime.now()
+        relationship = models.ResourceXResource.objects.create(
+            from_resource=resource,
+            to_resource=resource,
+            node_id=nodes["related"].pk,
+            notes="keep me",
+            created=now,
+            modified=now,
+        )
+        tile = models.TileModel.objects.create(
+            resourceinstance=resource, nodegroup_id=nodes["geo"].pk, data={}
+        )
+        geometry = models.GeoJSONGeometry.objects.create(
+            tile=tile,
+            resourceinstance=resource,
+            node_id=nodes["geo"].pk,
+            geom=Point(0, 0, srid=3857),
+        )
+        serialized_graph = deepcopy(
+            models.PublishedGraph.objects.get(
+                publication=graph.publication, language="en"
+            ).serialized_graph
+        )
+        return graph, nodes, relationship, geometry, serialized_graph
+
+    def test_restore_preserves_relationships_and_geometries(self):
+        graph, nodes, relationship, geometry, serialized = (
+            self.create_graph_with_dependents()
+        )
+        for serialized_node in serialized["nodes"]:
+            if serialized_node["nodeid"] in (str(nodes["other"].pk),):
+                serialized_node["name"] = "Renamed"
+        graph.restore_state_from_serialized_graph(serialized)
+
+        saved = models.ResourceXResource.objects.get(pk=relationship.pk)
+        self.assertEqual(saved.notes, "keep me")
+        self.assertEqual(saved.created, relationship.created)
+        self.assertEqual(saved.modified, relationship.modified)
+        self.assertTrue(models.GeoJSONGeometry.objects.filter(pk=geometry.pk).exists())
+        self.assertEqual(models.Node.objects.get(pk=nodes["other"].pk).name, "Renamed")
+
+    def test_restore_deletes_dependents_of_removed_nodes(self):
+        graph, nodes, relationship, geometry, serialized = (
+            self.create_graph_with_dependents()
+        )
+        removed_ids = {str(nodes["related"].pk), str(nodes["geo"].pk)}
+        for key in ("nodes", "nodegroups", "cards", "edges"):
+            serialized[key] = [
+                item
+                for item in serialized[key]
+                if not removed_ids
+                & {
+                    str(value)
+                    for value in item.values()
+                    if isinstance(value, (str, uuid.UUID))
+                }
+            ]
+        print("DBG", [(k, len(serialized[k])) for k in ("nodes","nodegroups","cards","edges")], serialized["nodegroups"][:1])
+        graph.restore_state_from_serialized_graph(serialized)
+
+        self.assertFalse(models.Node.objects.filter(pk__in=removed_ids).exists())
+        self.assertFalse(
+            models.ResourceXResource.objects.filter(pk=relationship.pk).exists()
+        )
+        self.assertFalse(models.GeoJSONGeometry.objects.filter(pk=geometry.pk).exists())
+
+    def test_restore_handles_swapped_names_and_aliases(self):
+        graph, nodes, *_, serialized = self.create_graph_with_dependents()
+        first, second = (
+            n
+            for n in serialized["nodes"]
+            if n["nodeid"] in (str(nodes["related"].pk), str(nodes["geo"].pk))
+        )
+        for field in ("name", "alias"):
+            first[field], second[field] = second[field], first[field]
+        graph.restore_state_from_serialized_graph(serialized)
+
+        self.assertEqual(
+            models.Node.objects.get(pk=first["nodeid"]).alias, first["alias"]
+        )
+        self.assertEqual(
+            models.Node.objects.get(pk=second["nodeid"]).name, second["name"]
+        )
 
     @mock.patch("arches.app.search.search.SearchEngine.create_mapping")
     def test_saving_draft_graph_does_not_create_es_mapping(self, mocked_create_mapping):
