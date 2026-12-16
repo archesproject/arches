@@ -455,6 +455,65 @@ class Customi18nJSONFieldTests(ArchesTestCase):
         m = self.LocalizationTestJsonModel.objects.get(pk=3)
         self.assertEqual(m.config.raw_value, expected_output_json)
 
+    def test_i18n_json_field_removes_keys(self):
+        initial_json = {
+            "i18n_properties": ["placeholder"],
+            "label": "Name",
+            "placeholder": {"en": "Enter text", "es": "Introduzca texto"},
+            "defaultValue": "",
+            "options": [],
+        }
+
+        translation.activate("en")
+        m = self.LocalizationTestJsonModel()
+        m.id = 4
+        m.config = initial_json
+        m.save()
+
+        m.config = {
+            "i18n_properties": ["placeholder"],
+            "label": "Name",
+            "placeholder": "Enter a name",
+        }
+        m.save()
+
+        expected_output_json = {
+            "i18n_properties": ["placeholder"],
+            "label": "Name",
+            "placeholder": {"en": "Enter a name", "es": "Introduzca texto"},
+        }
+        m = self.LocalizationTestJsonModel.objects.get(pk=4)
+        self.assertEqual(m.config.raw_value, expected_output_json)
+
+    def test_i18n_json_field_removes_i18n_property(self):
+        initial_json = {
+            "i18n_properties": ["trueLabel", "falseLabel"],
+            "trueLabel": {"en": "true", "es": "verdad"},
+            "falseLabel": {"en": "false", "es": "falso"},
+            "min_length": 19,
+        }
+
+        translation.activate("es")
+        m = self.LocalizationTestJsonModel()
+        m.id = 5
+        m.config = initial_json
+        m.save()
+
+        m.config = {
+            "i18n_properties": ["trueLabel"],
+            "trueLabel": "sí",
+            "min_length": 19,
+        }
+        m.save()
+
+        expected_output_json = {
+            "i18n_properties": ["trueLabel"],
+            "trueLabel": {"en": "true", "es": "sí"},
+            "min_length": 19,
+        }
+        m = self.LocalizationTestJsonModel.objects.get(pk=5)
+        self.assertEqual(m.config.raw_value, expected_output_json)
+
 
 class I18nJSONFieldBulkUpdateTests(ArchesTestCase):
     def test_bulk_update_node_config_homogenous_value(self):

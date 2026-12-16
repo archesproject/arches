@@ -328,7 +328,13 @@ class I18n_JSON:
                 clss = import_class_from_string(self.function)()
                 sql = clss.i18n_as_sql(self, compiler, connection)
             elif self.attname:
-                sql = self.attname
+                # Start from the stored object without the root keys that the
+                # new value no longer has, so that removing a key is saved while
+                # the other languages of the remaining i18n properties are kept.
+                sql = f"""({self.attname} - ARRAY(
+                    SELECT jsonb_object_keys({self.attname})
+                    EXCEPT SELECT unnest(ARRAY{list(self.raw_value.keys())}::text[])
+                ))"""
                 for prop, value in self.raw_value.items():
                     escaped_value = (
                         json.dumps(value).replace("%", "%%").replace("'", "''")
@@ -341,11 +347,12 @@ class I18n_JSON:
                     else:
                         sql = f"jsonb_set({sql}, array['{prop}'], '{escaped_value}')"
 
-            # If all of root keys of the json object we're saving are the same as what is
-            # currently in that json value stored in the db then all we do is update those
-            # specific values using the jsonb_set method from above
-            # If on the other hand the root keys are different, then we assume that we can
-            # just completely overwrite the saved object with our new json object
+            # If all of root keys of the json object we're saving are already in the
+            # json value stored in the db then all we do is update those specific values
+            # using the jsonb_set method from above (dropping any stored keys we no
+            # longer have). If on the other hand we're adding new root keys, then we
+            # assume that we can just completely overwrite the saved object with our
+            # new json object
             sql = f"""
                 CASE WHEN {self.attname or "'{}'::jsonb"} ?& ARRAY{list(self.raw_value.keys())}
                 THEN {sql}
