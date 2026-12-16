@@ -198,7 +198,6 @@ class TileExcelTests(ArchesTransactionTestCase):
 
 class TileExcelExportValueTests(branch_excel_tests.BranchExcelExportValueTests):
     exporter_class = TileExcelExporter
-    default_export_concepts_as = "labels"
 
     def export_cell(self, node_value, export_concepts_as):
         nodegroup_id = str(self.node.nodegroup_id)
