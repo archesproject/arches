@@ -59,10 +59,13 @@ export function useTiptapEditor(
 
     // updated after every change to the editor's content or selection
     const state = shallowRef(getState());
-    const isEmpty = ref(editor.isEmpty);
+    const isEmpty = ref(
+        editor.isEmpty && editor.state.doc.firstChild!.isTextblock,
+    );
     editor.on("transaction", () => {
         state.value = getState();
-        isEmpty.value = editor.isEmpty;
+        isEmpty.value =
+            editor.isEmpty && editor.state.doc.firstChild!.isTextblock;
     });
 
     // source mode enables html editing
