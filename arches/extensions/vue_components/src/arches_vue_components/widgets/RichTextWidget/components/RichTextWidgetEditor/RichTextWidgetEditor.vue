@@ -130,6 +130,7 @@ function onUpdateModelValue(updatedValue: string | undefined) {
         />
         <FocusController :node-alias="cardXNodeXWidgetData?.node.alias ?? ''">
             <RichTextEditor
+                :key="selectedLanguage?.code"
                 :model-value="singleInputValue"
                 :placeholder="cardXNodeXWidgetData?.config.placeholder ?? ''"
                 :direction="selectedLanguage?.default_direction"
