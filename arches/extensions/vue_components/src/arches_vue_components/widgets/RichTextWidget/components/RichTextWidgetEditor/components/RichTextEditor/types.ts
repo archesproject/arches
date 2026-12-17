@@ -4,7 +4,6 @@ export interface ToolbarItem {
     // adds Tiptap commands to a chain
     command?: (chain: ChainedCommands) => ChainedCommands;
     isActive?: (editor: Editor) => boolean;
-    isDisabled?: (editor: Editor) => boolean;
 }
 
 export interface ToolbarItemState {

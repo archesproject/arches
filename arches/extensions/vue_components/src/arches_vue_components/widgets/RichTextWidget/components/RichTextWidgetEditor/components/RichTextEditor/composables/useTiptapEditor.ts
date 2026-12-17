@@ -106,9 +106,6 @@ export function useTiptapEditor(
     }
 
     function isItemDisabled(item: ToolbarItem): boolean {
-        if (item.isDisabled) {
-            return item.isDisabled(editor);
-        }
         if (item.command) {
             return !item.command(editor.can().chain()).run();
         }
