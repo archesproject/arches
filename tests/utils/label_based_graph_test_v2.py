@@ -3,6 +3,8 @@ from copy import deepcopy
 
 from unittest import mock, TestCase
 
+from django.db.models import Model
+
 from arches.app.models import models
 from arches.app.models.tile import Tile
 from arches.app.models.resource import Resource
@@ -667,3 +669,53 @@ class LabelBasedGraph_FromResourceTests(TestCase):
                 self.RESOURCE_KEY: {},
             },
         )
+
+    def test_finds_tiles_without_comparing_every_pair_of_tiles(
+        self, mock_Node, mock_NodeGroup, mock_PublishedGraph
+    ):
+        mock_PublishedGraph.objects.get.return_value.serialized_graph = {
+            "nodes": JSONDeserializer().deserialize(
+                JSONSerializer().serialize([self.string_node, self.grouping_node])
+            ),
+            "edges": [
+                {
+                    "domainnode_id": str(self.grouping_node.pk),
+                    "rangenode_id": str(self.string_node.pk),
+                }
+            ],
+        }
+        mock_NodeGroup.objects.filter.return_value.values.return_value = [
+            {"nodegroupid": self.grouping_tile.nodegroup_id, "cardinality": "n"}
+        ]
+
+        tile_count = 20
+        for i in range(tile_count):
+            self.test_resource.tiles.append(
+                models.TileModel(
+                    data={
+                        str(self.string_node.pk): {
+                            "en": {"value": f"value_{i}", "direction": "ltr"}
+                        }
+                    },
+                    nodegroup_id=str(self.grouping_node.pk),
+                )
+            )
+
+        with mock.patch.object(
+            models.TileModel, "__eq__", autospec=True, side_effect=Model.__eq__
+        ) as mock_eq:
+            label_based_graph = LabelBasedGraph.from_resource(
+                resource=self.test_resource, compact=False, hide_empty_nodes=False
+            )
+
+        self.assertEqual(
+            [
+                tile[self.string_node.name][TILE_ID_KEY]
+                for tile in label_based_graph[self.RESOURCE_KEY][
+                    self.grouping_node.name
+                ]
+            ],
+            [str(tile.pk) for tile in self.test_resource.tiles],
+        )
+        # Each tile's build should not scan every other tile of its node.
+        self.assertLess(mock_eq.call_count, tile_count)
