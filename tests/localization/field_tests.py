@@ -514,6 +514,46 @@ class Customi18nJSONFieldTests(ArchesTestCase):
         m = self.LocalizationTestJsonModel.objects.get(pk=5)
         self.assertEqual(m.config.raw_value, expected_output_json)
 
+    def test_i18n_json_field_removes_keys_from_domain_config(self):
+        i18n_config = {"fn": "arches.app.datatypes.datatypes.DomainDataType"}
+        option_id = "0d4a6c3e-4a0c-4d47-9a39-5e3b2b6e8a11"
+        initial_json = {
+            "i18n_config": i18n_config,
+            "options": [
+                {
+                    "id": option_id,
+                    "selected": False,
+                    "text": {"en": "blue", "es": "azul"},
+                }
+            ],
+            "defaultValue": option_id,
+        }
+
+        translation.activate("en")
+        m = self.LocalizationTestJsonModel()
+        m.id = 6
+        m.config = initial_json
+        m.save()
+
+        m.config = {
+            "i18n_config": i18n_config,
+            "options": [{"id": option_id, "selected": False, "text": "navy"}],
+        }
+        m.save()
+
+        expected_output_json = {
+            "i18n_config": i18n_config,
+            "options": [
+                {
+                    "id": option_id,
+                    "selected": False,
+                    "text": {"en": "navy", "es": "azul"},
+                }
+            ],
+        }
+        m = self.LocalizationTestJsonModel.objects.get(pk=6)
+        self.assertEqual(m.config.raw_value, expected_output_json)
+
 
 class I18nJSONFieldBulkUpdateTests(ArchesTestCase):
     def test_bulk_update_node_config_homogenous_value(self):
