@@ -47,7 +47,7 @@ const {
     padding-inline: 0.8rem;
 }
 
-.rich-text-editor-toolbar-button-active {
+.rich-text-editor-toolbar-button.rich-text-editor-toolbar-button-active {
     background: var(--p-highlight-background);
     color: var(--p-primary-color);
 }
