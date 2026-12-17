@@ -2079,6 +2079,50 @@ class DraftGraphTests(ArchesTestCase):
         load_staging.refresh_from_db()
         self.assertEqual(load_staging.nodegroup, nodegroup)
 
+    def test_promote_preserves_bulk_data_manager_records_of_removed_nodes(self):
+        graph = Graph.objects.create_graph(name="TEST RESOURCE", is_resource=True)
+        draft_graph = graph.get_draft_graph()
+        kept_card = draft_graph.append_node()["node"]
+        removed_card = draft_graph.append_node()["node"]
+        removed_node = draft_graph.append_node(nodeid=kept_card.pk)["node"]
+        removed_node.datatype = "string"
+        draft_graph.save()
+        graph = graph.promote_draft_graph_to_active_graph()
+
+        event = models.LoadEvent.objects.create(
+            etl_module=models.ETLModule.objects.first(), user=self.test_users["admin"]
+        )
+        removed_card_error = models.LoadErrors.objects.create(
+            load_event=event, node_id=removed_card.pk, nodegroup_id=removed_card.pk
+        )
+        removed_card_staging = models.LoadStaging.objects.create(
+            load_event=event, nodegroup_id=removed_card.pk
+        )
+        removed_node_error = models.LoadErrors.objects.create(
+            load_event=event, node_id=removed_node.pk, nodegroup_id=kept_card.pk
+        )
+
+        draft_graph = graph.create_draft_graph()
+        for draft_node in list(draft_graph.nodes.values()):
+            if draft_node.source_identifier_id in (removed_card.pk, removed_node.pk):
+                draft_graph.delete_node(draft_node)
+        graph.promote_draft_graph_to_active_graph()
+
+        self.assertFalse(
+            models.Node.objects.filter(
+                pk__in=[removed_card.pk, removed_node.pk]
+            ).exists()
+        )
+        self.assertFalse(models.NodeGroup.objects.filter(pk=removed_card.pk).exists())
+        removed_card_error.refresh_from_db()
+        self.assertIsNone(removed_card_error.node_id)
+        self.assertIsNone(removed_card_error.nodegroup_id)
+        removed_card_staging.refresh_from_db()
+        self.assertIsNone(removed_card_staging.nodegroup_id)
+        removed_node_error.refresh_from_db()
+        self.assertIsNone(removed_node_error.node_id)
+        self.assertEqual(removed_node_error.nodegroup_id, kept_card.pk)
+
     def create_graph_with_dependents(self):
         graph = Graph.objects.create_graph(name="TEST RESOURCE", is_resource=True)
         draft_graph = graph.get_draft_graph()
