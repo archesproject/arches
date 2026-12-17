@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from "vue";
+
 import { useGettext } from "vue3-gettext";
 
 import ImagePopover from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue";
@@ -32,7 +34,7 @@ const emit = defineEmits<{
 
 const { $gettext } = useGettext();
 
-const formattingButtons: ToolbarOption[] = [
+const formattingButtons = computed<ToolbarOption[]>(() => [
     { name: "bold", label: $gettext("Bold"), icon: "fa fa-bold" },
     { name: "italic", label: $gettext("Italic"), icon: "fa fa-italic" },
     {
@@ -60,8 +62,8 @@ const formattingButtons: ToolbarOption[] = [
         label: $gettext("Remove format"),
         icon: "fa fa-eraser",
     },
-];
-const listButtons: ToolbarOption[] = [
+]);
+const listButtons = computed<ToolbarOption[]>(() => [
     {
         name: "orderedList",
         label: $gettext("Numbered list"),
@@ -87,12 +89,12 @@ const listButtons: ToolbarOption[] = [
         label: $gettext("Block quote"),
         icon: "fa fa-quote-left",
     },
-];
-const historyButtons: ToolbarOption[] = [
+]);
+const historyButtons = computed<ToolbarOption[]>(() => [
     { name: "undo", label: $gettext("Undo"), icon: "fa fa-undo" },
     { name: "redo", label: $gettext("Redo"), icon: "fa fa-repeat" },
-];
-const tableOptions: ToolbarOption[] = [
+]);
+const tableOptions = computed<ToolbarOption[]>(() => [
     { name: "insertTable", label: $gettext("Insert table") },
     { name: "addRowBefore", label: $gettext("Insert row above") },
     { name: "addRowAfter", label: $gettext("Insert row below") },
@@ -102,8 +104,8 @@ const tableOptions: ToolbarOption[] = [
     { name: "deleteColumn", label: $gettext("Delete column") },
     { name: "toggleHeaderRow", label: $gettext("Toggle header row") },
     { name: "deleteTable", label: $gettext("Delete table") },
-];
-const formatOptions: ToolbarOption[] = [
+]);
+const formatOptions = computed<ToolbarOption[]>(() => [
     { name: "paragraph", label: $gettext("Paragraph") },
     { name: "heading1", label: $gettext("Heading 1") },
     { name: "heading2", label: $gettext("Heading 2") },
@@ -112,7 +114,7 @@ const formatOptions: ToolbarOption[] = [
     { name: "heading5", label: $gettext("Heading 5") },
     { name: "heading6", label: $gettext("Heading 6") },
     { name: "codeBlock", label: $gettext("Formatted") },
-];
+]);
 
 function run(name: string): void {
     TOOLBAR_ITEMS[name].command!(editor.chain().focus()).run();
