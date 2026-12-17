@@ -25,9 +25,11 @@ const emit = defineEmits<{
     ready: [];
 }>();
 
-const { current } = useGettext();
+const gettext = useGettext();
 const resolvedAliasedNodeData = computed(
-    () => aliasedNodeData ?? buildStringAliasedNodeData(value ?? null, current),
+    () =>
+        aliasedNodeData ??
+        buildStringAliasedNodeData(value ?? null, gettext.current),
 );
 
 onMounted(() => {

@@ -1,4 +1,4 @@
-import { ref, shallowRef, toValue } from "vue";
+import { nextTick, ref, shallowRef, toValue } from "vue";
 
 import MapboxDraw from "@mapbox/mapbox-gl-draw";
 import { LngLat } from "maplibre-gl";
@@ -24,7 +24,6 @@ import {
     DRAW_UPDATE_EVENT,
     EMPTY_FEATURE_COLLECTION,
     FIT_TO_FEATURES_MAX_ZOOM,
-    FIT_TO_FEATURES_PADDING,
     FULL_TURN_DEGREES,
     GEOMETRY_TYPE_POINT,
     METERS,
@@ -37,6 +36,7 @@ import {
     toRfc7946Feature,
 } from "@/arches_vue_components/components/MapComponent/utils/antimeridian.ts";
 import { onDrawEvent } from "@/arches_vue_components/components/MapComponent/utils/draw-events.ts";
+import { getFitToFeaturesPadding } from "@/arches_vue_components/components/MapComponent/utils/fit-to-features-padding.ts";
 
 import type { MaybeRefOrGetter, Ref, ShallowRef } from "vue";
 import type { Feature, FeatureCollection } from "geojson";
@@ -120,6 +120,7 @@ export function useDrawnFeatures(
         openPopupsInsideDrawnShapes?: boolean;
     },
     emit: MapComponentEmit,
+    floatingPanelElement: MaybeRefOrGetter<HTMLElement | undefined>,
 ): UseDrawnFeaturesReturn {
     const toast = useToast();
     const { $gettext } = useGettext();
@@ -558,16 +559,20 @@ export function useDrawnFeatures(
         updateDrawnFeatures({ shouldFitBounds: true });
     }
 
-    function fitToFeatures(
+    async function fitToFeatures(
         features: Feature[],
         { animate = true }: { animate?: boolean } = {},
-    ): void {
+    ): Promise<void> {
         if (!features.length) {
             return;
         }
 
+        await nextTick();
         map.value!.fitBounds(getContinuousBounds(features), {
-            padding: FIT_TO_FEATURES_PADDING,
+            padding: getFitToFeaturesPadding(
+                map.value!.getContainer().getBoundingClientRect(),
+                toValue(floatingPanelElement)?.getBoundingClientRect(),
+            ),
             maxZoom: FIT_TO_FEATURES_MAX_ZOOM,
             animate,
         });

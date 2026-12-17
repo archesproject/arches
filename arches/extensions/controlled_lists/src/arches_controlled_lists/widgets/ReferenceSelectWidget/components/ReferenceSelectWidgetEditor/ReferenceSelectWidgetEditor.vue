@@ -1,13 +1,24 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch, watchEffect } from "vue";
+import {
+    computed,
+    onBeforeUnmount,
+    ref,
+    useTemplateRef,
+    watch,
+    watchEffect,
+} from "vue";
 
 import { useGettext } from "vue3-gettext";
+import Button from "openvue/button";
 import TreeSelect from "openvue/treeselect";
+
+import ReferenceSelectBrowseDrawer from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue";
 
 import { useReferenceSelectOptionsStore } from "@/arches_controlled_lists/stores/useReferenceSelectOptionsStore.ts";
 import { buildReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/utils.ts";
+import { getItemLabel } from "@/arches_controlled_lists/utils.ts";
 
-import type { Ref } from "vue";
+import type { ComponentPublicInstance, Ref } from "vue";
 import type { TreeExpandedKeys } from "openvue/tree";
 import type { TreeNode } from "openvue/treenode";
 
@@ -15,6 +26,7 @@ import type { ReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/d
 import type {
     ReferenceSelectDatatypeCardXNodeXWidgetData,
     ReferenceSelectDetails,
+    ReferenceSelectSelectedValue,
     ReferenceSelectTreeNode,
     ReferenceSelectNodeValue,
 } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
@@ -51,7 +63,7 @@ const emit = defineEmits<{
     (event: "ready"): void;
 }>();
 
-const { current: preferredLanguageCode } = useGettext();
+const gettext = useGettext();
 
 const referenceSelectOptionsStore = useReferenceSelectOptionsStore();
 
@@ -62,6 +74,22 @@ const optionsError = ref<string | null>(null);
 const expandedKeys: Ref<TreeExpandedKeys> = ref({});
 const preFilterExpandedKeys: Ref<TreeExpandedKeys | null> = ref(null);
 let filterExpandTimeoutId: ReturnType<typeof setTimeout> | null = null;
+const shouldShowBrowseDrawer = ref(false);
+const browseListButton =
+    useTemplateRef<ComponentPublicInstance>("browseListButton");
+
+const showBrowseList = computed(
+    () => cardXNodeXWidgetData?.config.showBrowseList !== false,
+);
+const isMultiValue = computed(
+    () => cardXNodeXWidgetData?.node.config.multiValue === true,
+);
+const selectedValues = computed<ReferenceSelectSelectedValue[]>(() =>
+    (aliasedNodeData?.node_value ?? []).map((item) => ({
+        id: item.labels[0].list_item_id,
+        label: getItemLabel(item, gettext.current, systemLanguageCode).value,
+    })),
+);
 
 const initialValueFromTileData = computed(() => {
     if (!aliasedNodeData?.node_value?.length) {
@@ -237,7 +265,7 @@ function onUpdateModelValue(
             "update:aliasedNodeData",
             buildReferenceSelectAliasedNodeData(
                 null,
-                preferredLanguageCode,
+                gettext.current,
                 systemLanguageCode,
             ),
         );
@@ -247,6 +275,10 @@ function onUpdateModelValue(
     const nodeValue: ReferenceSelectNodeValue[] = [];
 
     for (const updatedListItemId of Object.keys(updatedValue)) {
+        // An item removed from its list has no option to rebuild it from.
+        const storedValue = aliasedNodeData?.node_value?.find(
+            (item) => item.labels?.[0]?.list_item_id === updatedListItemId,
+        );
         const optionsQueue = [...(options.value || [])];
         let selectedOption: ReferenceSelectTreeNode | undefined;
 
@@ -261,14 +293,21 @@ function onUpdateModelValue(
             }
         }
 
-        const listId = selectedOption?.data.list_item_values.find(
+        if (!selectedOption) {
+            if (storedValue) {
+                nodeValue.push(storedValue);
+            }
+            continue;
+        }
+
+        const listId = selectedOption.data.list_item_values.find(
             (item) => item.list_item_id === updatedListItemId,
         )?.id;
 
         nodeValue.push({
             list_id: listId!,
-            labels: selectedOption!.data.list_item_values,
-            uri: selectedOption!.data.uri,
+            labels: selectedOption.data.list_item_values,
+            uri: selectedOption.data.uri,
         });
     }
 
@@ -276,34 +315,107 @@ function onUpdateModelValue(
         "update:aliasedNodeData",
         buildReferenceSelectAliasedNodeData(
             nodeValue,
-            preferredLanguageCode,
+            gettext.current,
             systemLanguageCode,
         ),
     );
 }
+
+function replaceValueWithListItem(listItemId: string): void {
+    onUpdateModelValue({ [listItemId]: true });
+}
+
+function addListItem(listItemId: string): void {
+    onUpdateModelValue({
+        ...(initialValueFromTileData.value ?? {}),
+        [listItemId]: true,
+    });
+}
+
+function removeListItem(listItemId: string): void {
+    const remaining = { ...(initialValueFromTileData.value ?? {}) };
+    delete remaining[listItemId];
+    onUpdateModelValue(Object.keys(remaining).length > 0 ? remaining : null);
+}
+
+function onBrowseDrawerVisibilityChange(isVisible: boolean): void {
+    shouldShowBrowseDrawer.value = isVisible;
+    if (!isVisible) {
+        browseListButton.value?.$el.focus();
+    }
+}
 </script>
 
 <template>
-    <TreeSelect
-        v-model:expanded-keys="expandedKeys"
-        style="display: flex"
-        option-value="list_item_id"
-        :input-id="nodeAlias"
-        :fluid="true"
-        :loading="isLoading"
-        :options="options"
-        :filter="true"
-        :filter-placeholder="$gettext('Search')"
-        :model-value="initialValueFromTileData"
-        :placeholder="cardXNodeXWidgetData?.config.placeholder"
-        :selection-mode="
-            cardXNodeXWidgetData?.node.config.multiValue ? 'multiple' : 'single'
-        "
-        :show-clear="true"
-        :pt="{
-            pcTree: { pcFilterInput: { root: { onInput: onFilterInput } } },
-        }"
-        @hide="onHide"
-        @update:model-value="onUpdateModelValue($event)"
-    />
+    <div class="field-with-button">
+        <TreeSelect
+            v-model:expanded-keys="expandedKeys"
+            class="flex-input"
+            style="display: flex"
+            option-value="list_item_id"
+            :input-id="nodeAlias"
+            :fluid="true"
+            :loading="isLoading"
+            :options="options"
+            :filter="true"
+            :filter-placeholder="$gettext('Search')"
+            :model-value="initialValueFromTileData"
+            :placeholder="cardXNodeXWidgetData?.config.placeholder"
+            :selection-mode="isMultiValue ? 'multiple' : 'single'"
+            :show-clear="true"
+            :pt="{
+                pcTree: { pcFilterInput: { root: { onInput: onFilterInput } } },
+            }"
+            @hide="onHide"
+            @update:model-value="onUpdateModelValue($event)"
+        />
+        <template v-if="showBrowseList">
+            <Button
+                ref="browseListButton"
+                class="custom-text-button"
+                variant="text"
+                size="small"
+                :disabled="!optionsLoaded || optionsError !== null"
+                @click="shouldShowBrowseDrawer = true"
+            >
+                <span>{{ $gettext("Browse List") }}</span>
+            </Button>
+
+            <ReferenceSelectBrowseDrawer
+                :visible="shouldShowBrowseDrawer"
+                :field-label="cardXNodeXWidgetData?.label ?? ''"
+                :options="options ?? []"
+                :selected-values="selectedValues"
+                :is-multi-value="isMultiValue"
+                :preferred-language-code="gettext.current"
+                :system-language-code="systemLanguageCode"
+                @update:visible="onBrowseDrawerVisibilityChange"
+                @use="replaceValueWithListItem"
+                @add="addListItem"
+                @remove="removeListItem"
+                @clear="onUpdateModelValue(null)"
+            />
+        </template>
+    </div>
 </template>
+
+<style scoped>
+.field-with-button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    inline-size: 100%;
+}
+
+.flex-input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+}
+
+.custom-text-button {
+    flex-shrink: 0;
+    padding-block: 0.75rem;
+    padding-inline: 1rem;
+    font-size: 1.1rem;
+}
+</style>
