@@ -26,6 +26,7 @@ from pathlib import Path
 
 from elasticsearch import ApiError, ConnectionTimeout, TransportError
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.translation import gettext as _
 
 from arches.app.models import models
 from arches.app.models.system_settings import settings
@@ -39,69 +40,83 @@ MIN_BATCH_SIZE = 500
 
 
 class Command(BaseCommand):
-    help = (
-        "Compares resource instances in Postgres with the Elasticsearch resources index. "
-        "Writes missing_from_es.csv (in the database, not indexed), orphaned_in_es.csv "
-        "(indexed, not in the database) and summary.txt to the output directory. "
-        "The UUID space is processed in hex-prefix partitions to bound memory use. "
-        "Scroll slices are auto-tuned from the shard and CPU counts unless --slices is given; "
-        "timed-out partitions are retried with a smaller batch size."
-    )
+    @property
+    def help(self):
+        return _(
+            "Compares resource instances in Postgres with the Elasticsearch resources index. "
+            "Writes missing_from_es.csv (in the database, not indexed), orphaned_in_es.csv "
+            "(indexed, not in the database) and summary.txt to the output directory. "
+            "The UUID space is processed in hex-prefix partitions to bound memory use. "
+            "Scroll slices are auto-tuned from the shard and CPU counts unless --slices is given; "
+            "timed-out partitions are retried with a smaller batch size."
+        )
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--output-dir",
             default=None,
-            help="Directory for the reports. Default: ./es_index_diff_<YYYYmmdd_HHMMSS>",
+            help=_(
+                "Directory for the reports. Default: ./es_index_diff_<YYYYmmdd_HHMMSS>"
+            ),
         )
         parser.add_argument(
             "--partitions",
             type=int,
             choices=[1, 16, 256],
             default=16,
-            help="Number of UUID hex-prefix partitions (more = less memory). Default: 16",
+            help=_(
+                "Number of UUID hex-prefix partitions (more = less memory). Default: 16"
+            ),
         )
         parser.add_argument(
             "--slices",
             type=int,
             default=None,
-            help="Parallel scroll slices per partition. Default: auto "
-            "(min(shards, cluster CPUs), or min(shards, 2) if CPUs can't be read)",
+            help=_(
+                "Parallel scroll slices per partition. Default: auto "
+                "(min(shards, cluster CPUs), or min(shards, 2) if CPUs can't be read)"
+            ),
         )
         parser.add_argument(
             "--request-timeout",
             type=float,
             default=120,
-            help="Elasticsearch request timeout in seconds. Default: 120",
+            help=_("Elasticsearch request timeout in seconds. Default: 120"),
         )
         parser.add_argument(
             "--batch-size",
             type=int,
             default=10000,
-            help="Elasticsearch scroll page size (1-10000). Retries after a timeout halve it, "
-            "down to a floor of 500, and never raise it above the size given. Default: 10000",
+            help=_(
+                "Elasticsearch scroll page size (1-10000). Retries after a timeout halve it, "
+                "down to a floor of 500, and never raise it above the size given. Default: 10000"
+            ),
         )
         parser.add_argument(
             "--scroll",
             default="5m",
-            help="Elasticsearch scroll keep-alive. Default: 5m",
+            help=_("Elasticsearch scroll keep-alive. Default: 5m"),
         )
         parser.add_argument(
             "--include-system-settings",
             action="store_true",
-            help="Include the system settings resource, which Arches does not index.",
+            help=_(
+                "Include the system settings resource, which Arches does not index."
+            ),
         )
 
     def handle(self, *args, **options):
         if not settings.ELASTICSEARCH_ENABLED:
             raise CommandError(
-                "The 'es_index_diff' command requires Elasticsearch, but ELASTICSEARCH_ENABLED is False."
+                _(
+                    "The 'es_index_diff' command requires Elasticsearch, but ELASTICSEARCH_ENABLED is False."
+                )
             )
 
         if not 1 <= options["batch_size"] <= 10000:
-            raise CommandError("--batch-size must be between 1 and 10000.")
+            raise CommandError(_("--batch-size must be between 1 and 10000."))
         if options["slices"] is not None and options["slices"] < 1:
-            raise CommandError("--slices must be at least 1.")
+            raise CommandError(_("--slices must be at least 1."))
 
         self.batch_size = options["batch_size"]
         self.scroll = options["scroll"]
@@ -174,7 +189,7 @@ class Command(BaseCommand):
             lines.append(warning)
         (out_dir / "summary.txt").write_text("\n".join(lines) + "\n")
         self.stdout.write("\n".join(lines))
-        self.stdout.write(f"Reports written to {out_dir}")
+        self.stdout.write(_("Reports written to {directory}").format(directory=out_dir))
 
     def fetch_db(self, prefix):
         query = self.db_query
@@ -227,8 +242,15 @@ class Command(BaseCommand):
                     self.batch_size // 2, min(self.batch_size, MIN_BATCH_SIZE)
                 )
                 self.stderr.write(
-                    f"[{prefix or 'all'}] {type(e).__name__}; retry {attempt + 1}/{MAX_RETRIES} "
-                    f"with batch size {self.batch_size}"
+                    _(
+                        "[{prefix}] {error}; retry {attempt}/{max_retries} with batch size {batch_size}"
+                    ).format(
+                        prefix=prefix or "all",
+                        error=type(e).__name__,
+                        attempt=attempt + 1,
+                        max_retries=MAX_RETRIES,
+                        batch_size=self.batch_size,
+                    )
                 )
                 time.sleep(2**attempt)
 

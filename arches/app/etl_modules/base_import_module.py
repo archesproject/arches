@@ -143,8 +143,8 @@ class BaseImportModule:
             if value is not None:
                 errors = datatype_instance.validate(value, **config)
         except:
-            message = "Unexpected Error Occurred"
-            title = "Invalid {} Format".format(datatype_instance.datatype_name)
+            message = _("Unexpected Error Occurred")
+            title = _("Invalid {} Format").format(datatype_instance.datatype_name)
             errors = [
                 datatype_instance.create_error_message(value, "", "", message, title)
             ]

@@ -22,6 +22,7 @@ from arches.management.commands import utils
 from arches.app.models import models
 from django.core.management.base import BaseCommand, CommandError
 from django.db.utils import IntegrityError
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -39,7 +40,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default="",
-            help="Widget json file to be loaded",
+            help=_("Widget json file to be loaded"),
         )
 
         parser.add_argument(
@@ -48,7 +49,7 @@ class Command(BaseCommand):
             action="store",
             dest="name",
             default="",
-            help="The name of the report template to unregister",
+            help=_("The name of the report template to unregister"),
         )
 
     def handle(self, *args, **options):
@@ -81,7 +82,7 @@ class Command(BaseCommand):
         except:
             details["templateid"] = str(uuid.uuid4())
             print(
-                "Registering report template with templateid: {}".format(
+                _("Registering report template with templateid: {}").format(
                     details["templateid"]
                 )
             )

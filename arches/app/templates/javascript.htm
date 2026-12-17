@@ -83,6 +83,25 @@
             "text": "{% jsescaped_trans "Sorry! The request failed. Please try again. Contact your system administrator if the problem persists." %}"
         }'
         permissions-source-default='"{% jsescaped_trans "implicit" %}"'
+        missing-csrf-token='"{% jsescaped_trans "Missing csrftoken" %}"'
+        validation-messages='{
+            "required": "{% jsescaped_trans "This field is required." %}",
+            "remote": "{% jsescaped_trans "Please fix this field." %}",
+            "email": "{% jsescaped_trans "Please enter a valid email address." %}",
+            "url": "{% jsescaped_trans "Please enter a valid URL." %}",
+            "date": "{% jsescaped_trans "Please enter a valid date." %}",
+            "dateISO": "{% jsescaped_trans "Please enter a valid date (ISO)." %}",
+            "number": "{% jsescaped_trans "Please enter a valid number." %}",
+            "digits": "{% jsescaped_trans "Please enter only digits." %}",
+            "equalTo": "{% jsescaped_trans "Please enter the same value again." %}",
+            "maxlength": "{% jsescaped_trans "Please enter no more than {0} characters." %}",
+            "minlength": "{% jsescaped_trans "Please enter at least {0} characters." %}",
+            "rangelength": "{% jsescaped_trans "Please enter a value between {0} and {1} characters long." %}",
+            "range": "{% jsescaped_trans "Please enter a value between {0} and {1}." %}",
+            "max": "{% jsescaped_trans "Please enter a value less than or equal to {0}." %}",
+            "min": "{% jsescaped_trans "Please enter a value greater than or equal to {0}." %}",
+            "step": "{% jsescaped_trans "Please enter a multiple of {0}." %}"
+        }'
         permissions-source-group='"{% jsescaped_trans "inherited from" %}"'
         permissions-source-explicit='"{% jsescaped_trans "explicit" %}"'
         resource-report-redirect-from-resource-editor-not-permissioned='{
@@ -200,6 +219,62 @@
         units='{% trans "Units:" as units %} "{{ units|escapejs }}"'
         meters='{% trans "meters:" as meters %} "{{ meters|escapejs }}"'
         feet='{% trans "feet:" as feet %} "{{ feet|escapejs }}"'
+        buffer-unit-meters='{% trans "meters" as bufferUnitMeters %} "{{ bufferUnitMeters|escapejs }}"'
+        buffer-unit-feet='{% trans "feet" as bufferUnitFeet %} "{{ bufferUnitFeet|escapejs }}"'
+        draw-a-marker='{% trans "Draw a Marker" as drawAMarker %} "{{ drawAMarker|escapejs }}"'
+        draw-a-polyline='{% trans "Draw a Polyline" as drawAPolyline %} "{{ drawAPolyline|escapejs }}"'
+        draw-a-polygon='{% trans "Draw a Polygon" as drawAPolygon %} "{{ drawAPolygon|escapejs }}"'
+        search-by-map-extent='{% trans "Search by Map Extent" as searchByMapExtent %} "{{ searchByMapExtent|escapejs }}"'
+        map-filter-enabled='{% trans "Map Filter Enabled" as mapFilterEnabled %} "{{ mapFilterEnabled|escapejs }}"'
+        unsupported-file='(filename) => {return {% trans "File unsupported: \"${filename}\"" as unsupportedFile %} `{{ unsupportedFile|escapejs }}` }'
+        invalid-buffer-width='(maximum) => {return {% trans "Buffer must be an integer between 0 and ${maximum}" as invalidBufferWidth %} `{{ invalidBufferWidth|escapejs }}` }'
+        invalid-buffer-unit='{% trans "Buffer unit must be either \"ft\" or \"m\"" as invalidBufferUnit %} "{{ invalidBufferUnit|escapejs }}"'
+        invalid-inverted-property='{% trans "Property \"inverted\" must be the boolean \"true\" or \"false\" (no quotes)" as invalidInvertedProperty %} "{{ invalidInvertedProperty|escapejs }}"'
+        search-for-resources='{% trans "Search for resources" as searchForResources %} "{{ searchForResources|escapejs }}"'
+        single-search-feature-warning='{% trans "Only one feature is allowed for search filtering. Ignoring all but the first feature." as singleSearchFeatureWarning %} "{{ singleSearchFeatureWarning|escapejs }}"'
+        trim-operation='{% trans "Trim" as trimOperation %} "{{ trimOperation|escapejs }}"'
+        replace-case-sensitive='{% trans "Replace (Case Sensitive)" as replaceCaseSensitive %} "{{ replaceCaseSensitive|escapejs }}"'
+        replace-case-insensitive='{% trans "Replace (Case Insensitive)" as replaceCaseInsensitive %} "{{ replaceCaseInsensitive|escapejs }}"'
+        capitalize-operation='{% trans "Capitalize" as capitalizeOperation %} "{{ capitalizeOperation|escapejs }}"'
+        capitalize-trim='{% trans "Capitalize (Also, remove leading/trailing spaces)" as capitalizeTrim %} "{{ capitalizeTrim|escapejs }}"'
+        uppercase-operation='{% trans "Uppercase" as uppercaseOperation %} "{{ uppercaseOperation|escapejs }}"'
+        uppercase-trim='{% trans "Uppercase (Also, remove leading/trailing spaces)" as uppercaseTrim %} "{{ uppercaseTrim|escapejs }}"'
+        lowercase-operation='{% trans "Lowercase" as lowercaseOperation %} "{{ lowercaseOperation|escapejs }}"'
+        lowercase-trim='{% trans "Lowercase (Also, remove leading/trailing spaces)" as lowercaseTrim %} "{{ lowercaseTrim|escapejs }}"'
+        upper-case='{% trans "Upper Case" as upperCase %} "{{ upperCase|escapejs }}"'
+        lower-case='{% trans "Lower Case" as lowerCase %} "{{ lowerCase|escapejs }}"'
+        task-details='{% trans "Task Details" as taskDetails %} "{{ taskDetails|escapejs }}"'
+        import-tasks='{% trans "Import Tasks" as importTasks %} "{{ importTasks|escapejs }}"'
+        export-tasks='{% trans "Export Tasks" as exportTasks %} "{{ exportTasks|escapejs }}"'
+        carousel='{% trans "carousel" as carousel %} "{{ carousel|escapejs }}"'
+        slide='{% trans "slide" as slide %} "{{ slide|escapejs }}"'
+        previous-image='{% trans "Previous image" as previousImage %} "{{ previousImage|escapejs }}"'
+        next-image='{% trans "Next image" as nextImage %} "{{ nextImage|escapejs }}"'
+        carousel-position='(current, total) => {return {% trans "${current} of ${total}" as carouselPosition %} `{{ carouselPosition|escapejs }}` }'
+        show-image='(number) => {return {% trans "Show image ${number}" as showImage %} `{{ showImage|escapejs }}` }'
+        select-a-color='{% trans "Select a color" as selectAColor %} "{{ selectAColor|escapejs }}"'
+        remove-item='{% trans "remove item" as removeItem %} "{{ removeItem|escapejs }}"'
+        item-deletion='{% trans "Item Deletion." as itemDeletion %} "{{ itemDeletion|escapejs }}"'
+        confirm-item-deletion='{% trans "Are you sure you would like to delete this item?" as confirmItemDeletion %} "{{ confirmItemDeletion|escapejs }}"'
+        replace-texts-required='{% trans "The old and new texts should be provided to replace texts" as replaceTextsRequired %} "{{ replaceTextsRequired|escapejs }}"'
+        geojson-url-copied='{% trans "Geojson url copied to clipboard." as geojsonUrlCopied %} "{{ geojsonUrlCopied|escapejs }}"'
+        drawn-location='{% trans "Drawn Location" as drawnLocation %} "{{ drawnLocation|escapejs }}"'
+        current-device-location='{% trans "Current Device Location" as currentDeviceLocation %} "{{ currentDeviceLocation|escapejs }}"'
+        select-relationship-type='{% trans "Select a Relationship Type" as selectRelationshipType %} "{{ selectRelationshipType|escapejs }}"'
+        resource-model-status-unavailable='{% trans "Could not obtain the Resource Model active status" as resourceModelStatusUnavailable %} "{{ resourceModelStatusUnavailable|escapejs }}"'
+        contact-system-administrator='{% trans "Please contact your System Administrator" as contactSystemAdministrator %} "{{ contactSystemAdministrator|escapejs }}"'
+        cannot-create-draft='{% trans "Cannot create a draft." as cannotCreateDraft %} "{{ cannotCreateDraft|escapejs }}"'
+        save-before-creating-draft='{% trans "You must save all changes before creating a draft. If you want to create a draft without saving, please discard your changes first." as saveBeforeCreatingDraft %} "{{ saveBeforeCreatingDraft|escapejs }}"'
+        iso-time-format='{% trans "ISO 8601 Time (YYYY-MM-DD HH:mm:ssZ)" as isoTimeFormat %} "{{ isoTimeFormat|escapejs }}"'
+        iso-date-format='{% trans "ISO 8601 (YYYY-MM-DD)" as isoDateFormat %} "{{ isoDateFormat|escapejs }}"'
+        iso-month-format='{% trans "ISO 8601 Month (YYYY-MM)" as isoMonthFormat %} "{{ isoMonthFormat|escapejs }}"'
+        ce-year-format='{% trans "CE Year (YYYY)" as ceYearFormat %} "{{ ceYearFormat|escapejs }}"'
+        missing-max-filesize='{% trans "Missing maxFilesize" as missingMaxFilesize %} "{{ missingMaxFilesize|escapejs }}"'
+        node-name-function='{% trans "This node participates in the name function" as nodeNameFunction %} "{{ nodeNameFunction|escapejs }}"'
+        node-descriptor-function='{% trans "This node participates in the descriptor function" as nodeDescriptorFunction %} "{{ nodeDescriptorFunction|escapejs }}"'
+        enter-search-pattern='{% trans "Enter a search pattern..." as enterSearchPattern %} "{{ enterSearchPattern|escapejs }}"'
+        relate-widget='(label) => {return {% trans "Relate ${label}" as relateWidget %} `{{ relateWidget|escapejs }}` }'
+        unrelate-widget='(label) => {return {% trans "Unrelate ${label}" as unrelateWidget %} `{{ unrelateWidget|escapejs }}` }'
         download='{% trans "Download" as download %} "{{ download|escapejs }}"'
         download-zip-file='{% trans "Download Zip File" as downloadZipFile %} "{{ downloadZipFile|escapejs }}"'
         triggering-nodegroups='{% trans "Triggering Nodegroups" as triggeringNodegroups %} "{{ triggeringNodegroups|escapejs }}"'
@@ -1136,12 +1211,12 @@
         fileRenderers='{{% for renderer in app_settings.RENDERERS  %}
             "{{ renderer.id }}": {
                 "name": "{{ renderer.name }}",
-                "title": "{{ renderer.title }}",
-                "description": "{{ renderer.description }}",
+                "title": "{% jsescaped_trans renderer.title %}",
+                "description": "{% jsescaped_trans renderer.description %}",
                 "component": "{{ renderer.component }}",
                 "id": "{{ renderer.id }}",
                 "iconclass": "{{ renderer.iconclass }}",
-                "text": "{{ renderer.title }}",
+                "text": "{% jsescaped_trans renderer.title %}",
                 "type": "{{ renderer.type }}",
                 "ext": "{{ renderer.ext }}",
                 "exclude": "{{ renderer.exclude }}"

@@ -13,10 +13,10 @@
     }">
         <i class="ion-ios-refresh-empty"></i>
         <!-- ko if: !!$parent.mapCard.tile.data[widget.node_id()]() && $parent.mapCard.tile.data[widget.node_id()]().filter(function(val){return ko.unwrap(val.resourceId) === ko.unwrap($parent.resourceinstanceid)}).length > 0 -->
-        <span data-bind="text: 'Unrelate ' + widget.label()"></span>
+        <span data-bind="text: $root.translations.unrelateWidget(widget.label())"></span>
         <!-- /ko -->
         <!-- ko if: !$parent.mapCard.tile.data[widget.node_id()]() || $parent.mapCard.tile.data[widget.node_id()]().filter(function(val){return ko.unwrap(val.resourceId) === ko.unwrap($parent.resourceinstanceid)}).length === 0 -->
-        <span data-bind="text: 'Relate ' + widget.label()"></span>
+        <span data-bind="text: $root.translations.relateWidget(widget.label())"></span>
         <!-- /ko -->
     </a>
     <!-- /ko -->

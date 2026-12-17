@@ -9,7 +9,7 @@ class MinLengthValidator(MinimumLengthValidator):
         super(MinLengthValidator, self).__init__(min_length)
 
     def get_help_text(self):
-        return _("Be longer than {0} characters".format(self.min_length))
+        return _("Be longer than {0} characters").format(self.min_length)
 
 
 class NumericPasswordValidator(NumericPasswordValidator):

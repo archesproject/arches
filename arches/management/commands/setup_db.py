@@ -26,6 +26,7 @@ from django.conf import settings
 from django.core import management
 from django.core.management.base import BaseCommand
 from django.db import connections
+from django.utils.translation import gettext as _
 from arches.management.commands.utils import get_yn_input
 
 
@@ -42,7 +43,9 @@ class Command(BaseCommand):
             "--force",
             action="store_true",
             default=False,
-            help='used to force a yes answer to any user input "continue? y/n" prompt',
+            help=_(
+                'used to force a yes answer to any user input "continue? y/n" prompt'
+            ),
         )
 
         parser.add_argument(
@@ -50,14 +53,14 @@ class Command(BaseCommand):
             "--dev",
             action="store_true",
             dest="dev",
-            help="Add users for development",
+            help=_("Add users for development"),
         )
 
     def handle(self, *args, **options):
 
         if options["force"] is False:
             proceed = get_yn_input(
-                msg="Are you sure you want to destroy and rebuild your database?",
+                msg=_("Are you sure you want to destroy and rebuild your database?"),
                 default="N",
             )
             if not proceed:
@@ -110,11 +113,17 @@ class Command(BaseCommand):
                     [i for i in conn_string.split(" ") if not i.startswith("password")]
                 )
                 print(str(e))
-                print("Error connecting to db with these settings: " + safestr)
                 print(
-                    "\nHave you created the database yet? The quickest way to do so is to supply Postgres "
-                    "superuser credentials in the PG_SUPERUSER and PG_SUPERUSER_PW settings, and then "
-                    "re-run this same command."
+                    _("Error connecting to db with these settings: {settings}").format(
+                        settings=safestr
+                    )
+                )
+                print(
+                    _(
+                        "\nHave you created the database yet? The quickest way to do so is to supply Postgres "
+                        "superuser credentials in the PG_SUPERUSER and PG_SUPERUSER_PW settings, and then "
+                        "re-run this same command."
+                    )
                 )
                 exit()
 
@@ -153,7 +162,7 @@ class Command(BaseCommand):
 
         arches_db = settings.DATABASES["default"]
 
-        print("Drop and recreate the database...")
+        print(_("Drop and recreate the database..."))
         terminate_sql = """
 SELECT pg_terminate_backend(pid) FROM pg_stat_activity
     WHERE datname IN ('{}', '{}');""".format(
@@ -182,16 +191,16 @@ CREATE DATABASE {}
         except psycopg.ProgrammingError as e:
             print(str(e))
             if "template database" in str(e):
-                msg = """It looks like your PostGIS template database is not correctly referenced in
+                msg = _(
+                    """It looks like your PostGIS template database is not correctly referenced in
 settings.py/settings_local.py, or it has not yet been created.
 
 To create it, use:
 
     psql -U {0} -c "CREATE DATABASE {1};"
     psql -U {0} -d {1} -c "CREATE EXTENSION postgis;"
-""".format(
-                    arches_db["USER"], arches_db["POSTGIS_TEMPLATE"]
-                )
+"""
+                ).format(arches_db["USER"], arches_db["POSTGIS_TEMPLATE"])
                 print(msg)
             exit()
 

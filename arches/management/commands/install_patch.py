@@ -21,6 +21,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 import os
 from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -36,7 +37,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default="",
-            help="A self executing python file.",
+            help=_("A self executing python file."),
         )
 
     def handle(self, *args, **options):
@@ -52,4 +53,4 @@ class Command(BaseCommand):
             module_name = os.path.basename(data_source).split(".")[0]
             apps.import_string("arches.management.patches.%s" % module_name)
         else:
-            print("You need to specify a file with the -s option")
+            print(_("You need to specify a file with the -s option"))

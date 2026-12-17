@@ -19,6 +19,7 @@ from django.contrib.auth.models import Permission, User
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import QuerySet, UUIDField
 from django.db.models.functions import Cast
+from django.utils.translation import gettext as _
 from guardian.models import GroupObjectPermission, UserObjectPermission
 
 from arches.app.models.models import ResourceInstance
@@ -149,7 +150,9 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
             ).values_list("id", flat=True)
         )
         if not permission_ids:
-            raise ValueError(f"Invalid permission: {permission}")
+            raise ValueError(
+                _("Invalid permission: {permission}").format(permission=permission)
+            )
         group_ids = list(user.groups.values_list("id", flat=True))
         user_grants = UserObjectPermission.objects.filter(
             user_id=user.id,
@@ -241,7 +244,7 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
         if not resource:
             resource = ResourceInstance.objects.get(resourceinstanceid=resourceid)
         elif resourceid:
-            raise ValueError("resourceid and resource are mutually incompatible")
+            raise ValueError(_("resourceid and resource are mutually incompatible"))
         if str(resource.pk) == settings.SYSTEM_SETTINGS_RESOURCE_ID:
             result["resource"] = resource
             if not user.has_perm("models.edit_system_settings"):

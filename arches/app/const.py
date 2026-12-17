@@ -1,15 +1,17 @@
 from enum import Enum, unique
 from uuid import UUID
 
+from django.utils.translation import gettext as _, gettext_noop as _noop
+
 IntegrityCheckDescriptions = {
-    1005: "Nodes with ontologies found in graphs without ontologies",
-    1012: "Node Groups without contained nodes",
-    1013: "Node Groups without a grouping node",
-    1014: "Publication missing for language",
-    1015: "Graphs missing slugs",
-    1016: "Nodes with excess widgets",
-    1017: "Nodes missing widgets",
-    1020: "Nodes with invalid default values",
+    1005: _noop("Nodes with ontologies found in graphs without ontologies"),
+    1012: _noop("Node Groups without contained nodes"),
+    1013: _noop("Node Groups without a grouping node"),
+    1014: _noop("Publication missing for language"),
+    1015: _noop("Graphs missing slugs"),
+    1016: _noop("Nodes with excess widgets"),
+    1017: _noop("Nodes missing widgets"),
+    1020: _noop("Nodes with invalid default values"),
 }
 
 
@@ -27,7 +29,7 @@ class IntegrityCheck(Enum):
     INVALID_DEFAULT_VALUE = 1020
 
     def __str__(self):
-        return IntegrityCheckDescriptions[self.value]
+        return _(IntegrityCheckDescriptions[self.value])
 
 
 class ExtensionType(Enum):

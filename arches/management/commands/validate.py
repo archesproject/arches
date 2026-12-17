@@ -25,6 +25,7 @@ from django.contrib.postgres.aggregates import ArrayAgg
 from django.core.management import BaseCommand, CommandError, call_command
 from django.db import transaction
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.utils.translation import gettext as _
 
 from arches import __version__
 from arches.app.const import IntegrityCheck
@@ -73,7 +74,11 @@ class Command(BaseCommand):
     Example: python manage.py validate --fix-all
     """
 
-    help = "Validate an Arches database against a set of data integrity checks, and opt-in to remediation."
+    @property
+    def help(self):
+        return _(
+            "Validate an Arches database against a set of data integrity checks, and opt-in to remediation."
+        )
 
     def add_arguments(self, parser):
         choices = [check.value for check in IntegrityCheck]
@@ -83,7 +88,7 @@ class Command(BaseCommand):
             action="store_true",
             dest="fix_all",
             default=False,
-            help="Apply all fix actions.",
+            help=_("Apply all fix actions."),
         )
         parser.add_argument(
             "--fix",
@@ -92,7 +97,7 @@ class Command(BaseCommand):
             type=int,
             default=[],
             choices=choices,
-            help="List the error codes to fix, e.g. --fix 1012 1013 ...",
+            help=_("List the error codes to fix, e.g. --fix 1012 1013 ..."),
         )
         parser.add_argument(
             "--codes",
@@ -101,42 +106,52 @@ class Command(BaseCommand):
             type=int,
             default=[],
             choices=choices,
-            help="List the error codes to validate, e.g. --codes 1012 1013 ...",
+            help=_("List the error codes to validate, e.g. --codes 1012 1013 ..."),
         )
         parser.add_argument(
             "--limit",
             action="store",
             type=int,
-            help="Maximum number of rows to print; does not affect fix actions",
+            help=_("Maximum number of rows to print; does not affect fix actions"),
         )
 
     def handle(self, *args, **options):
         self.options = options
         limit = self.options["limit"]
         if limit is not None and limit < 1:
-            raise CommandError("Limit must be a positive integer.")
+            raise CommandError(_("Limit must be a positive integer."))
         if limit and self.options["verbosity"] < 2:
             # Limit is meaningless w/o the higher verbosity output
             self.options["verbosity"] = 2
 
         if self.options["fix_all"] or self.options["fix"]:
             self.mode = CommandModes.FIX
-            fix_heading = "Fixed?\t"  # Lengthen to match wider "Fixable?" heading
+            fix_heading = _("Fixed?") + "\t"
         else:
             self.mode = CommandModes.VALIDATE
-            fix_heading = "Fixable?"
+            fix_heading = _("Fixable?")
 
         if self.options["verbosity"] > 0:
             self.stdout.write()
-            self.stdout.write("Arches integrity report")
+            self.stdout.write(_("Arches integrity report"))
             self.stdout.write(
-                f"Prepared by Arches {__version__} on {datetime.today().strftime('%c')}"
+                _("Prepared by Arches {version} on {date}").format(
+                    version=__version__, date=datetime.today().strftime("%c")
+                )
             )
             self.stdout.write()
-            self.stdout.write("Run with --verbosity=2 for more details or --help")
+            self.stdout.write(_("Run with --verbosity=2 for more details or --help"))
             self.stdout.write()
             self.stdout.write(
-                "\t".join(["", "Error", "Rows", fix_heading, "Description"])
+                "\t".join(
+                    [
+                        "",
+                        _("Error"),
+                        _("Rows"),
+                        fix_heading,
+                        _("Description"),
+                    ]
+                )
             )
             self.stdout.write()
 
@@ -248,12 +263,12 @@ class Command(BaseCommand):
                 return
             # Fixable?
             fix_status = (
-                self.style.MIGRATE_HEADING("Yes")
+                self.style.MIGRATE_HEADING(_("Yes"))
                 if fix_action
-                else self.style.NOTICE("No")
+                else self.style.NOTICE(_("No"))
             )
             if not queryset.exists():
-                fix_status = self.style.MIGRATE_HEADING("N/A")
+                fix_status = self.style.MIGRATE_HEADING(_("N/A"))
         else:
             if not self.options["fix_all"] and check.value not in self.options["fix"]:
                 # User didn't request this specific check.
@@ -262,18 +277,20 @@ class Command(BaseCommand):
             # Fixed?
             if fix_action is None:
                 if self.options["fix_all"]:
-                    fix_status = self.style.MIGRATE_HEADING("N/A")
+                    fix_status = self.style.MIGRATE_HEADING(_("N/A"))
                 else:
                     raise CommandError(
-                        f"Requested fixing unfixable - {check.value}: {check}"
+                        _("Requested fixing unfixable - {value}: {check}").format(
+                            value=check.value, check=check
+                        )
                     )
             elif queryset.exists():
-                fix_status = self.style.ERROR("No")  # until actually fixed below
+                fix_status = self.style.ERROR(_("No"))  # until actually fixed below
                 # Perform fix action
                 if fix_action == FixActions.DELETE_QUERYSET:
                     with transaction.atomic():
                         queryset.delete()
-                    fix_status = self.style.SUCCESS("Yes")
+                    fix_status = self.style.SUCCESS(_("Yes"))
                 elif fix_action == FixActions.UPDATE_GRAPH_PUBLICATIONS:
                     call_command(
                         "graph",
@@ -287,30 +304,36 @@ class Command(BaseCommand):
                         stdout=self.stdout,
                         stderr=self.stderr,
                     )
-                    fix_status = self.style.SUCCESS("Yes")
+                    fix_status = self.style.SUCCESS(_("Yes"))
                 elif fix_action == FixActions.DEDUPLICATE_WIDGETS:
                     problems_remain = deduplicate_widgets(
                         queryset.prefetch_related("nodegroup__cardmodel_set")
                     )
                     fix_status = (
-                        self.style.MIGRATE_HEADING("Partial")
+                        self.style.MIGRATE_HEADING(_("Partial"))
                         if problems_remain
-                        else self.style.SUCCESS("Yes")
+                        else self.style.SUCCESS(_("Yes"))
                     )
                 else:
                     raise NotImplementedError
             else:
                 # Nothing to do.
                 if self.options["fix_all"]:
-                    fix_status = self.style.MIGRATE_HEADING("N/A")
+                    fix_status = self.style.MIGRATE_HEADING(_("N/A"))
                 else:
-                    raise CommandError(f"Nothing to fix - {check.value}: {check}")
+                    raise CommandError(
+                        _("Nothing to fix - {value}: {check}").format(
+                            value=check.value, check=check
+                        )
+                    )
 
         # Print the report (after any requested fixes are made)
         if self.options["verbosity"] > 0:
             # len() works if the FixAction didn't inadvertently evaluate the qs.
             count = len(queryset)
-            result = self.style.ERROR("FAIL") if count else self.style.SUCCESS("PASS")
+            result = (
+                self.style.ERROR(_("FAIL")) if count else self.style.SUCCESS(_("PASS"))
+            )
             # Fix status takes two "columns" so add a tab
             self.stdout.write(
                 "\t".join(
@@ -337,7 +360,7 @@ class Command(BaseCommand):
                             else:
                                 self.stdout.write(f"\t{n}")
                         else:
-                            self.stdout.write("\t\t(truncated...)")
+                            self.stdout.write("\t\t" + _("(truncated...)"))
                             break
 
             self.stdout.write()

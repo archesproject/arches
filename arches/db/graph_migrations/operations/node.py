@@ -1,5 +1,7 @@
 """Node operations. Structural only: tile keys are the data operations' job."""
 
+from django.utils.translation import gettext_noop as _noop
+
 from arches.app.models import models
 from arches.db.graph_migrations.operations.base import (
     _AlterRowOperation,
@@ -11,7 +13,7 @@ from arches.db.graph_migrations.operations.base import (
 
 class CreateNode(_CreateRowOperation):
     model = models.Node
-    verbose_name = "node"
+    verbose_name = _noop("node")
 
     @property
     def _label(self):
@@ -24,9 +26,9 @@ class CreateNode(_CreateRowOperation):
 
 class AlterNode(_AlterRowOperation):
     model = models.Node
-    verbose_name = "node"
+    verbose_name = _noop("node")
 
 
 class DeleteNode(_DeleteRowOperation):
     model = models.Node
-    verbose_name = "node"
+    verbose_name = _noop("node")

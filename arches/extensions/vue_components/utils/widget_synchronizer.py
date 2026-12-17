@@ -24,7 +24,11 @@ class WidgetSynchronizer:
     ) -> WidgetMapping | None:
         widget = Widget.objects.filter(name=widget_name).first()
         if not widget:
-            raise ValueError(_(f"No widget found with the name '{widget_name}'."))
+            raise ValueError(
+                _("No widget found with the name '{widget_name}'.").format(
+                    widget_name=widget_name
+                )
+            )
 
         if not component_path:
             raise ValueError(

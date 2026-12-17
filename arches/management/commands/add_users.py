@@ -24,6 +24,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.models import Group
 from django.contrib.auth.models import Permission
 from django.utils.crypto import get_random_string
+from django.utils.translation import gettext as _
 from arches.app.utils.permission_backend import assign_perm
 from arches.app.models import models
 
@@ -45,9 +46,11 @@ class Command(BaseCommand):
                 "csv_users",
             ],
             default="test_users",
-            help="Operation Type; "
-            + "'test_users'=Creates test users"
-            + "'csv_users'=Loads users from CSV file",
+            help=_(
+                "Operation Type; "
+                "'test_users'=Creates test users"
+                "'csv_users'=Loads users from CSV file"
+            ),
         )
 
         parser.add_argument(
@@ -55,7 +58,7 @@ class Command(BaseCommand):
             "--source",
             action="store",
             dest="csv_file",
-            help="CSV file to be loaded",
+            help=_("CSV file to be loaded"),
         )
 
         parser.add_argument(
@@ -65,14 +68,14 @@ class Command(BaseCommand):
             dest="user_count",
             default=3,
             type=int,
-            help="The number of test users to add.  Not used for csv loading",
+            help=_("The number of test users to add.  Not used for csv loading"),
         )
 
         parser.add_argument(
             "-p",
             "--power-user",
             action=argparse.BooleanOptionalAction,
-            help="Whether or not to create a power user",
+            help=_("Whether or not to create a power user"),
         )
 
     def handle(self, *args, **options):
@@ -83,7 +86,9 @@ class Command(BaseCommand):
             user_count = options.get("user_count")
             if number_of_existing_users > 0:
                 print(
-                    "{number_of_existing_users} test users already exist.  Do you wish to add {user_count} new test users to Arches? (y or n):".format(
+                    _(
+                        "{number_of_existing_users} test users already exist.  Do you wish to add {user_count} new test users to Arches? (y or n):"
+                    ).format(
                         number_of_existing_users=number_of_existing_users,
                         user_count=user_count,
                     )
@@ -169,7 +174,9 @@ class Command(BaseCommand):
                     assign_perm("view_etlmodule", user, etl_modules)
                 user.save()
                 self.stdout.write(
-                    f"Added test user: {user.username}, password: {profile['password']}"
+                    _("Added test user: {username}, password: {password}").format(
+                        username=user.username, password=profile["password"]
+                    )
                 )
 
                 groups = [groups_dict[group_name] for group_name in profile["groups"]]
@@ -181,7 +188,7 @@ class Command(BaseCommand):
     def load_users_from_csv(self, options):
         csv_file = options.get("csv_file")
         if not csv_file:
-            self.stdout.write("No CSV file provided.")
+            self.stdout.write(_("No CSV file provided."))
             return
         chars = "abcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*(-_=+)"
         try:

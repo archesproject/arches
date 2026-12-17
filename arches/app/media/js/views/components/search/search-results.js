@@ -3,7 +3,7 @@ import _ from "underscore";
 import BaseFilter from "views/components/search/base-filter";
 import "bootstrap";
 import arches from "arches";
-import select2 from "select-woo";
+import "select-woo";
 import ko from "knockout";
 import koMapping from "knockout-mapping";
 import GraphModel from "models/graph";

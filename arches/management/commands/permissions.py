@@ -18,6 +18,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import Group
+from django.utils.translation import gettext as _
 from arches.app.models import models
 import arches.app.utils.permission_backend as permission_backend
 
@@ -38,7 +39,7 @@ class Command(BaseCommand):
             action="store",
             dest="permission",
             choices=["view", "add", "change", "delete"],
-            help="Permission to be added",
+            help=_("Permission to be added"),
         )
 
         parser.add_argument(
@@ -47,7 +48,7 @@ class Command(BaseCommand):
             action="store",
             dest="action",
             choices=["grant", "revoke"],
-            help="Indicate if you want to grant a permission or revoke it",
+            help=_("Indicate if you want to grant a permission or revoke it"),
         )
 
         parser.add_argument(
@@ -55,7 +56,7 @@ class Command(BaseCommand):
             "--group",
             action="store",
             dest="group",
-            help="Indicate to which group permissions will be applied",
+            help=_("Indicate to which group permissions will be applied"),
         )
 
         parser.add_argument(
@@ -64,7 +65,7 @@ class Command(BaseCommand):
             action="store",
             dest="type",
             choices=["plugin", "etlmodule"],
-            help="Type of object to which permissions will be applied",
+            help=_("Type of object to which permissions will be applied"),
         )
 
     def handle(self, *args, **options):
@@ -90,7 +91,7 @@ class Command(BaseCommand):
         try:
             permission_group = Group.objects.get(name=group)
         except Group.DoesNotExist:
-            self.stderr.write(f"{group} group does not exist")
+            self.stderr.write(_("{group} group does not exist").format(group=group))
 
         permission_type = f"{permission}_{type}"
 

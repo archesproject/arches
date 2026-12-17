@@ -1,6 +1,7 @@
 import logging
 from arches.app.models.resource import Resource
 from celery import shared_task
+from django.utils.translation import gettext as _
 
 
 @shared_task
@@ -10,6 +11,14 @@ def index_resource(resource_id):
         resource = Resource.objects.filter(pk=resource_id).get()
         resource.index()
     except Resource.DoesNotExist:
-        logger.error(f"Resource with id {resource_id} does not exist.")
+        logger.error(
+            _("Resource with id {resource_id} does not exist.").format(
+                resource_id=resource_id
+            )
+        )
     except Exception as e:
-        logger.error(f"Error indexing resource {resource_id}: {e}")
+        logger.error(
+            _("Error indexing resource {resource_id}: {error}").format(
+                resource_id=resource_id, error=e
+            )
+        )

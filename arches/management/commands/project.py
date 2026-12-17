@@ -25,6 +25,7 @@ import shutil
 from django.db import IntegrityError
 from django.core import management
 from django.core.management.base import BaseCommand, CommandError
+from django.utils.translation import gettext as _
 from arches.app.models import models
 from arches.app.models.system_settings import settings
 from arches.management.commands import utils
@@ -52,10 +53,10 @@ class Command(BaseCommand):
             if os.path.basename(module) != "__init__.py":
                 try:
                     management.call_command(cmd, "register", source=module)
-                    print("registering", module)
+                    print(_("registering"), module)
                 except IntegrityError as e:
                     management.call_command(cmd, "update", source=module)
-                    print("updating", module)
+                    print(_("updating"), module)
                     print(e)
 
     def update_extensions(self):

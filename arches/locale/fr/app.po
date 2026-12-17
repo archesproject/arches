@@ -1,0 +1,1334 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileMetadataInput.vue:108
+msgid "(required)"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:43
+msgid "[year]"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:36
+msgid "[year][\"-\"][month]"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:29
+msgid "[year][\"-\"][month][\"-\"][day]"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/components/VertexTable.vue:74
+msgid "%{axis} for vertex %{number}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useMapControls.ts:105
+msgid "%{count} place found. Use the arrow keys to choose it."
+msgid_plural "%{count} places found. Use the arrow keys to choose one."
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/FeaturePopup.vue:109
+msgid "%{current} of %{total}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ReferenceNodeLink.vue:15
+msgid "%{graphName}: %{nodeName}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/BasemapPanel/BasemapPanel.vue:72
+msgid "%{name} preview"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue:171
+msgid "%{percent}%"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:54
+msgid ""
+"A time interval with calendar month precision, beginning sometime in June "
+"2004 and ending sometime in August of 2006"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:48
+msgid ""
+"A time interval with calendar year precision, beginning sometime in 1964 and "
+"ending sometime in 2008"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:60
+msgid ""
+"A time interval with calendar year precision, beginning sometime in 2004 and "
+"ending sometime in 2005"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ActionBanner.vue:72
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ActionBanner.vue:99
+msgid "Abandon"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:89
+msgid "Accepted file types: %{acceptedFileTypeLabels}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:54
+msgid "Add a geometry by typing its vertex coordinates"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/AddValue.vue:91
+msgid "Add Alternate Label"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:49
+msgid "Add child item"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:143
+msgid "Add geometry"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:307
+msgid "Add New List"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/AddValue.vue:93
+msgid "Add Note"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/AddValue.vue:89
+msgid "Add Preferred Label"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/components/ResourceInstanceCreation.vue:107
+msgid ""
+"Add the basic details here. When you save, the new record is created right "
+"away and added to the field you're editing. To add more information later, "
+"open the new record from its link."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:320
+msgid "Add vertex"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:220
+msgid "Additional metadata"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:173
+msgid "Allow 3D (tilt & rotate)"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:112
+msgid "Alternate Label(s)"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:70
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:64
+msgid "Alternative text"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:154
+msgid "app name_controlled_lists"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:92
+msgid "Apply buffer to %{label}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:261
+msgid ""
+"Are you sure you want to delete %{numItems} item (including all children)?"
+msgid_plural ""
+"Are you sure you want to delete %{numItems} items (including all children)?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:78
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:67
+msgid "Attribution"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:30
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:31
+msgid "Basemap"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:185
+msgid "Buffer"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:233
+msgid "Buffer distance for %{label}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:178
+msgid "Buffer settings for %{label}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:245
+msgid "Buffer unit for %{label}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:170
+msgid "Camera"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:161
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:159
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:275
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:139
+#: arches/extensions/vue_components/src/arches_vue_components/generics/GenericCard/components/GenericCardEditor.vue:390
+msgid "Cancel"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:126
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListCharacteristic.vue:131
+msgid "Cancel edit"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:286
+msgid "Center"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:125
+msgid "Center map on the focused vertex"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:131
+msgid "Center map on this geometry"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:52
+msgid "Change item parent"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:84
+msgid "Change note"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:116
+msgid "Choose File"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue:102
+msgid "Clear overlay filter"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/GeocoderControls.vue:39
+msgid "Clear search"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue:110
+msgid "Clear the filter to reorder overlays."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:60
+msgid "Click on the map to place a point."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:66
+msgid "Click to add vertices, click the first point to close the polygon."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:63
+msgid "Click to add vertices, double-click to finish."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/FeaturePopup.vue:137
+msgid "Close"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/FloatingPanel.vue:54
+msgid "Close panel"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/PresentationControls.vue:59
+msgid "Collapse all"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:78
+msgid "Collapse all groups"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/MapComponent.vue:170
+msgid "Collapse map"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:267
+msgid "Confirm deletion"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:244
+msgid "Coordinate display mode"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:74
+msgid "Coordinate system"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:205
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:52
+msgid "Coordinates"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:247
+msgid "Copy failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:434
+msgid "Copy here"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:57
+msgid "Could not parse \"%{fileName}\" — %{reason}."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/components/ResourceInstanceCreation.vue:65
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceMultiselectWidget/components/ResourceInstanceMultiselectWidgetEditor.vue:309
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceSelectWidget/components/ResourceInstanceSelectWidgetEditor.vue:263
+msgid "Create a new %{graphName}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:38
+msgid "Create a new list or list item if it already exists"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:31
+msgid "Decimal degrees"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:68
+msgid "Definition"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:32
+msgid "Degrees, minutes, seconds"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:385
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:402
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:270
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:338
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:217
+msgid "Delete"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:218
+msgid "Delete %{label}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:378
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:425
+msgid "Delete controls"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:340
+msgid "Delete multiple"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:114
+msgid "Delete Multiple"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:109
+msgid "Describe the image for people who cannot see it."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:74
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:92
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:66
+msgid "Description"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:33
+msgid "Do nothing if the list or list item already exists"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:143
+msgid "Done"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:82
+msgid "Drag & drop files here or click to browse"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:122
+msgid "Drag and drop a GeoJSON, KML, or shapefile here to add its geometry."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue:100
+msgid "Drag to reorder"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:36
+msgid "Duplicate"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListEditor.vue:36
+msgid "Dynamic"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapStatusBar/MapStatusBar.vue:69
+msgid "E %{easting}, N %{northing}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateEditor.ts:127
+msgid "Easting"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:105
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListCharacteristic.vue:110
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:196
+msgid "Edit"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:198
+msgid "Edit %{label}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:208
+msgid "Edit coordinates for %{label}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ReferenceNodeLink.vue:28
+msgid "Edit graph"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:109
+msgid "Editing <strong>%{label}</strong>"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:80
+msgid "Editorial note"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/EDTFWidgetEditor.vue:60
+msgid "EDTF Formatting"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:93
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:94
+msgid "Enter a URI"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateEditor.ts:293
+msgid "Enter a valid number for every X and Y field."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:125
+msgid "Enter alternative text for %{fileName}."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/URLWidget/components/URLWidgetEditor.vue:48
+msgid "Enter URL Label..."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/URLWidget/components/URLWidgetEditor.vue:58
+msgid "Enter URL..."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:85
+msgid "Entire date (year-month-day) uncertain and approximate"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:72
+msgid "Example"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/ControlledListsMain.vue:78
+msgid "Exit without saving"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/PresentationControls.vue:51
+msgid "Expand all"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:76
+msgid "Expand all groups"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/MapComponent.vue:178
+msgid "Expand map"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:166
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:324
+msgid "Export"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:99
+msgid "Export Controlled Lists"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:325
+msgid "Export lists"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:116
+msgid "Extended Date/Time Formats (EDTF)"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListCharacteristic.vue:90
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RadioBooleanWidget/components/RadioBooleanWidgetViewer.vue:20
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/SwitchWidget/components/SwitchWidgetViewer.vue:20
+msgid "False"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts:30
+msgid "Feature %{count}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDrawnFeatures.ts:271
+msgid "Feature limit reached"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:75
+msgid "Feet"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:147
+msgid "Filename (optional)"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue:93
+msgid "Filter overlays"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue:92
+msgid "Filter overlays..."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceMultiselectWidget/components/ResourceInstanceMultiselectWidgetEditor.vue:278
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceSelectWidget/components/ResourceInstanceSelectWidgetEditor.vue:230
+msgid "Filter Resources"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:58
+msgid "Find"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:91
+msgid "Format"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/components/GeoJsonTextEditor.vue:52
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:102
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:130
+msgid "GeoJSON"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryList.vue:53
+msgid "Geometries"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:217
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:116
+msgid "Geometry type"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateGeoJsonText.ts:109
+msgid "Geometry type must stay %{kind} while editing this shape."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/ControlledListsMain.vue:83
+msgid "Go back"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemHeader.vue:26
+msgid "Guide Item"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemType.vue:47
+msgid "Guide item?"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:76
+msgid "History note"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:45
+msgid "If a list already exists, replace it with the new one"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemType.vue:23
+msgid ""
+"If this item should only display as an intermediate grouping in the list "
+"hierarchy, mark it as a guide item to prevent it from being chosen by a user."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:31
+msgid "Ignore"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:202
+msgid "Image deletion failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemImages.vue:61
+msgid "Image upload failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemImages.vue:70
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:37
+msgid "Images"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:37
+msgid "Imperial (mi / ft)"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:87
+msgid "Import Controlled Lists from SKOS File"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:146
+msgid "Import from SKOS"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ActionBanner.vue:79
+msgid "Include children (copy only)?"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemHeader.vue:26
+msgid "Indexable Item"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:59
+msgid "invalid file"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:56
+msgid "Item"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:295
+msgid "Item creation failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:234
+msgid "Item deletion failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ListHeader.vue:39
+msgid "Item Editor > %{itemLabel}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemType.vue:44
+msgid "Item Type"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:74
+msgid "Kilometers"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:52
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:58
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/PresentationControls.vue:73
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/RichTextWidgetEditor.vue:129
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/TextWidget/components/TextWidgetEditor.vue:174
+msgid "Language"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileMetadataInput.vue:76
+msgid "Language for %{fieldLabel}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateEditor.ts:129
+msgid "Latitude"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:43
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:44
+msgid "Legend"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateGeoJsonText.ts:73
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useGeometryKindOptions.ts:33
+msgid "Line"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts:22
+msgid "Line %{count}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/components/GeoJsonTextEditor.vue:68
+msgid "Line %{line}: %{message}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListEditor.vue:23
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:55
+msgid "List"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:367
+msgid "List creation failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:246
+msgid "List deletion failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ListHeader.vue:30
+msgid "List Editor"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ListHeader.vue:33
+msgid "List Editor > %{listName}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:79
+msgid "List Item URI"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListEditor.vue:42
+msgid "List used by these nodes"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:301
+msgid "Lists Manager"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateEditor.ts:129
+msgid "Longitude"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:150
+msgid "Map behavior"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapHeader.vue:61
+msgid "Map tools"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:23
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:24
+msgid "Map Tools"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:100
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:49
+msgid "Maximum number of files reached."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/AddMetadata.vue:80
+msgid "Metadata"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:138
+msgid "Metadata deletion failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:108
+msgid "Metadata save failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:50
+msgid "Metadata type"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:73
+msgid "Meters"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:36
+msgid "Metric (km / m)"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:76
+msgid "Miles"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue:125
+msgid "Move %{name} down"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue:114
+msgid "Move %{name} up"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:427
+msgid "Move here"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:51
+msgid "Move item down"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:50
+msgid "Move item up"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts:24
+msgid "Multiline %{count}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts:20
+msgid "Multipoint %{count}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts:28
+msgid "Multipolygon %{count}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateGeoJsonText.ts:88
+msgid "Must be a GeoJSON Feature with a geometry."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListEditor.vue:31
+msgid "Name"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/FeaturePopup.vue:128
+msgid "Next feature"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemImages.vue:114
+msgid "No images."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:136
+msgid ""
+"No layers currently visible. Switch to the Overlays panel to turn some on."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue:140
+msgid "No overlays are available."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue:135
+msgid "No overlays match \"%{filter}\""
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useMapControls.ts:112
+msgid "No places found."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/URLWidget/components/URLWidgetViewer.vue:26
+msgid "No URL provided"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:52
+msgid "No usable Point/Line/Polygon geometry found in \"%{fileName}\"."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListEditor.vue:55
+msgid "None"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateEditor.ts:127
+msgid "Northing"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:88
+msgid "Note"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:59
+msgid "Note type"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:119
+msgid "Notes"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDrawnFeatures.ts:272
+msgid "Only %{max} feature(s) can be drawn on this map."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue:192
+msgid "Opacity for %{name}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue:163
+msgid "Opacity settings for %{name}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemImages.vue:105
+msgid "Optionally, add images that illustrate this item."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:82
+msgid ""
+"Optionally, provide a URI for your list item. Useful if your list item is "
+"formally defined in a thesaurus or authority document."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:113
+msgid ""
+"Optionally, you can provide additional labels for your list item. Useful if "
+"you want to make searching for labels with synonyms or common misspellings "
+"of your preferred label(s) easier."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:120
+msgid "Optionally, you can provide notes for your list item."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:52
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:36
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:37
+msgid "Overlays"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:43
+msgid "Overwrite"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:124
+msgid "Overwrite Options"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:263
+msgid "Please refresh to see the copied item"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateGeoJsonText.ts:70
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useGeometryKindOptions.ts:30
+msgid "Point"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts:18
+msgid "Point %{count}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateGeoJsonText.ts:75
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useGeometryKindOptions.ts:34
+msgid "Polygon"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts:26
+msgid "Polygon %{count}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:105
+msgid "Preferred Label(s)"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/URLWidget/components/URLWidgetEditor.vue:61
+msgid "Preview"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/FeaturePopup.vue:121
+msgid "Previous feature"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:106
+msgid "Provide at least one preferred label and language for your list item."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:197
+msgid ""
+"Read-only — every entry mirrors an overlay currently switched on in "
+"Overlays. Toggle something off there and it disappears from here immediately."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:30
+msgid "Refers to the calendar date 2021 April 12th with day precision"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:37
+msgid "Refers to the calendar month April 2021 with month precision"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:44
+msgid "Refers to the year 2021 with year precision"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:177
+msgid "Remove %{fileName}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryList.vue:57
+msgid "Remove all"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:90
+msgid "Remove buffer from %{label}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/components/VertexTable.vue:92
+msgid "Remove vertex"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/components/VertexTable.vue:96
+msgid "Remove vertex %{number}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/FeaturePopup.vue:217
+msgid "Report"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:153
+msgid "Require Ctrl/Cmd + scroll to zoom"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:45
+msgid "Resource geometries"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:354
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:398
+msgid "Row edit controls"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/generics/GenericCard/components/GenericCardEditor.vue:381
+msgid "Save"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:118
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListCharacteristic.vue:123
+msgid "Save edit"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemType.vue:34
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemURI.vue:56
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListCharacteristic.vue:64
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListSearchable.vue:47
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/MoveRow.vue:170
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:212
+msgid "Save failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:64
+msgid "Scope note"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor.vue:296
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/GeocoderControls.vue:47
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:137
+msgid "Search"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useMapControls.ts:92
+msgid "Search for a place"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:137
+msgid "Search lists..."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceMultiselectWidget/components/ResourceInstanceMultiselectWidgetEditor.vue:144
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceMultiselectWidget/components/ResourceInstanceMultiselectWidgetEditor.vue:62
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceSelectWidget/components/ResourceInstanceSelectWidgetEditor.vue:143
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceSelectWidget/components/ResourceInstanceSelectWidgetEditor.vue:60
+msgid "Search returned no results"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListSearchable.vue:59
+msgid "Searchable?"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useMapControls.ts:99
+msgid "Searching for places…"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceMultiselectWidget/components/ResourceInstanceMultiselectWidgetEditor.vue:105
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceSelectWidget/components/ResourceInstanceSelectWidgetEditor.vue:95
+msgid "Searching..."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:75
+msgid ""
+"Select a geometry type above to draw another shape, or select one below to "
+"move it or edit its vertices."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:71
+msgid ""
+"Select a geometry type above, then click on the map to begin drawing — or "
+"use Coordinates to type vertices instead."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ActionBanner.vue:94
+msgid "Select additional items to delete"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:128
+msgid "Select controlled list(s) to export"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/PresentationControls.vue:68
+msgid "Select language for labels"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/RichTextWidgetEditor.vue:126
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/TextWidget/components/TextWidgetEditor.vue:171
+msgid "Select language for node value"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:135
+msgid "Select list(s)"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ActionBanner.vue:56
+msgid "Selecting new parent for: %{item}"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:49
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:50
+msgid "Settings"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:64
+msgid "Show cursor coordinates"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:140
+msgid "Show place search"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:132
+msgid "Show zoom level"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useMapControls.ts:122
+msgid "Showing %{placeName}."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:109
+msgid "SKOS File"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:129
+msgid "Some common encodings:"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:260
+msgid "Spatial reference system"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:72
+msgid ""
+"Spring, 2001. The values 21, 22, 23, 24 may be used used to signify "
+"\"Spring\", \"Summer\", \"Autumn\", \"Winter\", respectively, in place of a "
+"month value (01 through 12) for a year-and-month format string"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:162
+msgid ""
+"Starts from this map's default configuration — changing it here only affects "
+"your current session."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:61
+msgid "Status bar"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:122
+msgid ""
+"The EDTF datatype allows you to describe dates (even uncertain dates). You "
+"can find a summary of the standard here: EDTF Date Specfication (Library of "
+"Congress)"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useMapControls.ts:116
+msgid "The place search failed. Try again later."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:142
+msgid ""
+"The search box in the top-right corner of the map, for finding a place by "
+"name."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:66
+msgid ""
+"The year -100000. \"Y\" may be used at the beginning of the date string to "
+"signify that the date is a year, when (and only when) the year exceeds four "
+"digits, i.e. for years later than 9999 or earlier than -9999."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/generics/GenericWidget/components/GenericWidgetLabel.vue:26
+msgid "This field is required."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:66
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:65
+msgid "Title"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:59
+msgid "Too many matches to display. Please refine your query."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/PresentationControls.vue:36
+msgid "Tree controls"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RadioBooleanWidget/components/RadioBooleanWidgetViewer.vue:17
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/SwitchWidget/components/SwitchWidgetViewer.vue:17
+msgid "True"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/GeocoderControls.vue:55
+msgid "Type a place name, then press Enter or select Search."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:64
+msgid "Unable to export"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:153
+msgid "Unable to fetch children"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:124
+msgid "Unable to fetch lists"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:75
+msgid "Unable to import SKOS file"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/FileListWidgetEditor.vue:233
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/TextWidget/components/TextWidgetEditor.vue:156
+msgid "Unable to load languages: %{message}"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:205
+msgid "Unable to load list for move"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:89
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:190
+msgid "Unable to load list for multi-select"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:163
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:287
+msgid "Unable to refresh lists"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceMultiselectWidget/components/ResourceInstanceMultiselectWidgetEditor.vue:193
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ResourceInstanceSelectWidget/components/ResourceInstanceSelectWidgetEditor.vue:274
+msgid "Unavailable resource"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:295
+msgid "Undo"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:132
+msgid "Undo the last edit"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:126
+msgid "Undo the last vertex edit"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:108
+msgid "Units"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/ControlledListsMain.vue:75
+msgid "Unsaved changes"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:46
+msgid ""
+"Unsupported file type \"%{fileName}\". Accepted file types: %{fileTypes}."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateGeoJsonText.ts:99
+msgid ""
+"Unsupported geometry type \"%{type}\" — only Point, LineString, and Polygon "
+"are supported."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:140
+msgid "Update geometry"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemImages.vue:86
+msgid "Upload an image"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:130
+msgid "Upload file"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:164
+msgid "Upload File"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:79
+msgid "Upload Files"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/URLWidget/components/URLWidgetEditor.vue:51
+msgid "URL"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/URLWidget/components/URLWidgetEditor.vue:43
+msgid "URL Label"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ControlledListSplash.vue:23
+msgid ""
+"Use the Controlled List Manager to create new lists of controlled "
+"vocabularies, or update an existing list by selecting it from the tree in "
+"the sidebar. Use Arches Designer to select which node(s) in a model can use "
+"a list."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:51
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:57
+msgid "Value"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:193
+msgid "Value deletion failed"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:165
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:313
+msgid "Value save failed"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:101
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:124
+msgid "Vertices"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ControlledListSplash.vue:17
+msgid "Welcome to Arches' Controlled List Manager"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:175
+msgid ""
+"When off, the map stays flat and north-up — drag-to-tilt and drag-to-rotate "
+"are disabled, and any existing tilt/rotation resets."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:155
+msgid ""
+"When on, scrolling over the map with a plain mouse wheel scrolls the page "
+"instead of zooming the map — hold Ctrl (or ⌘ on Mac) while scrolling to zoom."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:77
+msgid "Yards"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:78
+msgid "Year uncertain (possibly the year 1984, but not definitely)"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/ControlledListsMain.vue:72
+msgid "You have unsaved changes. Are you sure you want to leave?"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/components/ResourceInstanceCreation.vue:99
+msgid "You're creating a new %{graphName}."
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapStatusBar/MapStatusBar.vue:45
+msgid "Zoom %{zoom}"
+msgstr ""

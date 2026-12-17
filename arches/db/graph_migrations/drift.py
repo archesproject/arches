@@ -6,6 +6,7 @@ merge and would misreport i18n fields.
 import collections
 
 from django.core.exceptions import FieldDoesNotExist
+from django.utils.translation import gettext as _, ngettext
 
 from arches.app.models import models
 from arches.db.graph_migrations.operations.base import (
@@ -83,8 +84,11 @@ def missing_references(plan, using):
             found.append(
                 Problem(
                     "reference",
-                    f"{model.__name__} {primary_key}, used by "
-                    f"{migration.app_label}.{migration.name}",
+                    _("{model} {key}, used by {migration}").format(
+                        model=model.__name__,
+                        key=primary_key,
+                        migration=f"{migration.app_label}.{migration.name}",
+                    ),
                 )
             )
     return found
@@ -102,7 +106,9 @@ def reverse_problems(plan, using):
                 found.append(
                     Problem(
                         "destructive",
-                        f"{label}: graph {operation.graphid} has resources",
+                        _("{migration}: graph {graph} has resources").format(
+                            migration=label, graph=operation.graphid
+                        ),
                     )
                 )
             elif isinstance(operation, CreateNodeGroup):
@@ -115,15 +121,25 @@ def reverse_problems(plan, using):
                     found.append(
                         Problem(
                             "orphans",
-                            f"{label}: nodegroup {operation._pk} has {tile_count} tiles",
+                            ngettext(
+                                "{migration}: nodegroup {nodegroup} has {count} tile",
+                                "{migration}: nodegroup {nodegroup} has {count} tiles",
+                                tile_count,
+                            ).format(
+                                migration=label,
+                                nodegroup=operation._pk,
+                                count=tile_count,
+                            ),
                         )
                     )
             elif isinstance(operation, DeleteMisparentedTiles):
                 found.append(
                     Problem(
                         "unrestored",
-                        f"{label}: {operation.describe()}. Its remaining tiles have parents in "
-                        "the new parent nodegroup, so they will not fit once it moves back",
+                        _(
+                            "{migration}: {operation}. Its remaining tiles have parents in "
+                            "the new parent nodegroup, so they will not fit once it moves back"
+                        ).format(migration=label, operation=operation.describe()),
                     )
                 )
             elif isinstance(operation, (DeleteTilesForNodeGroup, RemoveNodeFromTiles)):
@@ -208,9 +224,17 @@ def _recreated(transitions):
 def _mismatch_problem(migration, model, primary_key, expected):
     label = f"{migration.app_label}.{migration.name}"
     if expected:
-        return Problem("missing", f"{label}: {model.__name__} {primary_key} is missing")
+        return Problem(
+            "missing",
+            _("{migration}: {model} {key} is missing").format(
+                migration=label, model=model.__name__, key=primary_key
+            ),
+        )
     return Problem(
-        "present", f"{label}: {model.__name__} {primary_key} is already here"
+        "present",
+        _("{migration}: {model} {key} is already here").format(
+            migration=label, model=model.__name__, key=primary_key
+        ),
     )
 
 

@@ -7,6 +7,7 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.db import DEFAULT_DB_ALIAS, connections
 from django.db.migrations.exceptions import AmbiguityError
+from django.utils.translation import gettext as _
 
 from arches.app.models import models
 from arches.app.models.graph import Graph
@@ -19,38 +20,42 @@ from arches.db.graph_migrations.operations.resource import SetResourcePublicatio
 
 
 class Command(BaseCommand):
-    help = "Applies graph migrations for Arches applications."
+    @property
+    def help(self):
+        return _("Applies graph migrations for Arches applications.")
 
     PLAN_DETAIL_LIMIT = 25
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "app_label", nargs="?", help="App label of an Arches application."
+            "app_label", nargs="?", help=_("App label of an Arches application.")
         )
         parser.add_argument(
             "migration_name",
             nargs="?",
-            help="Migration to bring the app to, or 'zero' to unapply all.",
+            help=_("Migration to bring the app to, or 'zero' to unapply all."),
         )
         parser.add_argument(
             "--database",
             default=DEFAULT_DB_ALIAS,
-            help="Database to migrate. Defaults to the 'default' database.",
+            help=_("Database to migrate. Defaults to the 'default' database."),
         )
         parser.add_argument(
             "--fake",
             action="store_true",
-            help="Record migrations as applied without running them.",
+            help=_("Record migrations as applied without running them."),
         )
         parser.add_argument(
             "--force",
             action="store_true",
-            help="Go ahead where a refusal offers --force: skip changes to what is no longer here, discard unpublished Graph Designer changes, unapply nodegroups that still have tiles, mark tile changes as applied without running them, or start from the earliest migration this database's graph matches.",
+            help=_(
+                "Go ahead where a refusal offers --force: skip changes to what is no longer here, discard unpublished Graph Designer changes, unapply nodegroups that still have tiles, mark tile changes as applied without running them, or start from the earliest migration this database's graph matches."
+            ),
         )
         parser.add_argument(
             "--plan",
             action="store_true",
-            help="Print the operations that would run, and exit.",
+            help=_("Print the operations that would run, and exit."),
         )
 
     def handle(self, *args, **options):
@@ -71,7 +76,9 @@ class Command(BaseCommand):
                 f"{app}: {', '.join(names)}" for app, names in conflicts.items()
             )
             raise CommandError(
-                f"More than one graph migration is the latest in its app ({described}), usually because two branches each added one. Make one depend on the other, then run this command again."
+                _(
+                    "More than one graph migration is the latest in its app ({described}), usually because two branches each added one. Make one depend on the other, then run this command again."
+                ).format(described=described)
             )
 
         self._warn_about_missing_files(executor.loader)
@@ -87,7 +94,7 @@ class Command(BaseCommand):
             self._refuse_half_reversals(plan)
         if not plan:
             if self.verbosity >= 1:
-                self.stdout.write("No graph migrations to apply.")
+                self.stdout.write(_("No graph migrations to apply."))
             return
 
         self._refuse_missing_references(plan)
@@ -123,7 +130,11 @@ class Command(BaseCommand):
             return graph.leaf_nodes()
 
         if app_label not in executor.loader.migrated_apps:
-            raise CommandError(f"App '{app_label}' does not have graph migrations.")
+            raise CommandError(
+                _("App '{app_label}' does not have graph migrations.").format(
+                    app_label=app_label
+                )
+            )
 
         if migration_name is None:
             return graph.leaf_nodes(app_label)
@@ -137,11 +148,15 @@ class Command(BaseCommand):
             )
         except AmbiguityError:
             raise CommandError(
-                f"More than one graph migration matches '{migration_name}' in app '{app_label}'. Give a more specific prefix."
+                _(
+                    "More than one graph migration matches '{migration_name}' in app '{app_label}'. Give a more specific prefix."
+                ).format(migration_name=migration_name, app_label=app_label)
             )
         except KeyError:
             raise CommandError(
-                f"Cannot find a graph migration matching '{migration_name}' for app '{app_label}'."
+                _(
+                    "Cannot find a graph migration matching '{migration_name}' for app '{app_label}'."
+                ).format(migration_name=migration_name, app_label=app_label)
             )
         return [(app_label, migration.name)]
 
@@ -158,7 +173,9 @@ class Command(BaseCommand):
         )
         self.stderr.write(
             self.style.WARNING(
-                f"This database has applied these graph migrations, but their files are missing:\n  {missing_names}\nRestore them, for example by checking out the branch that has them."
+                _(
+                    "This database has applied these graph migrations, but their files are missing:\n  {missing_names}\nRestore them, for example by checking out the branch that has them."
+                ).format(missing_names=missing_names)
             )
         )
 
@@ -172,11 +189,15 @@ class Command(BaseCommand):
             for app_label in app_labels
         )
         self._refuse(
-            "These graph migrations use records this database does not have:\n  "
-            + "\n  ".join(problem.message for problem in problems)
-            + "\nGraph migrations do not create ontologies, widgets, card components and "
-            "the like; installing the application's package does. To install it and try "
-            f"again, run:\n  {install_commands}\n  {self._command(self.app_label, self.target, fake=self.fake)}"
+            _(
+                "These graph migrations use records this database does not have:\n  {problems}\nGraph migrations do not create ontologies, widgets, card components and "
+                "the like; installing the application's package does. To install it and try "
+                "again, run:\n  {install_commands}\n  {command}"
+            ).format(
+                problems="\n  ".join(problem.message for problem in problems),
+                install_commands=install_commands,
+                command=self._command(self.app_label, self.target, fake=self.fake),
+            )
         )
 
     def _refuse_destructive_reversals(self, plan):
@@ -184,21 +205,26 @@ class Command(BaseCommand):
         destructive = [problem for problem in problems if problem.kind == "destructive"]
         if destructive:
             self._refuse(
-                "Unapplying these graph migrations would delete a graph that has "
-                "resources, along with every resource and tile on it:\n  "
-                + "\n  ".join(problem.message for problem in destructive)
-                + "\nTo keep the graph, unapply only the migrations after the one that creates it."
+                _(
+                    "Unapplying these graph migrations would delete a graph that has "
+                    "resources, along with every resource and tile on it:\n  {problems}"
+                    "\nTo keep the graph, unapply only the migrations after the one that creates it."
+                ).format(
+                    problems="\n  ".join(problem.message for problem in destructive)
+                )
             )
         orphans = [problem for problem in problems if problem.kind == "orphans"]
         if orphans:
-            message = (
+            message = _(
                 "Unapplying these graph migrations would delete nodegroups that still "
-                "have tiles, leaving those tiles orphaned:\n  "
-                + "\n  ".join(problem.message for problem in orphans)
-            )
+                "have tiles, leaving those tiles orphaned:\n  {problems}"
+            ).format(problems="\n  ".join(problem.message for problem in orphans))
             if not self.force:
                 self._refuse(
-                    f"{message}\nTo unapply them anyway, run:\n  {self._command(self.app_label, self.target, force=True)}"
+                    _("{message}\nTo unapply them anyway, run:\n  {command}").format(
+                        message=message,
+                        command=self._command(self.app_label, self.target, force=True),
+                    )
                 )
             self._warn(message)
 
@@ -210,9 +236,12 @@ class Command(BaseCommand):
         ]
         if unrestored:
             self._warn(
-                "Unapplying these graph migrations puts the graph back, but not "
-                "the tiles or values they deleted:\n  "
-                + "\n  ".join(problem.message for problem in unrestored)
+                _(
+                    "Unapplying these graph migrations puts the graph back, but not "
+                    "the tiles or values they deleted:\n  {problems}"
+                ).format(
+                    problems="\n  ".join(problem.message for problem in unrestored)
+                )
             )
 
     def _refuse_discarding_unpublished_drafts(self, plan):
@@ -226,15 +255,20 @@ class Command(BaseCommand):
         )
         if not slugs:
             return
-        message = (
+        message = _(
             "These graphs have unpublished changes in the Graph Designer, which this "
-            "run would discard:\n  " + "\n  ".join(slugs)
-        )
+            "run would discard:\n  {slugs}"
+        ).format(slugs="\n  ".join(slugs))
         if self.force:
             self._warn(message)
             return
         self._refuse(
-            f"{message}\nPublish or revert them in the Graph Designer, then run this command again. To discard them instead, run:\n  {self._command(self.app_label, self.target, force=True)}"
+            _(
+                "{message}\nPublish or revert them in the Graph Designer, then run this command again. To discard them instead, run:\n  {command}"
+            ).format(
+                message=message,
+                command=self._command(self.app_label, self.target, force=True),
+            )
         )
 
     def _refuse_faking_work(self, plan):
@@ -247,16 +281,21 @@ class Command(BaseCommand):
             ]
             if not with_data:
                 return
-            message = (
+            message = _(
                 "Marking these graph migrations as unapplied without reversing them "
-                "would leave the changes they made to tiles and resources in place:\n  "
-                + "\n  ".join(self._label(migration) for migration in with_data)
+                "would leave the changes they made to tiles and resources in place:\n  {migrations}"
+            ).format(
+                migrations="\n  ".join(
+                    self._label(migration) for migration in with_data
+                )
             )
             if self.force:
                 self._warn(message)
                 return
             self._refuse(
-                f"{message}\nTo undo those changes as well, run:\n  {self._command(self.app_label, self.target)}"
+                _("{message}\nTo undo those changes as well, run:\n  {command}").format(
+                    message=message, command=self._command(self.app_label, self.target)
+                )
             )
             return
 
@@ -264,11 +303,12 @@ class Command(BaseCommand):
         for app_label, migrations in self._forward_migrations_by_app(plan).items():
             fit = self._fit(migrations)
             if fit.position is None:
-                message = (
+                message = _(
                     "This database's graph does not match the graph as it was after "
                     "any of these graph migrations, so they cannot be marked as applied "
-                    "without running them:\n  "
-                    + "\n  ".join(problem.message for problem in fit.problems)
+                    "without running them:\n  {problems}"
+                ).format(
+                    problems="\n  ".join(problem.message for problem in fit.problems)
                 )
                 if self.force:
                     self._warn(message)
@@ -287,11 +327,11 @@ class Command(BaseCommand):
             return
         if self.app_label is None:
             commands.append(self._command(fake=True, force=self.force))
-        message = (
+        message = _(
             "Some of these graph migrations still have changes to make to this "
             "database. Marking them as applied without running them would skip those "
-            "changes for good:\n  " + "\n  ".join(reasons)
-        )
+            "changes for good:\n  {reasons}"
+        ).format(reasons="\n  ".join(reasons))
         if self.force:
             self._warn(message)
             return
@@ -327,38 +367,42 @@ class Command(BaseCommand):
             return
         if self.app_label is None:
             commands.append(self._command(force=self.force))
-        message = (
+        message = _(
             "It looks like these graph migrations have already been applied to "
-            "this database but not recorded:\n  " + "\n  ".join(recorded)
-        )
+            "this database but not recorded:\n  {migrations}"
+        ).format(migrations="\n  ".join(recorded))
         if to_apply:
-            message += (
-                "\nThese still have changes to make here, so they need to run:\n  "
-                + "\n  ".join(to_apply)
-            )
+            message += _(
+                "\nThese still have changes to make here, so they need to run:\n  {migrations}"
+            ).format(migrations="\n  ".join(to_apply))
         self._refuse(
             f"{message}\n{self._directions(commands)}\n  " + "\n  ".join(commands)
         )
 
     def _refuse_diverged(self, problems):
         if all(problem.kind == "missing" for problem in problems):
-            message = (
+            message = _(
                 "This database's graph has been edited since these graph migrations "
                 "were made. Some of what they change or delete is no longer here, so "
-                "those changes would be skipped:\n  "
-                + "\n  ".join(problem.message for problem in problems)
-            )
+                "those changes would be skipped:\n  {problems}"
+            ).format(problems="\n  ".join(problem.message for problem in problems))
             if self.force:
                 self._warn(message)
                 return
             self._refuse(
-                f"{message}\nRestore them in the Graph Designer, then run this command again. To apply everything else anyway, run:\n  {self._command(self.app_label, self.target, force=True)}"
+                _(
+                    "{message}\nRestore them in the Graph Designer, then run this command again. To apply everything else anyway, run:\n  {command}"
+                ).format(
+                    message=message,
+                    command=self._command(self.app_label, self.target, force=True),
+                )
             )
         self._refuse(
-            "This database's graph has been edited since these graph migrations were "
-            "made, and no longer matches the graph as it was after any of them:\n  "
-            + "\n  ".join(problem.message for problem in problems)
-            + "\nUndo those edits in the Graph Designer so the graph matches, then run this command again."
+            _(
+                "This database's graph has been edited since these graph migrations were "
+                "made, and no longer matches the graph as it was after any of them:\n  {problems}"
+                "\nUndo those edits in the Graph Designer so the graph matches, then run this command again."
+            ).format(problems="\n  ".join(problem.message for problem in problems))
         )
 
     def _fit(self, migrations):
@@ -373,19 +417,26 @@ class Command(BaseCommand):
         candidates = []
         for position in fit.ambiguous:
             if position == 0:
-                where = "none of them"
+                where = _("none of them")
             else:
-                where = f"up to {self._label(migrations[position - 1])}"
+                where = _("up to {migration}").format(
+                    migration=self._label(migrations[position - 1])
+                )
             commands = self._commands(
                 app_label, self._steps(migrations, position), force=position == 0
             )
-            candidates.append(f"If it had {where}:\n  " + "\n  ".join(commands))
+            candidates.append(
+                _("If it had {where}:\n  {commands}").format(
+                    where=where, commands="\n  ".join(commands)
+                )
+            )
         self._refuse(
-            "This database's graph matches the graph as it was after more than one of "
-            "these graph migrations, because the ones in between delete and recreate "
-            "the same rows. Running from the wrong one would destroy data, so run the "
-            "commands for the last migration this database actually had.\n"
-            + "\n".join(candidates)
+            _(
+                "This database's graph matches the graph as it was after more than one of "
+                "these graph migrations, because the ones in between delete and recreate "
+                "the same rows. Running from the wrong one would destroy data, so run the "
+                "commands for the last migration this database actually had.\n{candidates}"
+            ).format(candidates="\n".join(candidates))
         )
 
     def _steps(self, migrations, position):
@@ -403,7 +454,9 @@ class Command(BaseCommand):
             elif "schema" in scopes:
                 if applying or self._has_pending_work(migration):
                     self._refuse(
-                        f"{self._label(migration)} is partly applied to this database: its graph changes are here, but its changes to tiles and resources are not. It mixes both, so it was written by hand; finish or undo it by hand."
+                        _(
+                            "{migration} is partly applied to this database: its graph changes are here, but its changes to tiles and resources are not. It mixes both, so it was written by hand; finish or undo it by hand."
+                        ).format(migration=self._label(migration))
                     )
                 action = "record"
             elif applying or self._has_pending_work(migration):
@@ -451,12 +504,12 @@ class Command(BaseCommand):
 
     def _directions(self, commands):
         if all(" --fake" in command for command in commands):
-            return "To mark them as applied without running them, run:"
+            return _("To mark them as applied without running them, run:")
         if any(" --fake" in command for command in commands):
-            return (
+            return _(
                 "To mark the ones already applied and run the rest, run these in order:"
             )
-        return "To apply them instead, run:"
+        return _("To apply them instead, run:")
 
     def _reason(self, migration, beyond):
         if beyond:
@@ -527,7 +580,9 @@ class Command(BaseCommand):
         ):
             self.stdout.write(
                 self.style.NOTICE(
-                    "Search results may be out of date for any resource model: these graph migrations changed data that is not tied to particular ones. To reindex everything, run:\n  python manage.py es reindex_database"
+                    _(
+                        "Search results may be out of date for any resource model: these graph migrations changed data that is not tied to particular ones. To reindex everything, run:\n  python manage.py es reindex_database"
+                    )
                 )
             )
             return
@@ -546,7 +601,9 @@ class Command(BaseCommand):
         graphids = ",".join(str(graphid) for graphid, _slug in resource_models)
         self.stdout.write(
             self.style.NOTICE(
-                f"Search results for these resource models are now out of date:\n  {slugs}\nTo reindex them, run:\n  python manage.py es index_resources_by_type -rt {graphids}"
+                _(
+                    "Search results for these resource models are now out of date:\n  {slugs}\nTo reindex them, run:\n  python manage.py es index_resources_by_type -rt {graphids}"
+                ).format(slugs=slugs, graphids=graphids)
             )
         )
 
@@ -572,18 +629,25 @@ class Command(BaseCommand):
             if not irreversible:
                 continue
             operation = irreversible[0]
-            message = f"{migration.app_label}.{migration.name} cannot be unapplied: {operation.describe()} is irreversible."
+            message = _(
+                "{migration} cannot be unapplied: {operation} is irreversible."
+            ).format(
+                migration=f"{migration.app_label}.{migration.name}",
+                operation=operation.describe(),
+            )
             if isinstance(operation, (PublishGraph, SetResourcePublication)):
-                message += " Unapplying the migrations after it would leave the graph and its resources on different publications."
+                message += _(
+                    " Unapplying the migrations after it would leave the graph and its resources on different publications."
+                )
             elif isinstance(operation, RunGraphPython):
-                message += " It has no reverse_code."
+                message += _(" It has no reverse_code.")
             raise CommandError(message)
 
     def _print_plan(self, plan):
         if not plan:
-            self.stdout.write("No graph migrations to apply.")
+            self.stdout.write(_("No graph migrations to apply."))
             return
-        self.stdout.write("Planned graph migrations:")
+        self.stdout.write(_("Planned graph migrations:"))
         for migration, backwards in plan:
             marker = "[x]" if backwards else "[ ]"
             self.stdout.write(f"  {marker} {migration.app_label}.{migration.name}")
@@ -600,7 +664,11 @@ class Command(BaseCommand):
         counts = Counter(type(operation).__name__ for operation in operations)
         for name in sorted(counts):
             self.stdout.write(f"      {name} x{counts[name]}")
-        self.stdout.write(f"      ({len(operations)} operations; -v 2 lists them)")
+        self.stdout.write(
+            _("      ({count} operations; -v 2 lists them)").format(
+                count=len(operations)
+            )
+        )
 
     def _progress(self, action, migration=None, fake=False):
         if action in ("apply_success", "unapply_success"):
@@ -608,10 +676,16 @@ class Command(BaseCommand):
         if self.verbosity < 1:
             return
         if action == "apply_start":
-            self.stdout.write(f"  Applying {migration}...", ending="")
+            self.stdout.write(
+                _("  Applying {migration}...").format(migration=migration),
+                ending="",
+            )
             self.stdout.flush()
         elif action == "unapply_start":
-            self.stdout.write(f"  Unapplying {migration}...", ending="")
+            self.stdout.write(
+                _("  Unapplying {migration}...").format(migration=migration),
+                ending="",
+            )
             self.stdout.flush()
         elif action in ("apply_success", "unapply_success"):
-            self.stdout.write(self.style.SUCCESS(" FAKED" if fake else " OK"))
+            self.stdout.write(self.style.SUCCESS(_(" FAKED") if fake else _(" OK")))
