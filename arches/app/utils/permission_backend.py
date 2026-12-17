@@ -70,14 +70,6 @@ class PermissionFramework(metaclass=ABCMeta):
         self, resource, *, all_users: Iterable[User] = User.objects.none()
     ): ...
 
-    @property
-    @abstractmethod
-    def is_exclusive(self):
-        """
-        True if get_filtered_instances returns the resources a user can read (an allow list),
-        False if it returns the ones they can't (a block list). map tiles use filter_resource_queryset when True
-        """
-
     @abstractmethod
     def get_filtered_instances(
         self, user, search_engine=None, allresources=False, resources=None
@@ -222,10 +214,6 @@ def get_restricted_users(resource, *, all_users: Iterable[User] = User.objects.n
     return _get_permission_framework().get_restricted_users(
         resource, all_users=all_users
     )
-
-
-def is_exclusive():
-    return _get_permission_framework().is_exclusive
 
 
 def get_filtered_instances(

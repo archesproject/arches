@@ -35,11 +35,11 @@ class MVTTiler:
         tile = cache.get(cache_key)
         if tile is None:
             geometries = models.GeoJSONGeometry.objects.filter(node_id=nodeid)
-            if permission_backend.is_exclusive():
+            try:
                 visible_geometries = permission_backend.filter_resource_queryset(
                     user, geometries, resourceinstance_field="resourceinstance"
                 )
-            else:
+            except NotImplementedError:
                 with connection.cursor() as cursor:
                     cursor.execute(
                         """SELECT resourceinstanceid::text
@@ -49,14 +49,23 @@ class MVTTiler:
                         [zoom, x, y, nodeid],
                     )
                     resources = [record[0] for record in cursor.fetchall()]
-                _, restricted_ids = permission_backend.get_filtered_instances(
-                    user, search_engine=self.se, resources=resources
+                is_exclusive_set, resource_ids = (
+                    permission_backend.get_filtered_instances(
+                        user, search_engine=self.se, resources=resources
+                    )
                 )
-                visible_geometries = geometries.exclude(
-                    resourceinstance_id__in=restricted_ids
-                )
+                if is_exclusive_set:
+                    visible_geometries = geometries.filter(
+                        resourceinstance_id__in=resource_ids
+                    )
+                else:
+                    visible_geometries = geometries.exclude(
+                        resourceinstance_id__in=resource_ids
+                    )
             visible_geometries_sql, visible_geometries_params = (
-                visible_geometries.query.sql_with_params()
+                visible_geometries.query.get_compiler(
+                    connection=connection, elide_empty=False
+                ).as_sql()
             )
             with connection.cursor() as cursor:
                 if int(zoom) <= int(config["clusterMaxZoom"]):
