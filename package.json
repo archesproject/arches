@@ -49,8 +49,8 @@
         "cross-fetch": "3.2.0",
         "cytoscape": "3.33.1",
         "cytoscape-cola": "2.5.1",
-        "d3": "7.9.0",
         "datatables.net": "1.13.11",
+        "d3": "7.9.2",
         "datatables.net-bs": "1.13.11",
         "datatables.net-buttons": "2.4.3",
         "datatables.net-buttons-bs": "2.4.3",
@@ -91,7 +91,7 @@
         "shpjs": "6.1.0",
         "underscore": "^1.13.6",
         "uuidjs": "3.6.2",
-        "vue": "3.5.20",
+        "vue": "3.5.47",
         "vue-router": "4.4.3",
         "vue3-gettext": "3.0.0-beta.6",
         "webpack-bundle-tracker": "3.2.0"
@@ -137,8 +137,8 @@
         "vue-loader": "^17.4.2",
         "vue-tsc": "^3.3.8",
         "webpack": "^5.112.0",
-        "webpack-cli": "^5.1.4",
-        "webpack-dev-server": "^5.2.6",
+        "webpack-cli": "^7.3.3",
+        "webpack-dev-server": "^6.2.1",
         "webpack-merge": "^5.10.0"
     },
     "nodeModulesPaths": {
@@ -155,7 +155,7 @@
         "backbone": "node_modules/backbone/backbone-min",
         "underscore": "node_modules/underscore/underscore-min",
         "jquery-validate": "node_modules/jquery-validation/dist/jquery.validate.min",
-        "d3": "node_modules/d3/src/index.js",
+        "d3": "node_modules/d3/dist/d3.min.mjs",
         "dropzone": "node_modules/dropzone/dist/min/dropzone-amd-module.min",
         "knockout": "node_modules/knockout/build/output/knockout-latest",
         "knockout-mapping": "node_modules/knockout-mapping/dist/knockout.mapping.min",
@@ -200,5 +200,9 @@
         "nomnom": "npm:@gerhobbelt/nomnom",
         "rimraf": "^5.0.7",
         "underscore": "^1.13.6"
+    },
+    "engines": {
+        "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
+        "npm": ">=11"
     }
 }
