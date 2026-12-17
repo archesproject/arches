@@ -30,6 +30,7 @@ from guardian.shortcuts import assign_perm, get_perms
 from arches.app.const import IntegrityCheck
 from arches.app.models import models
 from arches.app.models.graph import Graph, GraphValidationError
+from arches.app.tasks import update_resource_instance_data_based_on_graph_diff
 from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializer
 from arches.app.utils.permission_backend import get_nodegroups_by_perm
 from tests.base_test import ArchesTestCase
@@ -2175,6 +2176,55 @@ class DraftGraphTests(ArchesTestCase):
         self.assertEqual(
             models.Node.objects.get(pk=second["nodeid"]).name, second["name"]
         )
+
+    def test_restore_clears_stale_node_config(self):
+        graph, nodes, *_, serialized = self.create_graph_with_dependents()
+        node = next(
+            n for n in serialized["nodes"] if n["nodeid"] == str(nodes["other"].pk)
+        )
+        node["datatype"] = "boolean"
+        node["config"] = {
+            "i18n_properties": ["trueLabel", "falseLabel"],
+            "trueLabel": {"en": "Yes"},
+            "falseLabel": {"en": "No"},
+        }
+        models.Node.objects.filter(pk=nodes["other"].pk).update(
+            datatype="boolean", config={**node["config"], "defaultValue": True}
+        )
+        graph.restore_state_from_serialized_graph(serialized)
+
+        self.assertNotIn(
+            "defaultValue", models.Node.objects.get(pk=nodes["other"].pk).config
+        )
+
+    @mock.patch("arches.app.tasks.notify_completion")
+    def test_data_update_deletes_dependents_of_moved_nodes(self, _):
+        graph, nodes, relationship, geometry, serialized = (
+            self.create_graph_with_dependents()
+        )
+        updated = deepcopy(serialized)
+        for node in updated["nodes"]:
+            if node["nodeid"] in (str(nodes["related"].pk), str(nodes["geo"].pk)):
+                node["nodegroup_id"] = str(uuid.uuid4())
+        related_tile = models.TileModel.objects.create(
+            resourceinstance_id=relationship.from_resource_id,
+            nodegroup_id=nodes["related"].pk,
+            data={},
+        )
+        models.ResourceXResource.objects.filter(pk=relationship.pk).update(
+            tile=related_tile
+        )
+        models.ResourceInstance.objects.filter(pk=relationship.from_resource_id).update(
+            graph_publication_id=serialized["publication_id"]
+        )
+        update_resource_instance_data_based_on_graph_diff(
+            serialized, updated, self.test_users["admin"].pk
+        )
+
+        self.assertFalse(
+            models.ResourceXResource.objects.filter(pk=relationship.pk).exists()
+        )
+        self.assertFalse(models.GeoJSONGeometry.objects.filter(pk=geometry.pk).exists())
 
     @mock.patch("arches.app.search.search.SearchEngine.create_mapping")
     def test_saving_draft_graph_does_not_create_es_mapping(self, mocked_create_mapping):

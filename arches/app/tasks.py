@@ -735,6 +735,25 @@ def update_resource_instance_data_based_on_graph_diff(
             ~Q(parenttile__nodegroup_id=F("nodegroup__parentnodegroup_id"))
         ).delete()
 
+        # delete relationships and geometries of nodes that moved to a different nodegroup
+        initial_node_ids_to_nodegroup_ids = {
+            node["nodeid"]: node["nodegroup_id"] for node in initial_graph["nodes"]
+        }
+        moved_node_ids = [
+            node["nodeid"]
+            for node in updated_graph["nodes"]
+            if node["nodeid"] in initial_node_ids_to_nodegroup_ids
+            and node["nodegroup_id"]
+            != initial_node_ids_to_nodegroup_ids[node["nodeid"]]
+        ]
+        for dependent_model in (models.ResourceXResource, models.GeoJSONGeometry):
+            dependent_model.objects.filter(
+                node_id__in=moved_node_ids,
+                tile__resourceinstance__graph_publication_id=initial_graph[
+                    "publication_id"
+                ],
+            ).delete()
+
         # add/remove nodes and change default values
         resource_instances = models.ResourceInstance.objects.filter(
             graph_publication_id=initial_graph["publication_id"]

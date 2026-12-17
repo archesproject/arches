@@ -2787,8 +2787,11 @@ class Graph(models.GraphModel):
             # after the upsert (so kept nodes have left any doomed nodegroup).
             # Existing nodes get placeholder names/aliases first so renames and
             # swaps can't trip the (non-deferrable) unique constraints mid-upsert.
+            # config is cleared because I18n_JSONField merges on update.
             existing_nodes.update(
-                name=Cast("nodeid", TextField()), alias=Cast("nodeid", TextField())
+                name=Cast("nodeid", TextField()),
+                alias=Cast("nodeid", TextField()),
+                config=None,
             )
 
             for serialized_nodegroup in serialized_graph["nodegroups"]:
