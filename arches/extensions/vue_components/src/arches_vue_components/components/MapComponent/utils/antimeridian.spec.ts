@@ -144,6 +144,103 @@ describe("antimeridian", () => {
         ]);
     });
 
+    it("rejoins pieces of shapes that reach far west of the antimeridian", () => {
+        const polygonFromAsia = toFeature({
+            type: "Polygon",
+            coordinates: [
+                [
+                    [119.3031, 20.8418],
+                    [228.3849, 16.6298],
+                    [199.5541, 0.7945],
+                    [117.1339, 4.6153],
+                    [119.3031, 20.8418],
+                ],
+            ],
+        });
+        const lineFromAsia = toFeature({
+            type: "LineString",
+            coordinates: [
+                [103.8198, 1.3521],
+                [204.9, 19.7],
+            ],
+        });
+
+        for (const shape of [polygonFromAsia, lineFromAsia]) {
+            const [rejoined, ...others] = toContinuousFeatures(
+                toStoredPieces(toRfc7946Feature(shape)),
+            );
+            expect(others).toEqual([]);
+            expect(rejoined.geometry.type).toBe(shape.geometry.type);
+        }
+    });
+
+    it("leaves a MultiPolygon alone when its halves do not line up", () => {
+        const misaligned = toFeature({
+            type: "MultiPolygon",
+            coordinates: [
+                [
+                    [
+                        [170, -20],
+                        [180, -20],
+                        [180, 0],
+                        [170, 0],
+                        [170, -20],
+                    ],
+                ],
+                [
+                    [
+                        [-180, -20.000001],
+                        [-170, -20],
+                        [-170, 0],
+                        [-180, 0],
+                        [-180, -20.000001],
+                    ],
+                ],
+            ],
+        });
+
+        expect(toContinuousFeatures([misaligned])[0].geometry).toEqual(
+            misaligned.geometry,
+        );
+    });
+
+    it("keeps shapes apart when they only overlap at the antimeridian", () => {
+        const overlappingBox = toFeature({
+            type: "Polygon",
+            coordinates: [
+                [
+                    [175, -10],
+                    [200, -10],
+                    [200, 75],
+                    [175, 75],
+                    [175, -10],
+                ],
+            ],
+        });
+
+        const continuousFeatures = toContinuousFeatures([
+            ...toStoredPieces(toRfc7946Feature(BOX_ACROSS_ANTIMERIDIAN)),
+            ...toStoredPieces(toRfc7946Feature(overlappingBox)),
+        ]);
+
+        expect(continuousFeatures.map((feature) => bbox(feature))).toEqual([
+            bbox(BOX_ACROSS_ANTIMERIDIAN),
+            bbox(overlappingBox),
+        ]);
+    });
+
+    it("keeps features with different properties apart", () => {
+        const [westernPiece, easternPiece] = toStoredPieces(
+            toRfc7946Feature(BOX_ACROSS_ANTIMERIDIAN),
+        );
+        const features = [
+            { ...westernPiece, properties: { name: "Wallis" } },
+            { ...easternPiece, properties: { name: "Fiji" } },
+        ];
+
+        expect(toContinuousFeatures(features)).toEqual(features);
+    });
+
     it("bounds features on both sides of the antimeridian without spanning the world", () => {
         const bounds = getContinuousBounds([
             toFeature({ type: "Point", coordinates: [179, -17] }),

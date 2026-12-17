@@ -8,6 +8,7 @@ import {
     polygon,
     union,
 } from "@turf/turf";
+import { isEqual } from "es-toolkit";
 
 import { FULL_TURN_DEGREES } from "@/arches_vue_components/components/MapComponent/constants.ts";
 
@@ -32,8 +33,6 @@ type LatitudeRange = [number, number];
 
 const WORLD_WEST = -180;
 const WORLD_EAST = 180;
-const WORLD_BBOX: BBox = [WORLD_WEST, -90, WORLD_EAST, 90];
-const WORLD_POLYGON = bboxPolygon(WORLD_BBOX);
 
 export function toRfc7946Feature(feature: Feature): Feature {
     const geometry = feature.geometry;
@@ -50,10 +49,7 @@ export function toContinuousFeatures(features: Feature[]): Feature[] {
         if (touchesWorldEdge(feature.geometry)) {
             meetingGroups = featureGroups.filter((featureGroup) =>
                 featureGroup.some((groupedFeature) =>
-                    meetAtAntimeridian(
-                        groupedFeature.geometry,
-                        feature.geometry,
-                    ),
+                    isSamePieceOfShape(groupedFeature, feature),
                 ),
             );
         }
@@ -73,7 +69,7 @@ export function toContinuousFeatures(features: Feature[]): Feature[] {
 function toContinuousFeature(feature: Feature): Feature {
     const geometry = feature.geometry;
     if (geometry.type === "MultiPolygon" && touchesBothWorldEdges(geometry)) {
-        return { ...feature, geometry: joinPolygonal(geometry) };
+        return { ...feature, geometry: joinMatchingParts(geometry) };
     }
     if (
         geometry.type === "MultiLineString" &&
@@ -173,9 +169,15 @@ function seamRangesMeet(
     return ranges.some(([south, north]) =>
         otherRanges.some(
             ([otherSouth, otherNorth]) =>
-                (south === otherSouth && north === otherNorth) ||
-                Math.max(south, otherSouth) < Math.min(north, otherNorth),
+                south === otherSouth && north === otherNorth,
         ),
+    );
+}
+
+function isSamePieceOfShape(first: Feature, second: Feature): boolean {
+    return (
+        isEqual(first.properties, second.properties) &&
+        meetAtAntimeridian(first.geometry, second.geometry)
     );
 }
 
@@ -291,15 +293,30 @@ function splitGeometry(geometry: CoordinateGeometry): CoordinateGeometry {
     }
 }
 
+function getWorldBbox(worldIndex: number): BBox {
+    const offset = FULL_TURN_DEGREES * worldIndex;
+    return [WORLD_WEST + offset, -90, WORLD_EAST + offset, 90];
+}
+
 function splitPolygonal(geometry: PolygonalGeometry): PolygonalGeometry {
-    const pieces = getWorldIndexes(geometry)
-        .map((worldIndex) =>
-            intersect(
-                shiftGeometry(geometry, -FULL_TURN_DEGREES * worldIndex),
-                WORLD_POLYGON,
-            ),
-        )
-        .filter((piece) => piece !== null);
+    const pieces = getWorldIndexes(geometry).flatMap((worldIndex) => {
+        const piece = intersect(
+            geometry,
+            bboxPolygon(getWorldBbox(worldIndex)),
+        );
+        if (!piece) {
+            return [];
+        }
+        return [
+            {
+                ...piece,
+                geometry: shiftGeometry(
+                    piece.geometry,
+                    -FULL_TURN_DEGREES * worldIndex,
+                ),
+            },
+        ];
+    });
     return pieces
         .slice(1)
         .reduce(
@@ -310,11 +327,11 @@ function splitPolygonal(geometry: PolygonalGeometry): PolygonalGeometry {
 
 function splitLinear(geometry: LinearGeometry): LinearGeometry {
     const lines = getWorldIndexes(geometry).flatMap((worldIndex) => {
-        const clippedGeometry = bboxClip(
-            shiftGeometry(geometry, -FULL_TURN_DEGREES * worldIndex),
-            WORLD_BBOX,
-        ).geometry as LinearGeometry;
-        return getLines(clippedGeometry).filter((line) => line.length > 1);
+        const clippedGeometry = bboxClip(geometry, getWorldBbox(worldIndex))
+            .geometry as LinearGeometry;
+        return getLines(
+            shiftGeometry(clippedGeometry, -FULL_TURN_DEGREES * worldIndex),
+        ).filter((line) => line.length > 1);
     });
     if (lines.length === 1) {
         return { type: "LineString", coordinates: lines[0] };
@@ -333,6 +350,16 @@ function toEasternFrame<PartCoordinates extends NestedPositions>(
         ) as PartCoordinates;
     }
     return partCoordinates;
+}
+
+function joinMatchingParts(geometry: MultiPolygon): PolygonalGeometry {
+    const parts = toContinuousFeatures(
+        geometry.coordinates.map((rings) => polygon(rings)),
+    ).map((part) => part.geometry as PolygonalGeometry);
+    if (parts.length === 1) {
+        return parts[0];
+    }
+    return { type: "MultiPolygon", coordinates: parts.flatMap(getPolygons) };
 }
 
 function joinPolygonal(geometry: MultiPolygon): PolygonalGeometry {
