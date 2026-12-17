@@ -49,8 +49,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
         <link rel="stylesheet" type="text/css" href="{% webpack_static 'fonts/openSans.css' %}">
         <link rel="stylesheet" type="text/css" href="{% webpack_static 'css/vendor/bootstrap-3.4.1.css' %}">
         <link rel="stylesheet" type="text/css" href="{% webpack_static 'node_modules/font-awesome/css/font-awesome.min.css' %}">
-        <link rel="stylesheet" type="text/css" href="{% webpack_static 'plugins/slick/slick.min.css' %}">
-        <link rel="stylesheet" type="text/css" href="{% webpack_static 'plugins/slick/accessible-slick-theme.min.css' %}">
 
         {% render_bundle 'css/index' 'css' %}
         {% render_bundle 'css/index-slider' 'css' %}
@@ -201,46 +199,22 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                     </ul>
                 </nav>
 
-                <!-- Slider - Start -->
+                <!-- Landing image - Start -->
                 <div class="home-slider">
                     <div class="slide-img-container">
                         <img src="{% webpack_static 'img/landing/landing-primary.jpg' %}" alt=""
-                            aria-describedby="slide1-attribution">
+                            aria-describedby="landing-image-attribution">
                         <div class="slide-caption">
                             <h2>{% blocktrans %}Arches {{ version }}{% endblocktrans %}</h2>
                             <p>{% trans "A web and mobile platform for" %}</p>
                             <p>{% trans "managing your most important resource information" %}</p>
                         </div>
-                        <div id="slide1-attribution" class="slide-img-attribution">
-                            {% trans "Image courtesy of Luis Alfonso Orellana" %}
-                        </div>
-                    </div>
-                    <div class="slide-img-container">
-                        <img src="{% webpack_static 'img/landing/bhutan_tigersnest_lr.jpg' %}" alt=""
-                            aria-describedby="slide2-attribution">
-                        <div class="slide-caption">
-                            <h2>{% blocktrans %}Arches {{ version }}{% endblocktrans %}</h2>
-                            <p>{% trans "A web and mobile platform for" %}</p>
-                            <p>{% trans "managing your most important resource information" %}</p>
-                        </div>
-                        <div id="slide2-attribution" class="slide-img-attribution">
-                            {% trans "Taktsang Palphug Monastery (also known as Paro Takstang or Tiger's Nest Monastery), Bhutan" %}
-                        </div>
-                    </div>
-                    <div class="slide-img-container">
-                        <img src="{% webpack_static 'img/landing/potala_palace.jpg' %}" alt=""
-                            aria-describedby="slide3-attribution">
-                        <div class="slide-caption">
-                            <h2>{% blocktrans %}Arches {{ version }}{% endblocktrans %}</h2>
-                            <p>{% trans "A web and mobile platform for" %}</p>
-                            <p>{% trans "managing your most important resource information" %}</p>
-                        </div>
-                        <div id="slide3-attribution" class="slide-img-attribution">
-                            {% trans "Potala Palace in Lhasa, Tibet" %}
+                        <div id="landing-image-attribution" class="slide-img-attribution">
+                            {% trans "Photo: Scott Warren. © J Paul Getty Trust." %}
                         </div>
                     </div>
                 </div>
-                <!-- Slider - End -->
+                <!-- Landing image - End -->
 
                 <!-- Down button -->
                 <a 
@@ -539,7 +513,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
     <script src="{% webpack_static 'plugins/revolution-slider/rs-plugin/js/jquery.themepunch.tools.min.js' %}"></script>
     <script
         src="{% webpack_static 'plugins/revolution-slider/rs-plugin/js/jquery.themepunch.revolution.js' %}"></script>
-    <script src="{% webpack_static 'plugins/slick/slick.min.js' %}"></script>
 
     <!-- Custom Scripts -->
     {# Not on the admin bundle, so the navbar toggle needs this loaded explicitly. #}
@@ -582,16 +555,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
             function smoothScroll(target) {
                 $('body,html').animate({ 'scrollTop': target.offset().top }, 600);
             }
-
-            // Initialize the slider using slick.
-            $('.home-slider').slick({
-                arrowsPlacement: 'split',
-                dots: true,
-                autoplay: true,
-                autoplaySpeed: 6000,
-                prevArrow: `<button type='button' class='slick-prev pull-left' aria-label="{% trans 'Go to previous slide' %}"><i class='fa fa-chevron-left' aria-hidden='true'></i></button>`,
-                nextArrow: `<button type='button' class='slick-next pull-right' aria-label="{% trans 'Go to next slide' %}"><i class='fa fa-chevron-right' aria-hidden='true'></i></button>`
-            });
 
             var ViewModel = function () {
                 // Place observables and additional logic here.
