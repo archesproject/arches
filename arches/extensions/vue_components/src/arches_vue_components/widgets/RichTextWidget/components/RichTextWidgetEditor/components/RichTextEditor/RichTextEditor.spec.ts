@@ -8,7 +8,7 @@ import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
 
 function mountEditor(modelValue: string): VueWrapper {
     return mount(RichTextEditor, {
-        props: { modelValue },
+        props: { modelValue, label: "Description" },
         global: { plugins: [[OpenVue, { theme: "none" }]] },
     });
 }

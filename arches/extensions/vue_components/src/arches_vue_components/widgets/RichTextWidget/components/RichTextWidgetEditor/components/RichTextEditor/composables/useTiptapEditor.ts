@@ -33,6 +33,7 @@ export interface UseTiptapEditorReturn {
 export function useTiptapEditor(
     props: {
         modelValue: () => string;
+        label: () => string;
     },
     emit: RichTextEditorEmit,
     contentElement: Readonly<Ref<HTMLDivElement | null>>,
@@ -41,6 +42,7 @@ export function useTiptapEditor(
         // the editor is mounted into the template when the component is mounted
         element: null,
         content: props.modelValue(),
+        editorProps: { attributes: { "aria-label": props.label() } },
         extensions: [
             StarterKit.configure({
                 link: {

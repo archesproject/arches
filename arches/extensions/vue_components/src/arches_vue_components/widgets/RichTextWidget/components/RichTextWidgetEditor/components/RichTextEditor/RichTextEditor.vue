@@ -13,10 +13,12 @@ import type { RichTextEditorEmit } from "@/arches_vue_components/widgets/RichTex
 
 const {
     modelValue,
+    label,
     placeholder = "",
     direction = undefined,
 } = defineProps<{
     modelValue: string;
+    label: string;
     placeholder?: string;
     direction?: "ltr" | "rtl";
 }>();
@@ -38,6 +40,7 @@ const {
 } = useTiptapEditor(
     {
         modelValue: () => modelValue,
+        label: () => label,
     },
     emit,
     contentElement,
@@ -171,9 +174,17 @@ function toggleMax(): void {
     pointer-events: none;
 }
 
+.rich-text-editor-content :deep(p) {
+    margin-block: 0 1rem;
+}
+
 .rich-text-editor-content :deep(.tiptap a) {
     color: var(--p-primary-color);
     text-decoration: underline;
+}
+
+.rich-text-editor-content :deep(.tiptap table) {
+    border-collapse: collapse;
 }
 
 .rich-text-editor-content :deep(.tiptap td),

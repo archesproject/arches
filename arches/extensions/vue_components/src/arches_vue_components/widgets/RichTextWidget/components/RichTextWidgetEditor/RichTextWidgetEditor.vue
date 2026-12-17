@@ -132,6 +132,7 @@ function onUpdateModelValue(updatedValue: string | undefined) {
             <RichTextEditor
                 :key="selectedLanguage?.code"
                 :model-value="singleInputValue"
+                :label="cardXNodeXWidgetData?.label ?? ''"
                 :placeholder="cardXNodeXWidgetData?.config.placeholder ?? ''"
                 :direction="selectedLanguage?.default_direction"
                 @update:model-value="onUpdateModelValue($event)"
