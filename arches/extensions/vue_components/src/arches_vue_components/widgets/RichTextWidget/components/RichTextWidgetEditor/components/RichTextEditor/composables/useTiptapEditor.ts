@@ -7,14 +7,14 @@ import { Subscript } from "@tiptap/extension-subscript";
 import { Superscript } from "@tiptap/extension-superscript";
 import { TableKit } from "@tiptap/extension-table";
 
-import { TOOLBAR_ITEMS } from "@/arches_vue_components/components/RichTextEditor/constants.ts";
+import { TOOLBAR_ITEMS } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/constants.ts";
 
 import type { Ref, ShallowRef } from "vue";
 
 import type {
     ToolbarItem,
     ToolbarItemState,
-} from "@/arches_vue_components/components/RichTextEditor/types.ts";
+} from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/types.ts";
 
 export interface RichTextEditorEmit {
     (event: "update:modelValue", value: string): void;
@@ -33,7 +33,6 @@ export interface UseTiptapEditorReturn {
 export function useTiptapEditor(
     props: {
         modelValue: () => string;
-        isReadOnly: () => boolean;
     },
     emit: RichTextEditorEmit,
     contentElement: Readonly<Ref<HTMLDivElement | null>>,
@@ -42,7 +41,6 @@ export function useTiptapEditor(
         // the editor is mounted into the template when the component is mounted
         element: null,
         content: props.modelValue(),
-        editable: !props.isReadOnly(),
         extensions: [
             StarterKit.configure({
                 link: {
@@ -78,9 +76,6 @@ export function useTiptapEditor(
             isSourceMode.value = false;
         }
     });
-    watch(props.isReadOnly, (isReadOnly) =>
-        editor.setEditable(!isReadOnly, false),
-    );
 
     onMounted(() => {
         editor.mount(contentElement.value!);

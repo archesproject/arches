@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import OpenVue from "openvue/config";
 
-import RichTextEditor from "@/arches_vue_components/components/RichTextEditor/RichTextEditor.vue";
+import RichTextEditor from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/RichTextEditor.vue";
 
 import type { DOMWrapper, VueWrapper } from "@vue/test-utils";
 
-function mountEditor(modelValue: string, isReadOnly = false): VueWrapper {
+function mountEditor(modelValue: string): VueWrapper {
     return mount(RichTextEditor, {
-        props: { modelValue, isReadOnly },
+        props: { modelValue },
         global: { plugins: [[OpenVue, { theme: "none" }]] },
     });
 }

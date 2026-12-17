@@ -3,12 +3,12 @@ import { computed, ref, useId, useTemplateRef } from "vue";
 
 import Menu from "openvue/menu";
 
-import ToolbarButton from "@/arches_vue_components/components/RichTextEditor/components/ToolbarButton.vue";
+import ToolbarButton from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ToolbarButton.vue";
 
 import type {
     ToolbarItemState,
     ToolbarOption,
-} from "@/arches_vue_components/components/RichTextEditor/types.ts";
+} from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/types.ts";
 
 const SELECT_EVENT = "select" as const;
 

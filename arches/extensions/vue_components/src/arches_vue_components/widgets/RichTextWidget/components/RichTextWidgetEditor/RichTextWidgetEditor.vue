@@ -4,7 +4,7 @@ import { ref, watch, watchEffect } from "vue";
 import { useGettext } from "vue3-gettext";
 import Select from "openvue/select";
 
-import RichTextEditor from "@/arches_vue_components/components/RichTextEditor/RichTextEditor.vue";
+import RichTextEditor from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/RichTextEditor.vue";
 import FocusController from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/FocusController.vue";
 
 import { fetchLanguages } from "@/arches_vue_components/widgets/api.ts";

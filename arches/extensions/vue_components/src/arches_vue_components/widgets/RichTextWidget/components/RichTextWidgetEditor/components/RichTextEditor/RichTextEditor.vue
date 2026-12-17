@@ -7,20 +7,18 @@ import DOMPurify from "dompurify";
 
 import Textarea from "openvue/textarea";
 
-import EditorToolbar from "@/arches_vue_components/components/RichTextEditor/components/EditorToolbar.vue";
-import { useTiptapEditor } from "@/arches_vue_components/components/RichTextEditor/composables/useTiptapEditor.ts";
-import type { RichTextEditorEmit } from "@/arches_vue_components/components/RichTextEditor/composables/useTiptapEditor.ts";
+import EditorToolbar from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue";
+import { useTiptapEditor } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/composables/useTiptapEditor.ts";
+import type { RichTextEditorEmit } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/composables/useTiptapEditor.ts";
 
 const {
     modelValue,
     placeholder = "",
     direction = undefined,
-    isReadOnly = false,
 } = defineProps<{
     modelValue: string;
     placeholder?: string;
     direction?: "ltr" | "rtl";
-    isReadOnly?: boolean;
 }>();
 
 const emit = defineEmits<RichTextEditorEmit>();
@@ -40,7 +38,6 @@ const {
 } = useTiptapEditor(
     {
         modelValue: () => modelValue,
-        isReadOnly: () => isReadOnly,
     },
     emit,
     contentElement,
@@ -66,7 +63,6 @@ function toggleMax(): void {
         <EditorToolbar
             :editor="editor"
             :state="state"
-            :is-read-only="isReadOnly"
             :is-source-mode="isSourceMode"
             :is-max="isMax"
             @toggle-source="toggleSource"
@@ -91,7 +87,6 @@ function toggleMax(): void {
             class="rich-text-editor-source"
             :model-value="source"
             :aria-label="$gettext('HTML source')"
-            :readonly="isReadOnly"
             @update:model-value="setSource($event ?? '')"
         />
     </div>

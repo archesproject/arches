@@ -7,7 +7,7 @@ import Button from "openvue/button";
 import InputText from "openvue/inputtext";
 import Popover from "openvue/popover";
 
-import ToolbarButton from "@/arches_vue_components/components/RichTextEditor/components/ToolbarButton.vue";
+import ToolbarButton from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ToolbarButton.vue";
 
 import type { Editor } from "@tiptap/core";
 

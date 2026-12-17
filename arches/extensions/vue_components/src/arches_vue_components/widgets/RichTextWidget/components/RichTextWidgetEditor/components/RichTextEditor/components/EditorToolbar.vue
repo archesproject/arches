@@ -1,27 +1,26 @@
 <script setup lang="ts">
 import { useGettext } from "vue3-gettext";
 
-import ImagePopover from "@/arches_vue_components/components/RichTextEditor/components/ImagePopover.vue";
-import LinkPopover from "@/arches_vue_components/components/RichTextEditor/components/LinkPopover.vue";
-import ToolbarButton from "@/arches_vue_components/components/RichTextEditor/components/ToolbarButton.vue";
-import ToolbarMenu from "@/arches_vue_components/components/RichTextEditor/components/ToolbarMenu.vue";
+import ImagePopover from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue";
+import LinkPopover from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue";
+import ToolbarButton from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ToolbarButton.vue";
+import ToolbarMenu from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ToolbarMenu.vue";
 
-import { TOOLBAR_ITEMS } from "@/arches_vue_components/components/RichTextEditor/constants.ts";
+import { TOOLBAR_ITEMS } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/constants.ts";
 
 import type { Editor } from "@tiptap/core";
 
 import type {
     ToolbarItemState,
     ToolbarOption,
-} from "@/arches_vue_components/components/RichTextEditor/types.ts";
+} from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/types.ts";
 
 const TOGGLE_SOURCE_EVENT = "toggle-source" as const;
 const TOGGLE_MAX_EVENT = "toggle-max" as const;
 
-const { editor, state, isReadOnly, isSourceMode, isMax } = defineProps<{
+const { editor, state, isSourceMode, isMax } = defineProps<{
     editor: Editor;
     state: Record<string, ToolbarItemState>;
-    isReadOnly: boolean;
     isSourceMode: boolean;
     isMax: boolean;
 }>();
@@ -159,7 +158,6 @@ function onKeydown(event: KeyboardEvent): void {
         class="editor-toolbar"
         role="toolbar"
         :aria-label="$gettext('Formatting')"
-        :inert="isReadOnly"
         @keydown="onKeydown"
         @focusin="onFocusin"
     >
@@ -284,7 +282,6 @@ function onKeydown(event: KeyboardEvent): void {
     border-block-end: 0.1rem solid var(--p-content-border-color);
 }
 
-.editor-toolbar[inert] .editor-toolbar-group,
 .editor-toolbar-group[inert] {
     opacity: 0.4;
 }

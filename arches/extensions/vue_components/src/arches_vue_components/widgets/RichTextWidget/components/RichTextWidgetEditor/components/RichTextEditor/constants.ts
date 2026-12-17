@@ -1,4 +1,4 @@
-import type { ToolbarItem } from "@/arches_vue_components/components/RichTextEditor/types.ts";
+import type { ToolbarItem } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/types.ts";
 
 // toolbar contents matches the Knockout rich-text-editor component
 export const TOOLBAR_ITEMS: Record<string, ToolbarItem> = {
