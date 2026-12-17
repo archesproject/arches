@@ -134,6 +134,7 @@ class LabelBasedGraph(object):
         compact=False,
         hide_empty_nodes=False,
         as_json=True,
+        child_nodes_cache=None,
     ):
         """
         Generates a label-based graph from a given tile
@@ -143,6 +144,9 @@ class LabelBasedGraph(object):
 
         if node_cache is None:  # need explicit None comparison
             node_cache = {}
+
+        if child_nodes_cache is None:
+            child_nodes_cache = {}
 
         nodegroup_id = tile.nodegroup_id
 
@@ -159,6 +163,7 @@ class LabelBasedGraph(object):
             nodegroup_cardinality_reference=nodegroup_cardinality_reference,
             node_cache=node_cache,
             datatype_factory=datatype_factory,
+            child_nodes_cache=child_nodes_cache,
         )
 
         return (
@@ -179,6 +184,7 @@ class LabelBasedGraph(object):
         user=None,
         perm=None,
         hide_hidden_nodes=False,
+        child_nodes_cache=None,
     ):
         """
         Generates a label-based graph from a given resource
@@ -188,6 +194,11 @@ class LabelBasedGraph(object):
 
         if node_cache is None:  # need explicit None comparison
             node_cache = {}
+
+        # Every tile of a nodegroup walks the same nodes, so look up each
+        # node's children once per call rather than once per tile.
+        if child_nodes_cache is None:
+            child_nodes_cache = {}
 
         if not resource.tiles:
             resource.load_tiles(user, perm)
@@ -213,6 +224,7 @@ class LabelBasedGraph(object):
                 compact=compact,
                 hide_empty_nodes=hide_empty_nodes,
                 as_json=False,
+                child_nodes_cache=child_nodes_cache,
             )
 
             if label_based_graph:
@@ -248,6 +260,7 @@ class LabelBasedGraph(object):
 
         datatype_factory = DataTypeFactory()
         node_cache = {}
+        child_nodes_cache = {}
 
         resource_label_based_graphs = []
 
@@ -259,6 +272,7 @@ class LabelBasedGraph(object):
                 compact=compact,
                 hide_empty_nodes=hide_empty_nodes,
                 as_json=as_json,
+                child_nodes_cache=child_nodes_cache,
             )
 
             resource_label_based_graph[RESOURCE_ID_KEY] = str(resource.pk)
@@ -295,10 +309,21 @@ class LabelBasedGraph(object):
         nodegroup_cardinality_reference,
         node_cache,
         datatype_factory,
+        child_nodes_cache=None,
     ):
+        if child_nodes_cache is None:
+            child_nodes_cache = {}
+
+        def get_direct_child_nodes(node):
+            child_nodes = child_nodes_cache.get(node.pk)
+            if child_nodes is None:
+                child_nodes = node.get_direct_child_nodes()
+                child_nodes_cache[node.pk] = child_nodes
+            return child_nodes
+
         def is_valid_semantic_node(node, tile):
             if node.datatype == "semantic":
-                child_nodes = node.get_direct_child_nodes()
+                child_nodes = get_direct_child_nodes(node)
                 semantic_child_nodes = [
                     child_node
                     for child_node in child_nodes
@@ -356,7 +381,7 @@ class LabelBasedGraph(object):
                     else:
                         parent_tree.child_nodes.append(label_based_node)
 
-                    for child_node in input_node.get_direct_child_nodes():
+                    for child_node in get_direct_child_nodes(input_node):
                         if not node_cache.get(child_node.pk):
                             node_cache[child_node.pk] = child_node
 
@@ -368,6 +393,7 @@ class LabelBasedGraph(object):
                             nodegroup_cardinality_reference=nodegroup_cardinality_reference,
                             node_cache=node_cache,
                             datatype_factory=datatype_factory,
+                            child_nodes_cache=child_nodes_cache,
                         )
 
         return parent_tree
