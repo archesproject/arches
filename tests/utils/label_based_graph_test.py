@@ -3,6 +3,8 @@ from copy import deepcopy
 
 from unittest import mock, TestCase
 
+from django.db.models import Model
+
 from arches.app.models import models
 from arches.app.models.tile import Tile
 from arches.app.models.resource import Resource
@@ -515,3 +517,101 @@ class LabelBasedGraph_FromResourceTests(TestCase):
         self.assertEqual(len(label_based_graph[self.grouping_node.name]), 3)
         self.grouping_node.get_direct_child_nodes.assert_called_once()
         self.string_node.get_direct_child_nodes.assert_called_once()
+
+    def test_child_tiles_in_separate_card_keep_their_order(
+        self, mock_Node, mock_NodeGroup
+    ):
+        nodes_by_id = {
+            str(self.grouping_node.pk): self.grouping_node,
+            str(self.string_node.pk): self.string_node,
+        }
+        mock_Node.objects.get.side_effect = lambda pk: nodes_by_id[str(pk)]
+        mock_NodeGroup.objects.filter.return_value.values.return_value = [
+            {"nodegroupid": self.grouping_tile.nodegroup_id, "cardinality": "n"},
+            {"nodegroupid": self.string_tile.nodegroup_id, "cardinality": "n"},
+        ]
+
+        self.grouping_node.get_direct_child_nodes = mock.Mock(
+            return_value=[self.string_node]
+        )
+        self.string_node.get_direct_child_nodes = mock.Mock(return_value=[])
+
+        def make_grouping_tile():
+            return models.TileModel(data={}, nodegroup_id=str(self.grouping_node.pk))
+
+        def make_string_tile(value, parent_tile):
+            return models.TileModel(
+                data={
+                    str(self.string_node.pk): {
+                        "en": {"value": value, "direction": "ltr"}
+                    }
+                },
+                nodegroup_id=str(self.string_node.pk),
+                parenttile=parent_tile,
+            )
+
+        first_grouping_tile = make_grouping_tile()
+        second_grouping_tile = make_grouping_tile()
+        self.test_resource.tiles.extend(
+            [
+                first_grouping_tile,
+                make_string_tile("first_a", first_grouping_tile),
+                second_grouping_tile,
+                make_string_tile("second_a", second_grouping_tile),
+                make_string_tile("first_b", first_grouping_tile),
+            ]
+        )
+
+        label_based_graph = LabelBasedGraph.from_resource(
+            resource=self.test_resource, compact=True, hide_empty_nodes=False
+        )
+
+        self.assertEqual(
+            label_based_graph,
+            {
+                self.grouping_node.name: [
+                    {self.string_node.name: ["first_a", "first_b"]},
+                    {self.string_node.name: ["second_a"]},
+                ]
+            },
+        )
+
+    def test_finds_tiles_without_comparing_every_pair_of_tiles(
+        self, mock_Node, mock_NodeGroup
+    ):
+        mock_Node.objects.get.return_value = self.grouping_node
+        mock_NodeGroup.objects.filter.return_value.values.return_value = [
+            {"nodegroupid": self.grouping_tile.nodegroup_id, "cardinality": "n"}
+        ]
+
+        self.grouping_node.get_direct_child_nodes = mock.Mock(
+            return_value=[self.string_node]
+        )
+        self.string_node.get_direct_child_nodes = mock.Mock(return_value=[])
+
+        tile_count = 20
+        for i in range(tile_count):
+            self.test_resource.tiles.append(
+                models.TileModel(
+                    data={
+                        str(self.string_node.pk): {
+                            "en": {"value": f"value_{i}", "direction": "ltr"}
+                        }
+                    },
+                    nodegroup_id=str(self.grouping_node.pk),
+                )
+            )
+
+        with mock.patch.object(
+            models.TileModel, "__eq__", autospec=True, side_effect=Model.__eq__
+        ) as mock_eq:
+            label_based_graph = LabelBasedGraph.from_resource(
+                resource=self.test_resource, compact=True, hide_empty_nodes=False
+            )
+
+        self.assertEqual(
+            label_based_graph[self.grouping_node.name],
+            [{self.string_node.name: f"value_{i}"} for i in range(tile_count)],
+        )
+        # Each tile's build should not scan every other tile of its node.
+        self.assertLess(mock_eq.call_count, tile_count)
