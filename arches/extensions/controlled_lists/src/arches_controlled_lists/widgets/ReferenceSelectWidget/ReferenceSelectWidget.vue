@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch, watchEffect } from "vue";
 
 import { useGettext } from "vue3-gettext";
 
-import ReferenceSelectWidgetEditor from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor.vue";
+import ReferenceSelectWidgetEditor from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/ReferenceSelectWidgetEditor.vue";
 import ReferenceSelectWidgetViewer from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetViewer.vue";
 
 import { EDIT, VIEW } from "@/arches_vue_components/widgets/constants.ts";

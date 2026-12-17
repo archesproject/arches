@@ -1,9 +1,15 @@
 import { defineStore } from "pinia";
 
-import { fetchControlledListOptions } from "@/arches_controlled_lists/datatypes/reference-select/api.ts";
+import {
+    fetchControlledListOptions,
+    fetchReferenceSelectItemDetails,
+} from "@/arches_controlled_lists/datatypes/reference-select/api.ts";
 import { useLanguageScopedCache } from "@/arches_vue_components/stores/useLanguageScopedCache.ts";
 
-import type { ReferenceSelectTreeNode } from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
+import type {
+    ReferenceSelectItemDetails,
+    ReferenceSelectTreeNode,
+} from "@/arches_controlled_lists/datatypes/reference-select/types.ts";
 
 export const useReferenceSelectOptionsStore = defineStore(
     "arches_controlled_lists:referenceSelectOptions",
@@ -15,6 +21,10 @@ export const useReferenceSelectOptionsStore = defineStore(
                     Map<string, Promise<ReferenceSelectTreeNode[]>>
                 >(),
         );
+        const itemDetailFetches = new Map<
+            string,
+            Promise<ReferenceSelectItemDetails>
+        >();
 
         function fetchWidgetOptions(
             graphSlug: string,
@@ -38,6 +48,21 @@ export const useReferenceSelectOptionsStore = defineStore(
             return nodeAliasCache.get(nodeAlias)!;
         }
 
-        return { fetchWidgetOptions };
+        function fetchItemDetails(
+            itemId: string,
+        ): Promise<ReferenceSelectItemDetails> {
+            if (!itemDetailFetches.has(itemId)) {
+                const request = fetchReferenceSelectItemDetails(itemId).catch(
+                    (error) => {
+                        itemDetailFetches.delete(itemId);
+                        throw error;
+                    },
+                );
+                itemDetailFetches.set(itemId, request);
+            }
+            return itemDetailFetches.get(itemId)!;
+        }
+
+        return { fetchWidgetOptions, fetchItemDetails };
     },
 );
