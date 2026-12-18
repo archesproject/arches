@@ -75,14 +75,16 @@ class PermissionFramework(metaclass=ABCMeta):
         self, user, search_engine=None, allresources=False, resources=None
     ): ...
 
-    @abstractmethod
     def filter_resource_queryset(
         self,
         user,
         queryset,
         resourceinstance_field="resourceinstanceid",
         permission="models.view_resourceinstance",
-    ): ...
+    ):
+        raise NotImplementedError(
+            f"{self.__class__.__name__} does not support filtering querysets by resource permission."
+        )
 
     @abstractmethod
     def get_groups_with_permission_for_object(self, perm, obj): ...
