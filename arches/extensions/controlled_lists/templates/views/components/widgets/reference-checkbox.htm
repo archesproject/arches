@@ -17,7 +17,7 @@
         <div class="col-xs-12" data-bind="foreach: items, attr: {'aria-label': label, role: multiple ? 'group' : 'radiogroup'}">
             <div data-bind="style: {paddingInlineStart: depth * 1.5 + 'rem'}">
                 <!-- ko if: guide -->
-                <span class="control-label" data-bind="text: $parent.getPrefLabel($data)"></span>
+                <span class="control-label" data-bind="text: $parent.getItemLabel($data)"></span>
                 <!-- /ko -->
                 <!-- ko ifnot: guide -->
                 <!-- ko if: $parent.multiple -->
