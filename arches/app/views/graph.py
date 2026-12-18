@@ -20,6 +20,7 @@ import zipfile
 import json
 import uuid
 import logging
+from collections import Counter
 from dateutil import tz
 from http import HTTPStatus
 from io import BytesIO
@@ -29,7 +30,7 @@ from django.db import transaction
 from django.shortcuts import redirect, render
 from django.db.models import F, Func, ProtectedError, Q
 from django.urls import reverse
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, ngettext
 from django.utils.decorators import method_decorator
 from django.http import HttpResponseNotFound, HttpResponse
 from django.views.generic import View, TemplateView
@@ -662,6 +663,155 @@ class GraphDataView(View):
 @method_decorator(permission_required("models.manage_graphs"), name="dispatch")
 class GraphPublicationView(View):
     action = None
+
+    def get(self, request, graphid):
+        if self.action == "node_changes":
+            graph = models.GraphModel.objects.get(pk=graphid)
+            live_graph_id = graph.source_identifier_id or graph.pk
+            live_nodes = self.get_nodes_by_key(*self.get_graph_rows(live_graph_id))
+
+            publication_id = request.GET.get("publication_id")
+            if publication_id:
+                serialized_graph = models.PublishedGraph.objects.get(
+                    publication_id=publication_id,
+                    publication__graph_id=live_graph_id,
+                    language=settings.LANGUAGE_CODE,
+                ).serialized_graph
+                changed_nodes = self.get_nodes_by_key(
+                    serialized_graph["nodes"],
+                    serialized_graph["edges"],
+                    serialized_graph["nodegroups"],
+                )
+            else:
+                draft_graph_id = models.GraphModel.objects.get(
+                    source_identifier_id=live_graph_id
+                ).pk
+                draft_nodes, draft_edges, draft_nodegroups = self.get_graph_rows(
+                    draft_graph_id
+                )
+                changed_nodes = self.get_nodes_by_key(
+                    draft_nodes,
+                    draft_edges,
+                    draft_nodegroups,
+                    source_ids={
+                        str(node["nodeid"]): str(node["source_identifier_id"])
+                        for node in draft_nodes
+                        if node["source_identifier_id"]
+                    },
+                )
+
+            return JSONResponse(
+                {
+                    "removed": self.get_node_change_labels(
+                        {
+                            key: node
+                            for key, node in live_nodes.items()
+                            if key not in changed_nodes
+                        }
+                    ),
+                    "added": self.get_node_change_labels(
+                        {
+                            key: node
+                            for key, node in changed_nodes.items()
+                            if key not in live_nodes
+                        }
+                    ),
+                }
+            )
+        return HttpResponseNotFound()
+
+    @staticmethod
+    def get_graph_rows(graph_id):
+        nodes = models.Node.objects.filter(graph_id=graph_id)
+        return (
+            list(
+                nodes.values(
+                    "nodeid",
+                    "name",
+                    "nodegroup_id",
+                    "istopnode",
+                    "source_identifier_id",
+                )
+            ),
+            list(
+                models.Edge.objects.filter(graph_id=graph_id).values(
+                    "domainnode_id", "rangenode_id"
+                )
+            ),
+            list(
+                models.NodeGroup.objects.filter(
+                    pk__in=nodes.values("nodegroup_id")
+                ).values("nodegroupid", "parentnodegroup_id")
+            ),
+        )
+
+    @staticmethod
+    def get_nodes_by_key(nodes, edges, nodegroups, source_ids=None):
+        source_ids = source_ids or {}
+
+        def source_id(value):
+            return value and source_ids.get(str(value), str(value))
+
+        parent_node_ids = {
+            source_id(edge["rangenode_id"]): source_id(edge["domainnode_id"])
+            for edge in edges
+        }
+        parent_nodegroup_ids = {
+            source_id(nodegroup["nodegroupid"]): source_id(
+                nodegroup["parentnodegroup_id"]
+            )
+            for nodegroup in nodegroups
+        }
+        nodes_by_id = {source_id(node["nodeid"]): node for node in nodes}
+
+        def get_key(node_id):
+            nodegroup_ids = []
+            nodegroup_id = source_id(nodes_by_id[node_id]["nodegroup_id"])
+            while nodegroup_id:
+                nodegroup_ids.append(nodegroup_id)
+                nodegroup_id = parent_nodegroup_ids.get(nodegroup_id)
+            return (node_id, tuple(nodegroup_ids))
+
+        def get_path(node_id):
+            names = []
+            while node_id in parent_node_ids:
+                names.insert(0, nodes_by_id[node_id]["name"])
+                node_id = parent_node_ids[node_id]
+            return names
+
+        return {
+            get_key(node_id): {
+                "path": get_path(node_id),
+                "parent": get_key(parent_node_ids[node_id]),
+            }
+            for node_id, node in nodes_by_id.items()
+            if not node["istopnode"]
+        }
+
+    @staticmethod
+    def get_node_change_labels(changed_nodes):
+        def get_top_key(key):
+            while changed_nodes[key]["parent"] in changed_nodes:
+                key = changed_nodes[key]["parent"]
+            return key
+
+        top_keys_to_counts = Counter(get_top_key(key) for key in changed_nodes)
+        labels = []
+        for key in sorted(
+            top_keys_to_counts, key=lambda key: changed_nodes[key]["path"]
+        ):
+            path = " > ".join(changed_nodes[key]["path"])
+            descendant_count = top_keys_to_counts[key] - 1
+            labels.append(
+                ngettext(
+                    "{path} (+{count} node)",
+                    "{path} (+{count} nodes)",
+                    descendant_count,
+                ).format(path=path, count=descendant_count)
+                if descendant_count
+                else path
+            )
+        return labels
 
     def post(self, request, graphid):
         graph = Graph.objects.get(pk=graphid)

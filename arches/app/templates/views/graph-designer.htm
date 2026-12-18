@@ -102,6 +102,15 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                 {% endblocktrans %}
                 </h5>
                 <!-- /ko -->
+
+                <!-- ko if: $data.graph.source_identifier_id() -->
+                <!-- ko with: $data.draftNodeChanges -->
+                <div style="display: flex; flex-direction: column; gap: 0.8rem; padding: 0.5rem 0 1.5rem;">
+                    <strong>{% trans "Publishing this draft" %}</strong>
+                    {% include 'views/graph/node-changes.htm' %}
+                </div>
+                <!-- /ko -->
+                <!-- /ko -->
             </div>
 
             <div
@@ -119,7 +128,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                 </label>
                 <textarea 
                     data-bind="textInput: $data.graphPublicationNotes"
-                    style="margin-bottom: 12px; resize: vertical; min-height: 280px;"
+                    style="margin-bottom: 12px; resize: vertical; min-height: 16rem;"
                     class="form-control textarea textarea-resizable" 
                     rows="4" 
                     type="text" 

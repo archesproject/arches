@@ -16,11 +16,34 @@ var viewModel = {
     graphPublicationId: ko.observable(data['graph_publication_id']),
     publishedGraphs: ko.observable(data['graphs_x_published_graphs']),
     graphPublicationResourceInstanceCount: ko.observable(data['graph_publication_id_to_resource_instance_count']),
+    publicationIdsToNodeChanges: ko.observable({}),
     selectPublication: function(data) {viewModel.graphPublicationId(data['publicationid']);},
     showUpdatePublicationAlert: showUpdatePublicationAlert,
     showDeletePublicationAlert: showDeletePublicationAlert,
     showUpdateResourceDataAlert: showUpdateResourceDataAlert,
 };
+
+viewModel.nodeChanges = ko.pureComputed(function() {
+    return viewModel.publicationIdsToNodeChanges()[viewModel.graphPublicationId()];
+});
+
+viewModel.graphPublicationId.subscribe(function(publicationId) {
+    if (publicationId === viewModel.graphPublicationIdFromDatabase() || viewModel.publicationIdsToNodeChanges()[publicationId]) {
+        return;
+    }
+
+    $.ajax({
+        type: "GET",
+        url: arches.urls.graph_node_changes(viewModel.graphid()),
+        data: { publication_id: publicationId },
+        success: function(nodeChanges) {
+            viewModel.publicationIdsToNodeChanges({
+                ...viewModel.publicationIdsToNodeChanges(),
+                [publicationId]: nodeChanges,
+            });
+        },
+    });
+});
 
 function showUpdatePublicationAlert() {
     viewModel.alert(new AlertViewModel(

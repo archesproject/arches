@@ -2,13 +2,14 @@ import json
 import logging
 from http import HTTPStatus
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.contrib.auth.models import Group, User
 from django.test import Client
 from unittest.mock import patch, MagicMock
 from arches.app.models import models
 from arches.app.models.graph import Graph
+from arches.app.views.graph import GraphPublicationView
 
 
 class GraphPublicationViewTests(TestCase):
@@ -297,3 +298,77 @@ class ModelHistoryViewTests(TestCase):
 
         self.assertEqual(response.context["outdated_resource_instance_count"], 1)
         self.assertEqual(response.context["newer_resource_instance_count"], 1)
+
+    def test_node_changes_for_the_draft_and_for_a_version(self):
+        url = reverse("graph_node_changes", args=[self.graph.pk])
+
+        draft_response = self.client.get(url)
+        version_response = self.client.get(
+            url, {"publication_id": str(self.graph.publication_id)}
+        )
+
+        self.assertEqual(draft_response.json(), {"removed": [], "added": []})
+        self.assertEqual(version_response.json(), {"removed": [], "added": []})
+
+
+class NodeChangesTests(SimpleTestCase):
+    def graph_rows(self, nodes, nodegroups):
+        return (
+            [
+                {
+                    "nodeid": node_id,
+                    "name": name,
+                    "nodegroup_id": nodegroup_id,
+                    "istopnode": parent_id is None,
+                }
+                for node_id, name, nodegroup_id, parent_id in nodes
+            ],
+            [
+                {"domainnode_id": parent_id, "rangenode_id": node_id}
+                for node_id, _name, _nodegroup_id, parent_id in nodes
+                if parent_id
+            ],
+            [
+                {"nodegroupid": nodegroup_id, "parentnodegroup_id": parent_id}
+                for nodegroup_id, parent_id in nodegroups
+            ],
+        )
+
+    def test_lists_removed_and_added_branches_by_path(self):
+        live_nodes = GraphPublicationView.get_nodes_by_key(
+            *self.graph_rows(
+                [
+                    ("root", "Root", None, None),
+                    ("a", "Name", "a", "root"),
+                    ("a2", "Note", "a", "a"),
+                    ("b", "Production", "b", "root"),
+                    ("b1", "Date", "b", "b"),
+                    ("c", "Event", "c", "b"),
+                    ("c1", "Place", "c", "c"),
+                ],
+                [("a", None), ("b", None), ("c", "b")],
+            )
+        )
+        draft_nodes = GraphPublicationView.get_nodes_by_key(
+            *self.graph_rows(
+                [
+                    ("draft-root", "Root", None, None),
+                    ("draft-a", "Name", "draft-a", "draft-root"),
+                    ("d", "Acquisition", "d", "draft-root"),
+                    ("d1", "Source", "d", "d"),
+                    ("draft-a2", "Note", "d", "d"),
+                ],
+                [("draft-a", None), ("d", None)],
+            ),
+            source_ids={"draft-root": "root", "draft-a": "a", "draft-a2": "a2"},
+        )
+
+        removed = GraphPublicationView.get_node_change_labels(
+            {key: node for key, node in live_nodes.items() if key not in draft_nodes}
+        )
+        added = GraphPublicationView.get_node_change_labels(
+            {key: node for key, node in draft_nodes.items() if key not in live_nodes}
+        )
+
+        self.assertEqual(removed, ["Name > Note", "Production (+3 nodes)"])
+        self.assertEqual(added, ["Acquisition (+2 nodes)"])

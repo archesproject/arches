@@ -177,6 +177,23 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
             </div>
 
             <!-- ko if: $data['publicationid'] === $parent.graphPublicationId() -->
+                <!-- ko if: $data['publicationid'] !== $parent.graphPublicationIdFromDatabase() -->
+                <!-- ko with: $parent.nodeChanges -->
+                <div
+                    style="
+                        display: flex;
+                        flex-direction: column;
+                        gap: 0.8rem;
+                        background-color: #fff;
+                        padding: 0 6rem 2rem 15.4rem;
+                        border-inline: 1px solid #ddd;
+                    "
+                >
+                    <strong>{% trans "Restoring this version" %}</strong>
+                    {% include 'views/graph/node-changes.htm' %}
+                </div>
+                <!-- /ko -->
+                <!-- /ko -->
                 <div
                     style="
                         display: flex;
