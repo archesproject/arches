@@ -80,7 +80,7 @@ export default Backbone.View.extend({
                 }
             },
             error: function(response, status, error) {
-                const alert = new AlertViewModel('ep-alert-red', arches.translations.requestFailed.title, response.responseJSON?.message);
+                const alert = new AlertViewModel('ep-alert-red', arches.translations.requestFailed.title, _.escape(response.responseJSON?.message));
                 if(status !== 'abort'){
                     this.alert(alert);
                 }
