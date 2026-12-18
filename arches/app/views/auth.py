@@ -71,12 +71,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def get_safe_redirect_url(request, url, default=None):
+def get_safe_redirect_url(request, url):
     if url and url_has_allowed_host_and_scheme(
         url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
         return url
-    return default or settings.LOGIN_REDIRECT_URL
+    return settings.LOGIN_REDIRECT_URL
 
 
 class LoginView(View):
