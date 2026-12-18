@@ -47,20 +47,15 @@ class ListItemQuerySet(models.QuerySet):
             )
         )
 
-    def with_list_item_labels_and_notes(self):
+    def with_list_item_notes(self):
         from arches.extensions.controlled_lists.models import ListItemValue
 
         return self.prefetch_related(
             models.Prefetch(
                 "list_item_values",
-                ListItemValue.objects.labels(),
-                to_attr="list_item_labels",
-            ),
-            models.Prefetch(
-                "list_item_values",
-                ListItemValue.objects.filter(valuetype__category="note"),
+                ListItemValue.objects.notes(),
                 to_attr="list_item_notes",
-            ),
+            )
         )
 
     def annotate_has_children(self):
@@ -84,6 +79,9 @@ class ListItemValueQuerySet(models.QuerySet):
 
     def labels(self):
         return self.filter(valuetype__category="label")
+
+    def notes(self):
+        return self.filter(valuetype__category="note")
 
     def images(self):
         return self.filter(valuetype="image")

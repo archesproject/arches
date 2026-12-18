@@ -28,8 +28,6 @@ export function buildReferenceSelectAliasedNodeData(
     const details: ReferenceSelectDetails[] = nodeValue
         ? nodeValue.map((item) => ({
               children: [],
-              guide: false,
-              note_values: [],
               display_value: getItemLabel(
                   item,
                   preferredLanguageCode,
