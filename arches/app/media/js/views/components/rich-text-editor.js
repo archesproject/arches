@@ -117,12 +117,14 @@ export default ko.components.register('views/components/rich-text-editor', {
             isActive: item.isActive?.(editor) ?? false,
         }]));
 
+        const isEmpty = () => editor.isEmpty && editor.state.doc.firstChild.isTextblock;
+
         // updated after every change to the editor's content or selection
         this.state = ko.observable(getState());
-        this.isEmpty = ko.observable(editor.isEmpty);
+        this.isEmpty = ko.observable(isEmpty());
         editor.on('transaction', () => {
             this.state(getState());
-            this.isEmpty(editor.isEmpty);
+            this.isEmpty(isEmpty());
         });
 
         this.run = name => () => {
