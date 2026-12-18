@@ -927,10 +927,9 @@ class ListTests(TestCase):
     # ListExportView additional tests
 
     def test_export_skos_separate_files_returns_zip_with_one_file_per_list(self):
-        List.objects.create(name="list1")
-        duplicate_named_list = List.objects.filter(name="list1").exclude(
-            pk=self.list1.pk
-        )[0]
+        duplicate_named_list = List.objects.create(name="list1")
+        # Lists are exported in (name, pk) order, so the later pk is renamed.
+        renamed_list_pk = max(self.list1.pk, duplicate_named_list.pk)
         self.client.force_login(self.admin)
         response = self.client.post(
             reverse("controlled_list_export"),
@@ -950,8 +949,20 @@ class ListTests(TestCase):
             filenames = exported_zip.namelist()
             self.assertIn(b"<skos:ConceptScheme", exported_zip.read(filenames[0]))
         self.assertEqual(len(filenames), 3)
-        self.assertIn("list2.xml", filenames)
-        self.assertIn(f"list1_{duplicate_named_list.pk}.xml", filenames)
+        self.assertEqual(
+            filenames, ["list1.xml", f"list1_{renamed_list_pk}.xml", "list2.xml"]
+        )
+
+    def test_export_skos_separate_files_with_one_list_returns_xml(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("controlled_list_export"),
+            {"list_ids": [str(self.list1.pk)], "separate_files": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+        self.assertEqual(response["Content-Type"], "application/xml")
+        self.assertIn('filename="list1.xml"', response["Content-Disposition"])
 
     def test_export_skos_empty_list_ids(self):
         self.client.force_login(self.admin)

@@ -345,7 +345,7 @@ class ListExportView(APIBase):
         used_filenames = set()
         zip_buffer = io.BytesIO()
         with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
-            for controlled_list in export_lists:
+            for controlled_list in export_lists.order_by("name", "pk"):
                 list_items = ListItem.objects.filter(
                     list=controlled_list
                 ).prefetch_related("list_item_values", "parent", "children")

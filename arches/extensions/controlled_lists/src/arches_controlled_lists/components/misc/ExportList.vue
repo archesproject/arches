@@ -130,23 +130,25 @@ onMounted(() => {
                 v-else
                 class="select-container"
             >
-                <label id="export-list-select">{{
-                    $gettext("Select controlled list(s) to export")
-                }}</label>
-                <MultiSelect
-                    v-model="selectedListIds"
-                    :options="listOptions"
-                    option-label="name"
-                    option-value="id"
-                    :placeholder="$gettext('Select list(s)')"
-                    :filter="true"
-                    :filter-placeholder="$gettext('Search lists...')"
-                    :style="{ width: '100%' }"
-                    :max-selected-labels="3"
-                    :show-clear="true"
-                    display="chip"
-                    aria-labelledby="export-list-select"
-                />
+                <div class="field">
+                    <label id="export-list-select">{{
+                        $gettext("Select controlled list(s) to export")
+                    }}</label>
+                    <MultiSelect
+                        v-model="selectedListIds"
+                        :options="listOptions"
+                        option-label="name"
+                        option-value="id"
+                        :placeholder="$gettext('Select list(s)')"
+                        :filter="true"
+                        :filter-placeholder="$gettext('Search lists...')"
+                        :style="{ width: '100%' }"
+                        :max-selected-labels="3"
+                        :show-clear="true"
+                        display="chip"
+                        aria-labelledby="export-list-select"
+                    />
+                </div>
                 <div
                     v-if="selectedListIds.length > 1"
                     class="separate-files-option"
@@ -161,19 +163,19 @@ onMounted(() => {
                         )
                     }}</label>
                 </div>
-                <label
-                    for="export-list-filename"
-                    class="filename-label"
-                    >{{ $gettext("Filename (optional)") }}</label
-                >
-                <InputText
-                    id="export-list-filename"
-                    v-model="filename"
-                    type="text"
-                    fluid
-                    placeholder="app name_controlled_lists"
-                    size="large"
-                />
+                <div class="field">
+                    <label for="export-list-filename">{{
+                        $gettext("Filename (optional)")
+                    }}</label>
+                    <InputText
+                        id="export-list-filename"
+                        v-model="filename"
+                        type="text"
+                        fluid
+                        :placeholder="$gettext('e.g. my_controlled_lists')"
+                        size="large"
+                    />
+                </div>
             </div>
         </template>
         <template #footer>
@@ -194,19 +196,22 @@ onMounted(() => {
 
 <style scoped>
 .select-container {
-    padding: 2rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-block: 2rem;
     font-size: 1.5rem;
 }
 
-.separate-files-option {
+.select-container .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.select-container .separate-files-option {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    margin-top: 1rem;
-}
-
-.filename-label {
-    display: block;
-    margin-top: 1.5rem;
 }
 </style>
