@@ -21,6 +21,11 @@
                 In the Published Graphs Manager, a permissioned user is able to select which historical record of the graph should be considered active. Changing the active historical record will affect the Graph Designer, Resource Manager, Resource reports, Search, and any custom logic involving the graph.
             </p>
             {% endblocktrans %}
+            {% blocktrans %}
+            <p>
+                Restoring a version keeps the graph's current card permissions, slug, functions and lifecycle. Resources saved under other versions keep their data but cannot be edited until they are updated with Update Resources, which deletes their data in cards and fields the current version does not have. Model History warns when resources were saved under a newer version than the one restored; if that version was restored by mistake, restore the newer version instead of updating them. Relationships and map features stored in fields the restored version does not have are removed, and restoring a later version does not bring them back.
+            </p>
+            {% endblocktrans %}
         </div>
     </div>
 </div>

@@ -3,6 +3,7 @@ import _ from 'underscore';
 import ko from 'knockout';
 import arches from 'arches';
 import AlertViewModel from 'viewmodels/alert';
+import JsonErrorAlertViewModel from 'viewmodels/alert-json';
 import GraphPageView from 'views/graph/graph-page-view';
 import data from 'views/graph/graph-publication-data';
 import 'bindings/hover';
@@ -15,10 +16,34 @@ var viewModel = {
     graphPublicationId: ko.observable(data['graph_publication_id']),
     publishedGraphs: ko.observable(data['graphs_x_published_graphs']),
     graphPublicationResourceInstanceCount: ko.observable(data['graph_publication_id_to_resource_instance_count']),
+    publicationIdsToNodeChanges: ko.observable({}),
     selectPublication: function(data) {viewModel.graphPublicationId(data['publicationid']);},
     showUpdatePublicationAlert: showUpdatePublicationAlert,
     showDeletePublicationAlert: showDeletePublicationAlert,
+    showUpdateResourceDataAlert: showUpdateResourceDataAlert,
 };
+
+viewModel.nodeChanges = ko.pureComputed(function() {
+    return viewModel.publicationIdsToNodeChanges()[viewModel.graphPublicationId()];
+});
+
+viewModel.graphPublicationId.subscribe(function(publicationId) {
+    if (publicationId === viewModel.graphPublicationIdFromDatabase() || viewModel.publicationIdsToNodeChanges()[publicationId]) {
+        return;
+    }
+
+    $.ajax({
+        type: "GET",
+        url: arches.urls.graph_node_changes(viewModel.graphid()),
+        data: { publication_id: publicationId },
+        success: function(nodeChanges) {
+            viewModel.publicationIdsToNodeChanges({
+                ...viewModel.publicationIdsToNodeChanges(),
+                [publicationId]: nodeChanges,
+            });
+        },
+    });
+});
 
 function showUpdatePublicationAlert() {
     viewModel.alert(new AlertViewModel(
@@ -34,15 +59,14 @@ function showUpdatePublicationAlert() {
                 url: arches.urls.update_published_graph.replace('//', '/' + viewModel.graphid() + '/'),
                 data: JSON.stringify(viewModel.graphPublicationId()),
                 success: function(_response) {
-                    window.location.assign(arches.urls.graph_designer(viewModel.graphid()));
+                    window.location.reload();
                 },
-                error: function(_response) {
+                error: function(response) {
                     viewModel.loading(false);
 
-                    viewModel.alert(new AlertViewModel(
+                    viewModel.alert(new JsonErrorAlertViewModel(
                         'ep-alert-red',
-                        arches.translations.graphPublicationUpdateFailure['title'],
-                        arches.translations.graphPublicationUpdateFailure['text'],
+                        response.responseJSON,
                         null,
                         function() {/* OK */}
                     ));
@@ -75,14 +99,46 @@ function showDeletePublicationAlert() {
                     viewModel.alert(alert);
 
                     alert.active.subscribe(function() {
+                        viewModel.graphPublicationId(viewModel.graphPublicationIdFromDatabase());
                         viewModel.publishedGraphs(_response);
                     });
                 },
-                error: function(_response) {
-                    viewModel.alert(new AlertViewModel(
+                error: function(response) {
+                    viewModel.alert(new JsonErrorAlertViewModel(
                         'ep-alert-red',
-                        arches.translations.graphPublicationDeleteFailure['title'],
-                        arches.translations.graphPublicationDeleteFailure['text'],
+                        response.responseJSON,
+                        null,
+                        function() {/* OK */}
+                    ));
+                },
+            });
+        },
+    ));
+}
+
+function showUpdateResourceDataAlert() {
+    viewModel.alert(new AlertViewModel(
+        'ep-alert-red',
+        arches.translations.confirmGraphResourceDataUpdate['title'],
+        arches.translations.confirmGraphResourceDataUpdate['text'],
+        function(){/* cancel */},
+        function(){
+            $.ajax({
+                type: "POST",
+                url: arches.urls.update_resource_instance_data(viewModel.graphid()),
+                success: function(response) {
+                    viewModel.alert(new AlertViewModel(
+                        'ep-alert-blue',
+                        response['title'],
+                        response['message'],
+                        null,
+                        function(){ window.location.reload(); },
+                    ));
+                },
+                error: function(response) {
+                    viewModel.alert(new JsonErrorAlertViewModel(
+                        'ep-alert-red',
+                        response.responseJSON,
                         null,
                         function() {/* OK */}
                     ));

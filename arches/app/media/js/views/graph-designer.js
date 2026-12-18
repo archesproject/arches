@@ -49,6 +49,21 @@ var GraphDesignerView = BaseManagerView.extend({
         viewModel.publicationResourceInstanceCount = ko.observable(data['publication_resource_instance_count']);
         viewModel.isGraphActive = ko.observable();
         viewModel.shouldShowPublishModal = ko.observable(false);
+        viewModel.draftNodeChanges = ko.observable();
+        viewModel.shouldShowPublishModal.subscribe(function(shouldShowPublishModal) {
+            if (!shouldShowPublishModal || !viewModel.graph.source_identifier_id()) {
+                return;
+            }
+
+            viewModel.draftNodeChanges(null);
+            $.ajax({
+                type: "GET",
+                url: arches.urls.graph_node_changes(viewModel.graph.graphid()),
+                success: function(nodeChanges) {
+                    viewModel.draftNodeChanges(nodeChanges);
+                },
+            });
+        });
         viewModel.shouldUpdateResourceInstanceData = ko.observable(false);
 
         const url = new URL(window.location);
