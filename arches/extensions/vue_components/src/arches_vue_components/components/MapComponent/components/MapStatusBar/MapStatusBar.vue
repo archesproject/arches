@@ -95,7 +95,7 @@ function handleZoom(): void {
 }
 
 function handleMouseMove(event: MapMouseEvent): void {
-    cursorLngLat.value = event.lngLat;
+    cursorLngLat.value = event.lngLat.wrap();
 }
 
 function handleMouseOut(): void {

@@ -620,6 +620,10 @@ class ResourceInstanceLifecycleStates(APIBase):
 
 class ResourceInstanceLifecycleState(APIBase):
     def get(self, request, resourceid):
+        if not user_can_read_resource(user=request.user, resourceid=resourceid):
+            return JSONErrorResponse(
+                _("Request Failed"), _("Permission Denied"), status=403
+            )
         try:
             resource_instance = models.ResourceInstance.objects.get(pk=resourceid)
         except (models.ResourceInstance.DoesNotExist, ValidationError):
@@ -657,10 +661,11 @@ class ResourceInstanceLifecycleState(APIBase):
                 resource.update_resource_instance_lifecycle_state(
                     user=request.user,
                     resource_instance_lifecycle_state=resource_instance_lifecycle_state,
+                    request=request,
                 )
             )
         except ValueError as e:
-            return JSONErrorResponse(str(e), status=400)
+            return JSONErrorResponse(_("Request Failed"), str(e), status=400)
 
         return JSONResponse(
             {

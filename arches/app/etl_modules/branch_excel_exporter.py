@@ -52,6 +52,11 @@ class BranchExcelExporter(BaseExcelExporter):
     def run_export_task(
         self, load_id, graph_id, graph_name, resource_ids, *args, **kwargs
     ):
+        from arches.app.datatypes.datatypes import DataTypeFactory
+
+        datatype_factory = DataTypeFactory()
+        export_concepts_as = kwargs.get("export_concepts_as") or "uuids"
+
         if resource_ids is None:
             with connection.cursor() as cursor:
                 cursor.execute(
@@ -106,7 +111,8 @@ class BranchExcelExporter(BaseExcelExporter):
                         if key not in node_lookup_by_id:
                             continue
                         alias = node_lookup_by_id[key]["alias"]
-                        if node_lookup_by_id[key]["datatype"] == "file-list":
+                        datatype = node_lookup_by_id[key]["datatype"]
+                        if datatype == "file-list":
                             file_names_to_export = []
                             if value is not None:
                                 for file in value:
@@ -120,13 +126,21 @@ class BranchExcelExporter(BaseExcelExporter):
                                 tile[alias] = ",".join(file_names_to_export)
                             else:
                                 tile[alias] = value
-                        elif node_lookup_by_id[key]["datatype"] in [
-                            "concept-list",
-                            "domain-value-list",
-                        ]:
-                            if type(value) == list:
-                                value = ",".join(value)
-                            tile[alias] = value
+                            continue
+                        datatype_instance = datatype_factory.get_instance(datatype)
+                        export_value_type = datatype_instance.get_export_value_type(
+                            export_concepts_as
+                        )
+                        if export_value_type is not None:
+                            tile[alias] = (
+                                datatype_instance.transform_export_values(
+                                    value,
+                                    concept_export_value_type=export_value_type,
+                                    node=key,
+                                )
+                                if value
+                                else None
+                            )
                         else:
                             try:
                                 value.keys()  # check if a dictionary
@@ -177,6 +191,7 @@ class BranchExcelExporter(BaseExcelExporter):
         graph_id = request.POST.get("graph_id", None)
         graph_name = request.POST.get("graph_name", None)
         resource_ids = request.POST.get("resource_ids", None)
+        export_concepts_as = request.POST.get("export_concepts_as")
         filename = request.POST.get("filename")
         search_url = request.POST.get("search_url", None)
         if search_url and not resource_ids:
@@ -185,7 +200,15 @@ class BranchExcelExporter(BaseExcelExporter):
             )
 
         export_task = tasks.export_branch_excel.apply_async(
-            (self.userid, self.loadid, graph_id, graph_name, resource_ids, filename),
+            (
+                self.userid,
+                self.loadid,
+                graph_id,
+                graph_name,
+                resource_ids,
+                filename,
+                export_concepts_as,
+            ),
         )
 
         with connection.cursor() as cursor:

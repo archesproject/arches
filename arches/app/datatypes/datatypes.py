@@ -1,5 +1,6 @@
 import ast
 import copy
+import csv
 import decimal
 import json
 import logging
@@ -59,7 +60,11 @@ from arches.app.utils.permission_backend import user_is_resource_reviewer
 from arches.app.utils.resource_relationship_utils import (
     get_resource_relationship_type_label,
 )
-from arches.app.utils.string_utils import str_to_bool, deserialize_json_like_string
+from arches.app.utils.string_utils import (
+    deserialize_json_like_string,
+    join_as_csv,
+    str_to_bool,
+)
 
 # do not delete, used by module importer
 from .core import *
@@ -1781,6 +1786,9 @@ class FileListDataType(BaseDataType):
 
 
 class BaseDomainDataType(BaseDataType):
+    # Domain options have no uris, so fall back to ids
+    export_value_types = {"uuids": "id", "uris": "id"}
+
     def __init__(self, model=None):
         super(BaseDomainDataType, self).__init__(model=model)
         self.value_lookup = {}
@@ -1802,6 +1810,22 @@ class BaseDomainDataType(BaseDataType):
                 )
             )
         )
+
+    def get_option_export_label(self, nodeid, option_id):
+        """
+        Returns the localized option text, or the option id if the node no
+        longer has that option, so one outdated value can't fail an export
+        """
+        node = models.Node.objects.get(nodeid=nodeid)
+        option_text = self.get_option_text(node, option_id)
+        if not option_text:
+            logger.warning(
+                _("No domain option found for option id {0} in node {1}").format(
+                    option_id, nodeid
+                )
+            )
+            return option_id
+        return get_localized_value(option_text)
 
     def get_option_id_from_text(self, value):
         # this could be better written with most of the logic in SQL tbh
@@ -1936,17 +1960,9 @@ class DomainDataType(BaseDomainDataType):
                 or kwargs["concept_export_value_type"] == ""
                 or kwargs["concept_export_value_type"] == "label"
             ):
-                ret = self.get_localized_option_text(
-                    models.Node.objects.get(nodeid=kwargs["node"]), value
-                )
+                ret = self.get_option_export_label(kwargs["node"], value)
             elif kwargs["concept_export_value_type"] == "both":
-                ret = (
-                    value
-                    + "|"
-                    + self.get_localized_option_text(
-                        models.Node.objects.get(nodeid=kwargs["node"]), value
-                    )
-                )
+                ret = value + "|" + self.get_option_export_label(kwargs["node"], value)
             elif kwargs["concept_export_value_type"] == "id":
                 ret = value
             return ret
@@ -2057,7 +2073,7 @@ class DomainListDataType(BaseDomainDataType):
         result = []
         if value is not None:
             if not isinstance(value, list):
-                value = value.split(",")
+                value = next(csv.reader([value]), [])
             for v in value:
                 try:
                     stripped = v.strip()
@@ -2143,22 +2159,14 @@ class DomainListDataType(BaseDomainDataType):
                     or kwargs["concept_export_value_type"] == ""
                     or kwargs["concept_export_value_type"] == "label"
                 ):
-                    new_values.append(
-                        self.get_localized_option_text(
-                            models.Node.objects.get(nodeid=kwargs["node"]), val
-                        )
-                    )
+                    new_values.append(self.get_option_export_label(kwargs["node"], val))
                 elif kwargs["concept_export_value_type"] == "both":
                     new_values.append(
-                        val
-                        + "|"
-                        + self.get_localized_option_text(
-                            models.Node.objects.get(nodeid=kwargs["node"]), val
-                        )
+                        val + "|" + self.get_option_export_label(kwargs["node"], val)
                     )
                 elif kwargs["concept_export_value_type"] == "id":
                     new_values.append(val)
-            return ",".join(new_values)
+            return join_as_csv(new_values)
 
     def append_search_filters(self, value, node, query, request):
         try:

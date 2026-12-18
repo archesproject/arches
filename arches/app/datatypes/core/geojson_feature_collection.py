@@ -146,6 +146,9 @@ class GeojsonFeatureCollectionDataType(BaseDataType):
                     )
                     for new_feature in new_collection["features"]:
                         new_feature["id"] = geojson.get("id", str(uuid.uuid4()))
+                        new_feature["properties"] = dict(
+                            feature.get("properties") or {}
+                        )
                     features = features + new_collection["features"]
                 else:
                     feature["id"] = self._get_valid_feature_id(feature.get("id"))

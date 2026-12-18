@@ -63,7 +63,7 @@ ko.bindingHandlers.termSearch = {
                             if (e.keyCode == 9) {
                                 e.preventDefault();
                                 var elem = $('.select2-results button');
-                                elem.focus();
+                                elem.trigger('focus');
                             }
                         });
                     }, 2000);
@@ -112,7 +112,7 @@ ko.bindingHandlers.termSearch = {
                 var context = result.context_label != '' ? '<i class="concept_result_schemaname">(' + _.escape(result.context_label) + ')</i>' : '';
                 var formatedresult = '<span class="' + result.type + '"><span class="' + indent + '">' + markup.join("") + '</span>' + context + '</span>';
                 container.className = container.className + ' ' + result.type;
-                $(container).click(function(event){
+                $(container).on('click', function(event){
                     var btn = event.target.closest('button');
                     if(!!btn && btn.id === 'termsgroup') {
                         $(btn).addClass('active').siblings().removeClass('active');
@@ -147,7 +147,7 @@ ko.bindingHandlers.termSearch = {
                 }else{
                     $(container).addClass('term-flag');
                 }
-                $(container).click(function(event){
+                $(container).on('click', function(event){
                     var btn = event.target.closest('button');
                     if(!!btn && btn.className === 'search-tag') {
                         let params = {el: $(btn), result: result};
@@ -159,7 +159,7 @@ ko.bindingHandlers.termSearch = {
                     .attr('tabindex', '0').attr('aria-label', 'remove item')
                     .on('keydown', function(evt) {
                         if(evt.keyCode === 13){
-                            $(evt.currentTarget).click();
+                            $(evt.currentTarget).trigger('click');
                         }
                     });
 

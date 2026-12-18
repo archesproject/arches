@@ -25,9 +25,10 @@ class TileExcelExporter(BaseExcelExporter):
     def run_export_task(
         self, load_id, graph_id, graph_name, resource_ids, *args, **kwargs
     ):
-        concept_export_value_type = (
-            "id" if kwargs.get("export_concepts_as") == "uuids" else None
-        )
+        from arches.app.datatypes.datatypes import DataTypeFactory
+
+        datatype_factory = DataTypeFactory()
+        export_concepts_as = kwargs.get("export_concepts_as") or "uuids"
 
         if resource_ids is None:
             with connection.cursor() as cursor:
@@ -85,16 +86,14 @@ class TileExcelExporter(BaseExcelExporter):
                             else:
                                 tile[alias] = value
                         else:
-                            from arches.app.datatypes.datatypes import DataTypeFactory
-
-                            self.datatype_factory = DataTypeFactory()
-                            datatype_instance = self.datatype_factory.get_instance(
-                                datatype
-                            )
+                            datatype_instance = datatype_factory.get_instance(datatype)
                             tile[alias] = (
                                 datatype_instance.transform_export_values(
                                     value,
-                                    concept_export_value_type=concept_export_value_type,
+                                    concept_export_value_type=datatype_instance.get_export_value_type(
+                                        export_concepts_as
+                                    ),
+                                    node=key,
                                 )
                                 if value
                                 else None

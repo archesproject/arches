@@ -41,6 +41,29 @@
         >
     </div>
 </div>
+<div class="node-config-item">
+    <div class="control-label">
+        <span data-bind="text: $root.translations.browseList"></span>
+    </div>
+    <div class="toggle-container">
+        <span class="switch switch-small"
+            role="switch"
+            tabindex="0"
+            data-bind="
+                css: {'on': isBrowseListShown()},
+                click: toggleShowBrowseList,
+                onEnterkeyClick, onSpaceClick,
+                attr: {
+                    'aria-checked': isBrowseListShown().toString(),
+                    'aria-label': $root.translations.showBrowseListButton
+                }
+            "><small></small></span>
+        <div style="display:flex; flex-direction:row;">
+            <div class="arches-toggle-sm" data-bind="text: $root.translations.showBrowseListButton"></div>
+        </div>
+        <span class="arches-toggle-subtitle" data-bind="text: $root.translations.showBrowseListButtonSubtitle"></span>
+    </div>
+</div>
 <div class="control-label">
     <span data-bind="text: $root.translations.defaultValue"></span>
 </div>

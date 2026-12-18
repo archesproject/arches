@@ -6,6 +6,7 @@ export const fetchRelatableResources = async (
     page: number,
     filterTerm?: string[] | string,
     initialValues?: string[] | null | undefined,
+    languageCode?: string,
 ) => {
     const params = new URLSearchParams();
 
@@ -27,6 +28,8 @@ export const fetchRelatableResources = async (
             graph: graphSlug,
             node_alias: nodeAlias,
         },
+        undefined,
+        languageCode,
     );
     const response = await fetch(`${url}?${params}`);
 
