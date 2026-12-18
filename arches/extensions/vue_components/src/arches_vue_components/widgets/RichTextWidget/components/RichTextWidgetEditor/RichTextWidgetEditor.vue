@@ -2,9 +2,9 @@
 import { ref, watch, watchEffect } from "vue";
 
 import { useGettext } from "vue3-gettext";
-import Editor from "openvue/editor";
 import Select from "openvue/select";
 
+import RichTextEditor from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/RichTextEditor.vue";
 import FocusController from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/FocusController.vue";
 
 import { fetchLanguages } from "@/arches_vue_components/widgets/api.ts";
@@ -129,11 +129,12 @@ function onUpdateModelValue(updatedValue: string | undefined) {
             :placeholder="$gettext('Language')"
         />
         <FocusController :node-alias="cardXNodeXWidgetData?.node.alias ?? ''">
-            <Editor
-                :fluid="true"
+            <RichTextEditor
+                :key="selectedLanguage?.code"
                 :model-value="singleInputValue"
+                :label="cardXNodeXWidgetData?.label ?? ''"
                 :placeholder="cardXNodeXWidgetData?.config.placeholder ?? ''"
-                :required="cardXNodeXWidgetData?.node.isrequired"
+                :direction="selectedLanguage?.default_direction"
                 @update:model-value="onUpdateModelValue($event)"
             />
         </FocusController>

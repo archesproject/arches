@@ -1,5 +1,5 @@
-<!-- 
- This is a one-off component because the Quill-based `Editor` 
+<!--
+ This is a one-off component because the Tiptap-based `RichTextEditor`
  component uses a non-labellable `div` for its input element
  -->
 
