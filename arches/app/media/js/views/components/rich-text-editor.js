@@ -102,9 +102,6 @@ export default ko.components.register('views/components/rich-text-editor', {
         }
 
         const isItemDisabled = (item) => {
-            if (item.isDisabled) {
-                return item.isDisabled(editor);
-            }
             if (item.command) {
                 return !item.command(editor.can().chain()).run();
             }
