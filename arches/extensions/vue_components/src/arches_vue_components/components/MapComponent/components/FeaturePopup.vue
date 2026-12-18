@@ -281,7 +281,7 @@ function navigateToNextFeature(): void {
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
-    padding-block: 1.1rem 0.8rem;
+    padding-block: 1.1rem 0.5rem;
     padding-inline: 1.45rem;
 }
 
@@ -310,12 +310,16 @@ function navigateToNextFeature(): void {
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
-    padding-block: 0.65rem 0.95rem;
+    padding-block-end: 0.95rem;
     padding-inline: 1.45rem;
 }
 
 .popup-html-content {
     overflow-wrap: break-word;
+}
+
+.popup-html-content > :deep(*) {
+    margin-block: 0;
 }
 
 .popup-footer {

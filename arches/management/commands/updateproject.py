@@ -63,6 +63,8 @@ class Command(BaseCommand):  # pragma: no cover
 
         self._update_vitest_configuration(project_root)
         self._update_ci_workflow(project_root)
+        self._add_translation_template_checks(project_root)
+        self._exclude_spec_files_from_frontend_translations(project_root)
 
         self.stdout.write("Project successfully updated to version 8.2")
 
@@ -116,6 +118,110 @@ class Command(BaseCommand):  # pragma: no cover
         with open(workflow_path, "w") as f:
             f.write(content)
 
+        self.stdout.write("Done!")
+
+    def _add_translation_template_checks(self, project_root):
+        action_relative_path = os.path.join(
+            ".github", "actions", "build-and-test-branch", "action.yml"
+        )
+        action_path = os.path.join(project_root, action_relative_path)
+        if not os.path.exists(action_path):
+            self.stdout.write(f"{action_relative_path} not found, skipping...")
+            return
+
+        self.stdout.write(
+            f"Adding translation template checks to {action_relative_path}..."
+        )
+
+        with open(action_path) as f:
+            content = f.read()
+        with open(
+            os.path.join(
+                settings.ROOT_DIR, "install", "arches-templates", action_relative_path
+            )
+        ) as f:
+            template_content = f.read()
+
+        content, substitution_count = re.subn(
+            r"^(\s*sudo apt-get install (?!.*\bgettext\b).*?)[ \t]*$",
+            r"\1 gettext",
+            content,
+            count=1,
+            flags=re.MULTILINE,
+        )
+        if substitution_count:
+            self.stdout.write("Added gettext to the apt-get install line")
+        elif not re.search(r"apt-get install .*\bgettext\b", content):
+            self.stdout.write(
+                "apt-get install line not found, add gettext to your system "
+                "dependencies yourself"
+            )
+
+        for step_name, following_step_name in [
+            (
+                "Check the frontend translation template is current",
+                "Check backend formatting with black",
+            ),
+            (
+                "Check the backend translation template is current",
+                "Ensure previous Python coverage data is erased",
+            ),
+        ]:
+            content = self._insert_action_step(
+                content, template_content, step_name, following_step_name
+            )
+
+        with open(action_path, "w") as f:
+            f.write(content)
+
+        self.stdout.write("Done!")
+
+    def _insert_action_step(
+        self, content, template_content, step_name, following_step_name
+    ):
+        if f"- name: {step_name}\n" in content:
+            self.stdout.write(f'"{step_name}" step already present, skipping...')
+            return content
+
+        following_step = f"    - name: {following_step_name}\n"
+        if content.count(following_step) != 1:
+            self.stdout.write(
+                f'"{following_step_name}" step not found, skipping "{step_name}". '
+                "Copy it from arches/install/arches-templates/.github/actions/"
+                "build-and-test-branch/action.yml yourself."
+            )
+            return content
+
+        step = re.search(
+            rf"^    - name: {re.escape(step_name)}\n(?:(?!    - name: ).*\n)*",
+            template_content,
+            flags=re.MULTILINE,
+        ).group(0)
+        self.stdout.write(f'Added "{step_name}" step')
+        return content.replace(following_step, step + following_step)
+
+    def _exclude_spec_files_from_frontend_translations(self, project_root):
+        gettext_config_path = os.path.join(project_root, "gettext.config.js")
+        if not os.path.exists(gettext_config_path):
+            self.stdout.write("gettext.config.js not found, skipping...")
+            return
+
+        with open(gettext_config_path) as f:
+            content = f.read()
+
+        empty_exclude = "exclude: [],"
+        if content.count(empty_exclude) != 1:
+            self.stdout.write(
+                "gettext.config.js already excludes files from extraction, skipping. "
+                'Add "**/*.spec.ts" to its exclude list yourself if needed.'
+            )
+            return
+
+        self.stdout.write(
+            "Excluding spec files from frontend translation extraction..."
+        )
+        with open(gettext_config_path, "w") as f:
+            f.write(content.replace(empty_exclude, 'exclude: ["**/*.spec.ts"],'))
         self.stdout.write("Done!")
 
     def update_to_v8_1(self):

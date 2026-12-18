@@ -5,10 +5,10 @@ import ko from 'knockout';
 ko.bindingHandlers.onEnterkeyClick = {
     init: function (element, valueAccessor) {
         ko.utils.unwrapObservable(valueAccessor()); // Unwrap to get subscription.
-        $(element).keypress(function (event) {
+        $(element).on('keypress', function (event) {
             var keyCode = (event.which ? event.which : event.keyCode);
             if (keyCode === 13) {   // Check if keypress is <enter>.
-                $(element).click();
+                $(element).trigger('click');
             }
             return false;    // Allow default action.
         });
@@ -20,10 +20,10 @@ ko.bindingHandlers.onEnterkeyClick.init = ko.bindingHandlers.onEnterkeyClick.ini
 ko.bindingHandlers.onSpaceClick = {
     init: function (element, valueAccessor) {
         ko.utils.unwrapObservable(valueAccessor()); // Unwrap to get subscription.
-        $(element).keypress(function (event) {
+        $(element).on('keypress', function (event) {
             var keyCode = (event.which ? event.which : event.keyCode);
             if (keyCode === 32) {   // Check if keypress is <space>.
-                $(element).click();
+                $(element).trigger('click');
             }
             return false;    // Allow default action.
         });

@@ -11,6 +11,10 @@ logger = logging.getLogger(__name__)
 
 
 class BaseDataType(object):
+    # Maps the user's "export concepts as" choice ("uuids", "uris", "labels")
+    # to a value type; unmapped choices export as "label". None opts out.
+    export_value_types = None
+
     def __init__(self, model=None):
         self.datatype_model = model
         self.datatype_name = model.datatype if model else None
@@ -89,6 +93,16 @@ class BaseDataType(object):
         datatype in arches
         """
         return value
+
+    def get_export_value_type(self, export_concepts_as):
+        """
+        Returns the value type ("id", "uri", or "label") this datatype should be
+        exported as for the user's "export concepts as" choice, or None if the
+        choice does not apply to this datatype
+        """
+        if self.export_value_types is None:
+            return None
+        return self.export_value_types.get(export_concepts_as, "label")
 
     def copy(self, value, **kwargs):
         """

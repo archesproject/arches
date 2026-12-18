@@ -457,7 +457,9 @@ class SearchResultsExporter(object):
         ]
         tilexl_exporter = ResourceExporter(format="tilexl")
         dest = tilexl_exporter.export(
-            resourceinstanceids=resourceinstanceids, user=self.search_request.user
+            resourceinstanceids=resourceinstanceids,
+            user=self.search_request.user,
+            export_concepts_as="uuids" if self.export_system_values else "labels",
         )
         return dest
 

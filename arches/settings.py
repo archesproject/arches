@@ -232,6 +232,7 @@ ADMINS = (
 )
 MANAGERS = ADMINS
 
+# Deprecated: no longer read by core; kept for permission frameworks that still do.
 RESOURCE_EDITOR_GROUPS = ("Resource Editor", "Crowdsource Editor")
 
 # Unique session cookie ensures that logins are treated separately for each app
@@ -366,7 +367,6 @@ STATICFILES_FINDERS = (
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
     "arches.settings_utils.StaticFilesFinderBuildDirectory",
     "arches.settings_utils.StaticFilesFinderMediaRoot",
-    "arches.settings_utils.StaticFilesFinderNodeModules",
     #    'django.contrib.staticfiles.finders.DefaultStorageFinder',
 )
 
@@ -400,7 +400,7 @@ AUTHENTICATION_BACKENDS = (
     "arches.app.utils.email_auth_backend.EmailAuthenticationBackend",
     "oauth2_provider.backends.OAuth2Backend",
     "django.contrib.auth.backends.ModelBackend",  # this is default
-    "arches.app.permissions.arches_permission_base.PermissionBackend",
+    "arches.app.utils.permission_backend.PermissionBackend",
     "arches.app.utils.external_oauth_backend.ExternalOauthAuthenticationBackend",
 )
 

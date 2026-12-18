@@ -38,6 +38,8 @@
                     }}"
                 ></select>
 
+                {% include "views/components/etl_modules/export-concepts-as.htm" with radio_name="branch-export-concepts-as" %}
+
                 <div style="padding-top: 16px;">
                     <h3>
                         <label for="export-file-name" data-bind="text: $root.translations.chooseNameForFile"></label>
