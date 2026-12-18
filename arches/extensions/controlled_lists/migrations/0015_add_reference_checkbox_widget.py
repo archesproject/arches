@@ -1,5 +1,3 @@
-import uuid
-
 from django.db import migrations
 
 CHECKBOX_WIDGET_ID = "1cce9f4a-5ba2-4f7e-8d1c-b6a8294e3f10"
@@ -14,7 +12,7 @@ def create_reference_checkbox_widget(apps, schema_editor):
             'reference-checkbox-widget',
             'views/components/widgets/reference-checkbox',
             'reference',
-            '{"placeholder": "", "labelValueType": "", "i18n_properties": ["placeholder"]}'
+            '{"labelValueType": "", "uneditable": false}'
         )
         ON CONFLICT DO NOTHING;
         """,
@@ -22,10 +20,11 @@ def create_reference_checkbox_widget(apps, schema_editor):
     )
 
     WidgetMapping = apps.get_model("arches_vue_components", "WidgetMapping")
-    WidgetMapping.objects.create(
-        id=uuid.uuid4(),
+    WidgetMapping.objects.update_or_create(
         widget_id=CHECKBOX_WIDGET_ID,
-        component="arches_controlled_lists/widgets/ReferenceCheckboxWidget/ReferenceCheckboxWidget.vue",
+        defaults={
+            "component": "arches_controlled_lists/widgets/ReferenceCheckboxWidget/ReferenceCheckboxWidget.vue"
+        },
     )
 
 
@@ -41,8 +40,11 @@ def revert_reference_checkbox_widget(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("arches_controlled_lists", "0013_hash_listitemvalue_unique_constraint"),
-        ("arches_vue_components", "0002_populate_widget_mappings"),
+        (
+            "arches_controlled_lists",
+            "0014_add_show_browse_list_to_reference_select_widget",
+        ),
+        ("arches_vue_components", "0003_add_pk_default"),
     ]
 
     operations = [
