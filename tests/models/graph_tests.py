@@ -2091,6 +2091,9 @@ class DraftGraphTests(ArchesTestCase):
             nodes[key] = draft_graph.append_node()["node"]
             nodes[key].datatype = datatype
         nodes["related"].config = {"graphs": []}
+        nodes["nested"] = draft_graph.append_node(nodeid=nodes["other"].pk)["node"]
+        nodes["nested"].datatype = "resource-instance"
+        nodes["nested"].config = {"graphs": []}
         draft_graph.save()
         graph = graph.promote_draft_graph_to_active_graph()
         graph.publish(user=self.test_users["admin"])
@@ -2140,7 +2143,8 @@ class DraftGraphTests(ArchesTestCase):
     def test_promote_deletes_dependents_of_removed_nodes(self):
         graph, nodes, relationship, geometry, _ = self.create_graph_with_dependents()
         draft_graph = graph.create_draft_graph()
-        for key in ("related", "geo"):
+        removed_keys = ("related", "geo", "nested")
+        for key in removed_keys:
             draft_node = next(
                 node
                 for node in draft_graph.nodes.values()
@@ -2151,7 +2155,7 @@ class DraftGraphTests(ArchesTestCase):
 
         self.assertFalse(
             models.Node.objects.filter(
-                pk__in=[nodes["related"].pk, nodes["geo"].pk]
+                pk__in=[nodes[key].pk for key in removed_keys]
             ).exists()
         )
         self.assertFalse(
@@ -2214,6 +2218,19 @@ class DraftGraphTests(ArchesTestCase):
         models.ResourceXResource.objects.filter(pk=relationship.pk).update(
             tile=related_tile
         )
+        unmoved_tile = models.TileModel.objects.create(
+            resourceinstance_id=relationship.from_resource_id,
+            nodegroup_id=nodes["other"].pk,
+            data={},
+        )
+        unmoved_relationship = models.ResourceXResource.objects.create(
+            from_resource_id=relationship.from_resource_id,
+            to_resource_id=relationship.to_resource_id,
+            tile=unmoved_tile,
+            node_id=nodes["nested"].pk,
+            created=relationship.created,
+            modified=relationship.modified,
+        )
         models.ResourceInstance.objects.filter(pk=relationship.from_resource_id).update(
             graph_publication_id=serialized["publication_id"]
         )
@@ -2225,6 +2242,9 @@ class DraftGraphTests(ArchesTestCase):
             models.ResourceXResource.objects.filter(pk=relationship.pk).exists()
         )
         self.assertFalse(models.GeoJSONGeometry.objects.filter(pk=geometry.pk).exists())
+        self.assertTrue(
+            models.ResourceXResource.objects.filter(pk=unmoved_relationship.pk).exists()
+        )
 
     @mock.patch("arches.app.search.search.SearchEngine.create_mapping")
     def test_saving_draft_graph_does_not_create_es_mapping(self, mocked_create_mapping):
