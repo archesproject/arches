@@ -19,13 +19,6 @@ export interface ReferenceSelectDatatypeCardXNodeXWidgetData
     };
 }
 
-export interface ReferenceCheckboxDatatypeCardXNodeXWidgetData
-    extends ReferenceSelectDatatypeCardXNodeXWidgetData {
-    config: CardXNodeXWidgetData["config"] & {
-        labelValueType?: string;
-    };
-}
-
 export type ReferenceSelectValue = ReferenceSelectNodeValue[];
 
 export interface ReferenceSelectNodeValue {

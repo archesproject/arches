@@ -4,21 +4,35 @@ import { computed, onMounted, ref, watch, watchEffect } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import ReferenceCheckboxWidgetEditor from "@/arches_controlled_lists/widgets/ReferenceCheckboxWidget/components/ReferenceCheckboxWidgetEditor.vue";
-import ReferenceCheckboxWidgetViewer from "@/arches_controlled_lists/widgets/ReferenceCheckboxWidget/components/ReferenceCheckboxWidgetViewer.vue";
+import ReferenceSelectWidgetViewer from "@/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetViewer.vue";
 
 import { EDIT, VIEW } from "@/arches_vue_components/widgets/constants.ts";
 import { useLanguageStore } from "@/arches_vue_components/stores/useLanguageStore.ts";
 import { buildReferenceSelectAliasedNodeData } from "@/arches_controlled_lists/datatypes/reference-select/utils.ts";
 
 import type { Language } from "@/arches_vue_components/types";
+import type { WidgetMode } from "@/arches_vue_components/widgets/types.ts";
 import type {
     ReferenceSelectAliasedNodeData,
     ReferenceSelectNodeValue,
 } from "@/arches_controlled_lists/datatypes/reference-select/types";
-import type { ReferenceCheckboxWidgetProps } from "@/arches_controlled_lists/widgets/ReferenceCheckboxWidget/types.ts";
+import type { ReferenceCheckboxCardXNodeXWidgetData } from "@/arches_controlled_lists/widgets/ReferenceCheckboxWidget/types.ts";
 
-const { aliasedNodeData, mode, value } =
-    defineProps<ReferenceCheckboxWidgetProps>();
+const {
+    aliasedNodeData = null,
+    cardXNodeXWidgetData = undefined,
+    graphSlug = undefined,
+    mode,
+    nodeAlias = undefined,
+    value = null,
+} = defineProps<{
+    mode: WidgetMode;
+    aliasedNodeData?: ReferenceSelectAliasedNodeData | null;
+    cardXNodeXWidgetData?: ReferenceCheckboxCardXNodeXWidgetData;
+    graphSlug?: string;
+    nodeAlias?: string;
+    value?: ReferenceSelectNodeValue[] | null;
+}>();
 
 const emit = defineEmits<{
     "update:isLoading": [isLoading: boolean];
@@ -28,13 +42,15 @@ const emit = defineEmits<{
     ready: [];
 }>();
 
-const { current: preferredLanguageCode } = useGettext();
+const gettext = useGettext();
 const languageStore = useLanguageStore();
+
+const preferredLanguageCode = computed(() => gettext.current);
 
 const systemLanguageCode = computed(
     () =>
         languageStore.languages.find((lang: Language) => lang.isdefault)
-            ?.code ?? preferredLanguageCode,
+            ?.code ?? preferredLanguageCode.value,
 );
 
 const isEditorLoading = ref(false);
@@ -44,8 +60,8 @@ const resolvedAliasedNodeData = computed(() => {
         return aliasedNodeData;
     }
     return buildReferenceSelectAliasedNodeData(
-        value ?? null,
-        preferredLanguageCode,
+        value,
+        preferredLanguageCode.value,
         systemLanguageCode.value,
     );
 });
@@ -58,6 +74,7 @@ watch(isEditorLoading, (isLoading) => emit("update:isLoading", isLoading));
 
 onMounted(() => {
     emit("initialized", resolvedAliasedNodeData.value);
+
     if (mode === VIEW) {
         emit("ready");
     }
@@ -65,7 +82,7 @@ onMounted(() => {
 
 function onUpdateAliasedNodeData(
     updatedAliasedNodeData: ReferenceSelectAliasedNodeData,
-) {
+): void {
     emit("update:aliasedNodeData", updatedAliasedNodeData);
     emit("update:value", updatedAliasedNodeData.node_value ?? []);
 }
@@ -83,8 +100,9 @@ function onUpdateAliasedNodeData(
         @update:aliased-node-data="onUpdateAliasedNodeData"
         @ready="emit('ready')"
     />
-    <ReferenceCheckboxWidgetViewer
+    <ReferenceSelectWidgetViewer
         v-if="mode === VIEW"
         :aliased-node-data="resolvedAliasedNodeData"
+        :preferred-language-code="preferredLanguageCode"
     />
 </template>
