@@ -81,6 +81,26 @@ class ResourceViewTests(ArchesTestCase):
         response = self.client.get(url, follow=True)
         self.assertEqual(response.status_code, HTTPStatus.OK)
 
+    def test_resource_editor_sends_out_of_date_resource_to_report(self):
+        tile = Tile.objects.filter(resourceinstance_id=self.resource_instance_id)[0]
+        Tile.objects.filter(pk=tile.pk).update(
+            data={**tile.data, str(uuid.uuid4()): None}
+        )
+        self.graph.publish()
+        self.client.login(username="admin", password="admin")
+
+        response = self.client.get(
+            reverse("resource_editor", kwargs={"resourceid": self.resource_instance_id})
+        )
+
+        self.assertRedirects(
+            response,
+            reverse(
+                "resource_report", kwargs={"resourceid": self.resource_instance_id}
+            ),
+            fetch_redirect_response=False,
+        )
+
     def test_resource_instance_permission_assignment(self):
         """
         Test that we can assign resource instance permissions

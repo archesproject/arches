@@ -1,10 +1,13 @@
+import json
 import logging
+from http import HTTPStatus
 
 from django.test import TestCase
 from django.urls import reverse
 from django.contrib.auth.models import Group, User
 from django.test import Client
 from unittest.mock import patch, MagicMock
+from arches.app.models import models
 from arches.app.models.graph import Graph
 
 
@@ -21,18 +24,14 @@ class GraphPublicationViewTests(TestCase):
         self.graph.delete_draft_graph()
 
     @patch("arches.app.views.graph.update_resource_instance_data_based_on_graph_diff")
-    @patch("arches.app.models.graph.Graph.get_published_graph")
     @patch("arches.app.models.graph.Graph.promote_draft_graph_to_active_graph")
     @patch("arches.app.models.graph.Graph.publish")
     def test_publish_graph_updating_resource_instance_data(
         self,
         mock_publish,
         mock_update,
-        mock_get_published_graph,
         mock_update_resource_instance_data,
     ):
-        mock_get_published_graph.return_value = self.graph.get_published_graph()
-
         url = reverse("publish_graph", args=[self.graph.pk])
         data = {"notes": "Some notes", "shouldUpdateResourceInstanceData": True}
         response = self.client.post(url, data, content_type="application/json")
@@ -40,22 +39,21 @@ class GraphPublicationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         mock_update.assert_called_once()
         mock_publish.assert_called_once_with(notes="Some notes", user=self.user)
-        mock_get_published_graph.assert_called()
-        mock_update_resource_instance_data.assert_called_once()
+        mock_update_resource_instance_data.assert_called_once_with(
+            publication_id=self.graph.publication_id,
+            user=self.user,
+            from_publication_id=self.graph.publication_id,
+        )
 
     @patch("arches.app.views.graph.update_resource_instance_data_based_on_graph_diff")
-    @patch("arches.app.models.graph.Graph.get_published_graph")
     @patch("arches.app.models.graph.Graph.promote_draft_graph_to_active_graph")
     @patch("arches.app.models.graph.Graph.publish")
     def test_publish_graph_without_updating_resource_instance_data(
         self,
         mock_publish,
         mock_update,
-        mock_get_published_graph,
         mock_update_resource_instance_data,
     ):
-        mock_get_published_graph.return_value = self.graph.get_published_graph()
-
         url = reverse("publish_graph", args=[self.graph.pk])
         data = {"notes": "Some notes", "shouldUpdateResourceInstanceData": False}
         response = self.client.post(url, data, content_type="application/json")
@@ -63,7 +61,6 @@ class GraphPublicationViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         mock_update.assert_called_once()
         mock_publish.assert_called_once_with(notes="Some notes", user=self.user)
-        mock_get_published_graph.assert_called()
         mock_update_resource_instance_data.assert_not_called()
 
     @patch("arches.app.views.graph.logger")
@@ -72,9 +69,10 @@ class GraphPublicationViewTests(TestCase):
         mock_graph = MagicMock(spec=Graph)
         mock_graph.pk = self.graph.pk
 
-        mock_graph.get_published_graph.side_effect = Exception("Test exception")
+        mock_graph.promote_draft_graph_to_active_graph.side_effect = Exception(
+            "Test exception"
+        )
         mock_graph.publish = MagicMock()
-        mock_graph.promote_draft_graph_to_active_graph = MagicMock()
         mock_get_graph.return_value = mock_graph
 
         url = reverse("publish_graph", args=[self.graph.pk])
@@ -210,3 +208,92 @@ class GraphPublicationViewTests(TestCase):
                 "title": "Unable to process publication",
             },
         )
+
+
+class ModelHistoryViewTests(TestCase):
+
+    def setUp(self):
+        logging.getLogger("django.request").setLevel(logging.CRITICAL)
+
+        self.client = Client()
+        self.user = User.objects.create_user("testuser")
+        self.user.groups.add(Group.objects.get(name="Graph Editor"))
+        self.client.force_login(self.user)
+        self.graph = Graph.objects.create_graph()
+
+    def test_restore_refused_while_draft_has_unpublished_changes(self):
+        draft_graph = self.graph.get_draft_graph()
+        models.GraphModel.objects.filter(pk=draft_graph.pk).update(
+            has_unpublished_changes=True
+        )
+
+        url = reverse("update_published_graph", args=[self.graph.pk])
+        response = self.client.post(
+            url,
+            json.dumps(str(self.graph.publication_id)),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.CONFLICT)
+        self.assertTrue(models.GraphModel.objects.filter(pk=draft_graph.pk).exists())
+
+    def test_deleting_the_current_version_is_refused(self):
+        url = reverse("delete_published_graph", args=[self.graph.pk])
+        response = self.client.delete(
+            url,
+            json.dumps(str(self.graph.publication_id)),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.CONFLICT)
+        self.assertTrue(
+            models.GraphXPublishedGraph.objects.filter(
+                pk=self.graph.publication_id
+            ).exists()
+        )
+
+    def test_restore_keeps_live_settings_without_rewriting_other_languages(self):
+        older_publication_id = self.graph.publication_id
+        german_snapshot = models.PublishedGraph.objects.get(
+            publication_id=older_publication_id, language="de"
+        )
+        german_snapshot.serialized_graph["description"] = "Beschreibung"
+        german_snapshot.save()
+        models.GraphModel.objects.filter(pk=self.graph.pk).update(slug="renamed_graph")
+        Graph.objects.get(pk=self.graph.pk).publish()
+        function_x_graph = models.FunctionXGraph.objects.create(
+            graph_id=self.graph.pk, function=models.Function.objects.first(), config={}
+        )
+
+        response = self.client.post(
+            reverse("update_published_graph", args=[self.graph.pk]),
+            json.dumps(str(older_publication_id)),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertEqual(
+            models.GraphModel.objects.get(pk=self.graph.pk).slug, "renamed_graph"
+        )
+        self.assertTrue(
+            models.FunctionXGraph.objects.filter(pk=function_x_graph.pk).exists()
+        )
+        german_snapshot.refresh_from_db()
+        self.assertEqual(
+            german_snapshot.serialized_graph["description"], "Beschreibung"
+        )
+        self.assertEqual(german_snapshot.serialized_graph["slug"], "renamed_graph")
+
+    def test_history_counts_resources_saved_under_a_newer_version(self):
+        graph = Graph.objects.create_graph(is_resource=True)
+        older_publication_id = graph.publication_id
+        Graph.objects.get(pk=graph.pk).publish()
+        models.ResourceInstance.objects.create(graph_id=graph.pk)
+        models.GraphModel.objects.filter(pk=graph.pk).update(
+            publication_id=older_publication_id
+        )
+
+        response = self.client.get(reverse("model_history", args=[graph.pk]))
+
+        self.assertEqual(response.context["outdated_resource_instance_count"], 1)
+        self.assertEqual(response.context["newer_resource_instance_count"], 1)

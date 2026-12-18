@@ -1229,9 +1229,8 @@ class ArchesJsonImporter(BaseImportModule):
                     resourceinstanceid=resourceid,
                     graph_id=graphid,
                     legacyid=instance.get("legacyid"),
-                    # staging_to_tile leaves this null; without it
-                    # reverse_edit_log_entries raises "Graph Has Different
-                    # Publication" and the load cannot be undone.
+                    # Without it reverse_edit_log_entries raises "Graph Has
+                    # Different Publication" and the load cannot be undone.
                     graph_publication_id=graph["publication_id"],
                     resource_instance_lifecycle_state_id=graph["lifecycle_state_id"],
                 )

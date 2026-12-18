@@ -62,6 +62,11 @@ def staging_to_tile(load_id, max_workers=4):
         )
         .values_list("graphid", "initial_state_id")
     )
+    graph_to_publication = dict(
+        GraphModel.objects.filter(graphid__in=graph_ids).values_list(
+            "graphid", "publication_id"
+        )
+    )
 
     resource_meta = {
         r["resourceid"]: {
@@ -90,6 +95,9 @@ def staging_to_tile(load_id, max_workers=4):
                 resourceinstanceid=rid,
                 graph_id=resource_meta[rid]["graph_id"],
                 legacyid=resource_meta[rid]["legacyid"],
+                graph_publication_id=graph_to_publication.get(
+                    resource_meta[rid]["graph_id"]
+                ),
                 resource_instance_lifecycle_state_id=graph_to_lifecycle_state.get(
                     resource_meta[rid]["graph_id"]
                 ),
@@ -115,7 +123,13 @@ def staging_to_tile(load_id, max_workers=4):
         settings.BULK_IMPORT_BATCH_SIZE,
     )
 
-    del resource_meta, existing_ids, new_ids, graph_to_lifecycle_state
+    del (
+        resource_meta,
+        existing_ids,
+        new_ids,
+        graph_to_lifecycle_state,
+        graph_to_publication,
+    )
 
     # Stream full ORM objects one chunk at a time — never holds all records in memory.
     for depth, group in groupby(

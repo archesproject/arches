@@ -361,6 +361,7 @@ class Resource(models.ResourceInstance):
 
         for resource in resources:
             resource.tiles = resource.get_flattened_tiles()
+            resource.graph_publication_id = resource.graph.publication_id
             tiles.extend(resource.tiles)
 
         # need to save the models first before getting the documents for index

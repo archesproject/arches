@@ -505,6 +505,7 @@ class Command(BaseCommand):
                 resource.resource_instance_lifecycle_state = (
                     resource.get_initial_resource_instance_lifecycle_state()
                 )
+            resource.graph_publication_id = resource.graph.publication_id
 
         Resource.objects.bulk_create(self.resources)
         TileModel.objects.bulk_create(tiles)

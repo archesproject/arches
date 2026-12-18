@@ -205,6 +205,21 @@ class NodegroupPermissionTests(ArchesTestCase):
 
         self.assertEqual(self.group_codenames(), {"read_nodegroup"})
 
+    def test_restoring_an_older_version_preserves_live_permissions(self):
+        graph = Graph.objects.get(pk=self.graph_id)
+        older_publication_id = graph.publication_id
+        graph.publish()
+        self.apply(["read_nodegroup"])
+
+        response = self.client.post(
+            reverse("update_published_graph", args=[self.graph_id]),
+            data=json.dumps(str(older_publication_id)),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertEqual(self.group_codenames(), {"read_nodegroup"})
+
     def test_import_new_graph_applies_permissions(self):
         self.apply(["read_nodegroup"])
         graph = Graph.objects.get(pk=self.graph_id)

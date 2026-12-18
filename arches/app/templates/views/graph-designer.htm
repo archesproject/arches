@@ -143,8 +143,8 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                                 <h5 style="margin: 10px;">
                                     Checking this box will update all associated Resource Instance data automatically.
                                     This action requires celery to be running in the background.
-                                    This action will follow the rules outlined <a href="">here.</a>
                                     <span style="color: red;">This action cannot be undone.</span>
+                                    It only updates Resource Instances saved under the current version. Others, and all of them if you leave it unchecked, stay on the version they were saved under and cannot be edited until they are updated from Model History.
                                 </h5>
                             {% endblocktrans %}
                         </label>

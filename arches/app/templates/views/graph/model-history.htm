@@ -26,6 +26,14 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 {% block graph_header_buttons %}
 <span style="display: flex">
+    {% if outdated_resource_instance_count %}
+    <button
+        class="btn btn-sm btn-warning btn-labeled fa fa-refresh"
+        data-bind="click: showUpdateResourceDataAlert"
+    >
+        <span>{% trans "Update Resources" %}</span>
+    </button>
+    {% endif %}
     <button
         class="btn btn-sm btn-danger btn-labeled fa fa-trash"
         data-bind="
@@ -57,6 +65,29 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
         overflow-y: scroll;
     "
 >
+    {% if outdated_resource_instance_count %}
+    <div class="panel" style="display: flex; align-items: baseline; gap: 1.2rem; margin: 2rem 0; padding: 1.5rem 2rem; border: 1px solid #ddd; box-shadow: none;">
+        <i class="fa fa-exclamation-triangle text-warning" style="font-size: 1.8rem;"></i>
+        <div>
+            <p style="margin: 0;">
+                {% blocktrans count outdated_resource_instance_count as outdated_resource_instance_count %}
+                    {{ outdated_resource_instance_count }} resource is not on the current version of this Graph and cannot be edited until it is updated.
+                    {% plural %}
+                    {{ outdated_resource_instance_count }} resources are not on the current version of this Graph and cannot be edited until they are updated.
+                {% endblocktrans %}
+            </p>
+            {% if newer_resource_instance_count %}
+            <p style="margin: 0.5rem 0 0; font-weight: 600;">
+                {% blocktrans count newer_resource_instance_count as newer_resource_instance_count %}
+                    {{ newer_resource_instance_count }} of them was saved under a newer version of this Graph. Updating it deletes its data in cards and fields this version does not have. If this version was restored by mistake, restore the newer version instead.
+                    {% plural %}
+                    {{ newer_resource_instance_count }} of them were saved under a newer version of this Graph. Updating them deletes their data in cards and fields this version does not have. If this version was restored by mistake, restore the newer version instead.
+                {% endblocktrans %}
+            </p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
     <fieldset class="model-history-list">
         <!-- ko foreach: $data.publishedGraphs() -->
             <div

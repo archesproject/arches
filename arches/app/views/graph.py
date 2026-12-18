@@ -27,7 +27,7 @@ from io import BytesIO
 from django.contrib.auth.decorators import permission_required
 from django.db import transaction
 from django.shortcuts import redirect, render
-from django.db.models import F, Func, Q
+from django.db.models import F, Func, ProtectedError, Q
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.utils.decorators import method_decorator
@@ -680,25 +680,15 @@ class GraphPublicationView(View):
                         "shouldUpdateResourceInstanceData"
                     )
 
-                    if should_update_resource_instance_data:
-                        published_source_graph = source_graph.get_published_graph(
-                            language=settings.LANGUAGE_CODE
-                        )
-
+                    previous_publication_id = source_graph.publication_id
                     source_graph.promote_draft_graph_to_active_graph()
                     source_graph.publish(notes=notes, user=request.user)
 
                     if should_update_resource_instance_data:
-                        updated_published_source_graph = (
-                            source_graph.get_published_graph(
-                                language=settings.LANGUAGE_CODE
-                            )
-                        )
-
                         update_resource_instance_data_based_on_graph_diff(
-                            initial_graph=published_source_graph.serialized_graph,
-                            updated_graph=updated_published_source_graph.serialized_graph,
+                            publication_id=source_graph.publication_id,
                             user=request.user,
+                            from_publication_id=previous_publication_id,
                         )
 
                     return JSONResponse(
@@ -797,6 +787,35 @@ class GraphPublicationView(View):
                     _("Please contact your administrator if issue persists"),
                 )
 
+        elif self.action == "update_resource_instance_data":
+            try:
+                update_resource_instance_data_based_on_graph_diff(
+                    publication_id=source_graph.publication_id,
+                    user=request.user,
+                )
+
+                return JSONResponse(
+                    {
+                        "title": _("Success!"),
+                        "message": _(
+                            "Resource data is being updated to the current version of the graph. You will be notified when it is done."
+                        ),
+                    }
+                )
+            except task_management.CeleryNotAvailableError:
+                return JSONErrorResponse(
+                    _("Celery Not Available"),
+                    _(
+                        "Could not establish a connection with celery. Please ensure celery is running before attempting to update business data."
+                    ),
+                )
+            except Exception as e:
+                logger.exception(e)
+                return JSONErrorResponse(
+                    _("Unable to update resource data"),
+                    _("Please contact your administrator if issue persists"),
+                )
+
 
 @method_decorator(permission_required("models.manage_graphs"), name="dispatch")
 class CardView(GraphBaseView):
@@ -842,14 +861,30 @@ class ModelHistoryView(GraphBaseView):
 
         user_ids_to_user_data = {}
         graph_publication_id_to_resource_instance_count = {}
+        current_published_time = next(
+            (
+                graph_x_published_graph.published_time
+                for graph_x_published_graph in graphs_x_published_graphs
+                if str(graph_x_published_graph.publicationid)
+                == str(self.graph.publication_id)
+            ),
+            None,
+        )
+        newer_resource_instance_count = 0
 
         for graph_x_published_graph in graphs_x_published_graphs:
-
-            graph_publication_id_to_resource_instance_count[
-                str(graph_x_published_graph.publicationid)
-            ] = models.ResourceInstance.objects.filter(
+            resource_instance_count = models.ResourceInstance.objects.filter(
                 graph_publication_id=graph_x_published_graph.publicationid
             ).count()
+            graph_publication_id_to_resource_instance_count[
+                str(graph_x_published_graph.publicationid)
+            ] = resource_instance_count
+
+            if (
+                current_published_time
+                and graph_x_published_graph.published_time > current_published_time
+            ):
+                newer_resource_instance_count += resource_instance_count
 
             # changes datetime to human-readable format with local timezone
             graph_x_published_graph.published_time = (
@@ -877,6 +912,15 @@ class ModelHistoryView(GraphBaseView):
             graph_publication_id_to_resource_instance_count=JSONSerializer().serialize(
                 graph_publication_id_to_resource_instance_count
             ),
+            outdated_resource_instance_count=sum(
+                count
+                for publication_id, count in graph_publication_id_to_resource_instance_count.items()
+                if publication_id != str(self.graph.publication_id)
+            )
+            + models.ResourceInstance.objects.filter(
+                graph_id=graphid, graph_publication__isnull=True
+            ).count(),
+            newer_resource_instance_count=newer_resource_instance_count,
         )
         context["nav"]["title"] = self.graph.name
         context["nav"]["help"] = {
@@ -887,6 +931,17 @@ class ModelHistoryView(GraphBaseView):
         return render(request, "views/graph/model-history.htm", context)
 
     def post(self, request, graphid):
+        if models.GraphModel.objects.filter(
+            source_identifier_id=graphid, has_unpublished_changes=True
+        ).exists():
+            return JSONErrorResponse(
+                _("Unable to restore this version"),
+                _(
+                    "The draft of this graph has unpublished changes. Publish or abandon the draft before restoring a version."
+                ),
+                status=HTTPStatus.CONFLICT,
+            )
+
         publication_id = JSONDeserializer().deserialize(request.body)
 
         user_language = translation.get_language()
@@ -896,18 +951,90 @@ class ModelHistoryView(GraphBaseView):
         serialized_graph = publication.serialized_graph
         graph = Graph.objects.get(pk=graphid)
 
+        live_nodegroup_ids = {
+            str(nodegroup_id)
+            for nodegroup_id in models.Node.objects.filter(
+                graph_id=graphid, nodegroup__isnull=False
+            ).values_list("nodegroup_id", flat=True)
+        }
+        restored_nodegroup_ids = {
+            nodegroup["nodegroupid"] for nodegroup in serialized_graph["nodegroups"]
+        }
+        live_permissions = graph.get_serialized_permissions()
+        kept_values = {
+            permissions_key: {
+                **{
+                    nodegroup_id: permissions
+                    for nodegroup_id, permissions in serialized_graph.get(
+                        permissions_key, {}
+                    ).items()
+                    if nodegroup_id not in live_nodegroup_ids
+                },
+                **{
+                    nodegroup_id: permissions
+                    for nodegroup_id, permissions in live_permissions[
+                        permissions_key
+                    ].items()
+                    if nodegroup_id in restored_nodegroup_ids
+                },
+            }
+            for permissions_key in ("group_permissions", "user_permissions")
+        }
+        kept_values["slug"] = graph.slug
+        kept_values["resource_instance_lifecycle_id"] = (
+            graph.resource_instance_lifecycle_id
+        )
+        kept_values["functions_x_graphs"] = models.FunctionXGraph.objects.filter(
+            graph_id=graphid
+        )
+        kept_values = JSONDeserializer().deserialize(
+            JSONSerializer().serialize(kept_values)
+        )
+        serialized_graph.update(kept_values)
+
         try:
-            graph.restore_state_from_serialized_graph(serialized_graph=serialized_graph)
+            with transaction.atomic():
+                graph.restore_state_from_serialized_graph(
+                    serialized_graph=serialized_graph
+                )
+                for published_graph in models.PublishedGraph.objects.filter(
+                    publication_id=publication_id
+                ):
+                    published_graph.serialized_graph = {
+                        **published_graph.serialized_graph,
+                        **kept_values,
+                    }
+                    published_graph.save(update_fields=["serialized_graph"])
         except Exception as e:
             logger.exception(e)
-            return JSONErrorResponse(JSONSerializer().serialize({"success": False}))
+            return JSONErrorResponse(
+                _("Unable to restore this version"),
+                _("Please contact your administrator if issue persists"),
+            )
 
         return JSONResponse(JSONSerializer().serialize({"success": True}))
 
     def delete(self, request, graphid):
         publication_id = JSONDeserializer().deserialize(request.body)
         publication = models.GraphXPublishedGraph.objects.get(pk=publication_id)
-        publication.delete()
+        if publication.graph.publication_id == publication.pk:
+            return JSONErrorResponse(
+                _("Unable to delete this version"),
+                _(
+                    "This is the current version of the graph. Restore another version before deleting it."
+                ),
+                status=HTTPStatus.CONFLICT,
+            )
+        try:
+            publication.delete()
+        except ProtectedError:
+            return JSONErrorResponse(
+                _("Unable to delete this version"),
+                _(
+                    "Some resources were saved under this version. Update them to the current version before deleting it."
+                ),
+                status=HTTPStatus.CONFLICT,
+            )
 
         graphs_x_published_graphs = sorted(
             models.GraphXPublishedGraph.objects.filter(graph_id=graphid),

@@ -158,6 +158,8 @@ class ResourceEditorView(MapBaseManagerView):
         else:
             resource_instance = Resource.objects.get(pk=resourceid)
             graph = resource_instance.graph
+            if resource_instance.graph_publication_id != graph.publication_id:
+                return redirect("resource_report", resourceid=resourceid)
             instance_creator = (
                 resource_instance.get_instance_creator_and_edit_permissions(
                     request.user
@@ -363,12 +365,7 @@ class ResourceEditorView(MapBaseManagerView):
                 "templates": ["resource-editor-help"],
             }
 
-        if resource_instance and str(resource_instance.graph_publication_id) != str(
-            graph.publication_id
-        ):
-            return redirect("resource_report", resourceid=resourceid)
-        else:
-            return render(request, view_template, context)
+        return render(request, view_template, context)
 
     def delete(self, request, resourceid=None):
         delete_error = _("Unable to Delete Resource")

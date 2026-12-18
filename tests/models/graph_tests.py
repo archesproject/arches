@@ -2278,8 +2278,17 @@ class DraftGraphTests(ArchesTestCase):
         models.ResourceInstance.objects.filter(pk=relationship.from_resource_id).update(
             graph_publication_id=serialized["publication_id"]
         )
+        updated_publication = models.GraphXPublishedGraph.objects.create(graph=graph)
+        models.PublishedGraph.objects.create(
+            publication=updated_publication,
+            language_id="en",
+            serialized_graph={**updated, "publication_id": str(updated_publication.pk)},
+        )
+        models.GraphModel.objects.filter(pk=graph.pk).update(
+            publication=updated_publication
+        )
         update_resource_instance_data_based_on_graph_diff(
-            serialized, updated, self.test_users["admin"].pk
+            updated_publication.pk, self.test_users["admin"].pk
         )
 
         self.assertFalse(
@@ -2970,6 +2979,33 @@ class DraftGraphTests(ArchesTestCase):
         self.assertEqual(card_count_before, card_count_after)
         self.assertEqual(
             card_x_node_x_widget_count_before, card_x_node_x_widget_count_after
+        )
+
+    def test_promoting_draft_graph_keeps_card_translations(self):
+        source_graph = Graph.objects.create_graph(
+            name="TEST RESOURCE",
+            is_resource=True,
+        )
+        draft_graph = source_graph.get_draft_graph()
+        draft_graph.append_branch(
+            "http://www.cidoc-crm.org/cidoc-crm/P1_is_identified_by",
+            graphid=self.NODE_NODETYPE_GRAPHID,
+        )
+        draft_graph.save()
+        updated_source_graph = source_graph.promote_draft_graph_to_active_graph()
+        draft_graph = updated_source_graph.create_draft_graph()
+        draft_card = [card for card in draft_graph.cards.values()][0]
+        models.CardModel.objects.filter(pk=draft_card.pk).update(
+            name={"en": "Name", "de": "Bezeichnung"}
+        )
+
+        updated_source_graph.promote_draft_graph_to_active_graph()
+
+        self.assertEqual(
+            models.CardModel.objects.get(
+                pk=draft_card.source_identifier_id
+            ).name.raw_value,
+            {"en": "Name", "de": "Bezeichnung"},
         )
 
     def test_update_widget(self):
