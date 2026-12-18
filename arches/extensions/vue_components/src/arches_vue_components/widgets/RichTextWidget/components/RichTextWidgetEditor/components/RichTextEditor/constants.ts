@@ -1,5 +1,9 @@
 import type { ToolbarItem } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/types.ts";
 
+// OpenVue's dialogs z index start at 1100. 
+// OpenVue still needs to open popovers and menus above the maximised editor
+export const MAXIMISED_Z_INDEX = 1200;
+
 // toolbar contents matches the Knockout rich-text-editor component
 export const TOOLBAR_ITEMS: Record<string, ToolbarItem> = {
     undo: { command: (chain) => chain.undo() },

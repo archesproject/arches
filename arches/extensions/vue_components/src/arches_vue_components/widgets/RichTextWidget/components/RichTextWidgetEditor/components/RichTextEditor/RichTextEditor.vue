@@ -8,6 +8,7 @@ import DOMPurify from "dompurify";
 import Textarea from "openvue/textarea";
 
 import EditorToolbar from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue";
+import { MAXIMISED_Z_INDEX } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/constants.ts";
 import { useTiptapEditor } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/composables/useTiptapEditor.ts";
 import type { RichTextEditorEmit } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/composables/useTiptapEditor.ts";
 
@@ -59,40 +60,50 @@ function toggleMax(): void {
 </script>
 
 <template>
-    <div
-        class="rich-text-editor"
-        :class="{ 'rich-text-editor-max': isMax }"
+    <!--
+     when maximised the editor moves to the end of the page so position: fixed still fills the 
+     window even when inside a dialog 
+    -->
+    <Teleport
+        to="body"
+        :disabled="!isMax"
     >
-        <EditorToolbar
-            :editor="editor"
-            :state="state"
-            :is-source-mode="isSourceMode"
-            :is-max="isMax"
-            @toggle-source="toggleSource"
-            @toggle-max="toggleMax"
-        />
         <div
-            v-show="!isSourceMode"
-            ref="contentElement"
-            class="rich-text-editor-content"
-            :dir="direction"
+            class="rich-text-editor"
+            :class="{ 'rich-text-editor-max': isMax }"
+            data-arches-core
         >
-            <!-- eslint-disable vue/no-v-html -->
+            <EditorToolbar
+                :editor="editor"
+                :state="state"
+                :is-source-mode="isSourceMode"
+                :is-max="isMax"
+                @toggle-source="toggleSource"
+                @toggle-max="toggleMax"
+            />
             <div
-                v-show="isEmpty"
-                class="rich-text-editor-placeholder"
-                v-html="cleanPlaceholder"
-            ></div>
-            <!-- eslint-enable vue/no-v-html -->
+                v-show="!isSourceMode"
+                ref="contentElement"
+                class="rich-text-editor-content"
+                :dir="direction"
+            >
+                <!-- eslint-disable vue/no-v-html -->
+                <div
+                    v-show="isEmpty"
+                    class="rich-text-editor-placeholder"
+                    v-html="cleanPlaceholder"
+                ></div>
+                <!-- eslint-enable vue/no-v-html -->
+            </div>
+            <Textarea
+                v-show="isSourceMode"
+                class="rich-text-editor-source"
+                :model-value="source"
+                :aria-label="$gettext('HTML source')"
+                @update:model-value="setSource($event ?? '')"
+            />
         </div>
-        <Textarea
-            v-show="isSourceMode"
-            class="rich-text-editor-source"
-            :model-value="source"
-            :aria-label="$gettext('HTML source')"
-            @update:model-value="setSource($event ?? '')"
-        />
-    </div>
+    </Teleport>
 </template>
 
 <style>
@@ -118,7 +129,7 @@ function toggleMax(): void {
 .rich-text-editor.rich-text-editor-max {
     position: fixed;
     inset: 0;
-    z-index: 999;
+    z-index: v-bind(MAXIMISED_Z_INDEX);
     display: flex;
     flex-direction: column;
     border-radius: 0;

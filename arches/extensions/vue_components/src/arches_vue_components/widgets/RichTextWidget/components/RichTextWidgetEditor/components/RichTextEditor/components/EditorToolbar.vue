@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick } from "vue";
 
 import { useGettext } from "vue3-gettext";
 
@@ -118,6 +118,14 @@ const formatOptions = computed<ToolbarOption[]>(() => [
 
 function run(name: string): void {
     TOOLBAR_ITEMS[name].command!(editor.chain().focus()).run();
+}
+
+// maximising moves the editor in or out of a Teleport, which loses focus
+async function toggleMax(event: MouseEvent): Promise<void> {
+    const button = event.currentTarget as HTMLElement;
+    emit(TOGGLE_MAX_EVENT);
+    await nextTick();
+    button.focus();
 }
 
 // accessibility - get the toolbar + buttons for tab and arrow key selection
@@ -267,7 +275,7 @@ function onKeydown(event: KeyboardEvent): void {
                 :is-active="isMax"
                 :aria-pressed="isMax"
                 tabindex="-1"
-                @click="emit(TOGGLE_MAX_EVENT)"
+                @click="toggleMax"
             />
         </div>
     </div>

@@ -9,6 +9,8 @@ import Popover from "openvue/popover";
 
 import ToolbarButton from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ToolbarButton.vue";
 
+import { MAXIMISED_Z_INDEX } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/constants.ts";
+
 import type { Editor } from "@tiptap/core";
 
 const { editor, isActive = false } = defineProps<{
@@ -72,6 +74,7 @@ function removeImage(): void {
     <Popover
         ref="popover"
         class="rich-text-editor-popover"
+        :base-z-index="MAXIMISED_Z_INDEX"
         @show="isOpen = true"
         @hide="isOpen = false"
     >

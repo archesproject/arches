@@ -5,6 +5,8 @@ import Menu from "openvue/menu";
 
 import ToolbarButton from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ToolbarButton.vue";
 
+import { MAXIMISED_Z_INDEX } from "@/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/constants.ts";
+
 import type {
     ToolbarItemState,
     ToolbarOption,
@@ -67,6 +69,7 @@ const menuItems = computed(() =>
         :id="menuId"
         ref="menu"
         class="rich-text-editor-menu"
+        :base-z-index="MAXIMISED_Z_INDEX"
         :model="menuItems"
         :popup="true"
         @show="isOpen = true"
