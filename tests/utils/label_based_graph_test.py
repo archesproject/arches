@@ -484,3 +484,34 @@ class LabelBasedGraph_FromResourceTests(TestCase):
         )
 
         self.assertEqual(label_based_graph, {})
+
+    def test_looks_up_child_nodes_once_per_node(self, mock_Node, mock_NodeGroup):
+        mock_Node.objects.get.return_value = self.grouping_node
+        mock_NodeGroup.objects.filter.return_value.values.return_value = [
+            {"nodegroupid": self.grouping_tile.nodegroup_id, "cardinality": "n"}
+        ]
+
+        self.grouping_node.get_direct_child_nodes = mock.Mock(
+            return_value=[self.string_node]
+        )
+        self.string_node.get_direct_child_nodes = mock.Mock(return_value=[])
+
+        for i in range(3):
+            self.test_resource.tiles.append(
+                models.TileModel(
+                    data={
+                        str(self.string_node.pk): {
+                            "en": {"value": f"value_{i}", "direction": "ltr"}
+                        }
+                    },
+                    nodegroup_id=str(self.grouping_node.pk),
+                )
+            )
+
+        label_based_graph = LabelBasedGraph.from_resource(
+            resource=self.test_resource, compact=False, hide_empty_nodes=False
+        )
+
+        self.assertEqual(len(label_based_graph[self.grouping_node.name]), 3)
+        self.grouping_node.get_direct_child_nodes.assert_called_once()
+        self.string_node.get_direct_child_nodes.assert_called_once()

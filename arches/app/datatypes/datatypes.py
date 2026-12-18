@@ -1,5 +1,6 @@
 import ast
 import copy
+import csv
 import decimal
 import json
 import logging
@@ -28,10 +29,10 @@ from rdflib import ConjunctiveGraph as Graph
 from rdflib.namespace import DC, DCTERMS, RDF, RDFS, XSD
 
 from arches.app.const import ExtensionType
+from arches.app.datatypes.abstract.external_domain import BaseExternalDomainDataType
 from arches.app.datatypes.base import BaseDataType
 from arches.app.datatypes.core.util import get_value_from_jsonld
 from arches.app.models import models
-from arches.app.models.concept import get_preflabel_from_valueid
 from arches.app.models.fields.i18n import I18n_JSONField, I18n_String
 from arches.app.models.system_settings import settings
 from arches.app.search.elasticsearch_dsl_builder import (
@@ -56,7 +57,14 @@ from arches.app.utils.file_validator import FileValidator
 from arches.app.utils.i18n import get_localized_value
 from arches.app.utils.module_importer import get_class_from_modulename
 from arches.app.utils.permission_backend import user_is_resource_reviewer
-from arches.app.utils.string_utils import str_to_bool, deserialize_json_like_string
+from arches.app.utils.resource_relationship_utils import (
+    get_resource_relationship_type_label,
+)
+from arches.app.utils.string_utils import (
+    deserialize_json_like_string,
+    join_as_csv,
+    str_to_bool,
+)
 
 # do not delete, used by module importer
 from .core import *
@@ -1351,7 +1359,9 @@ class FileListDataType(BaseDataType):
             # this does not get called when saving data from the mobile app
             previously_saved_tile = models.TileModel.objects.filter(pk=tile.tileid)
             user = request.user
-            user_is_reviewer = user_is_resource_reviewer(request.user)
+            user_is_reviewer = user_is_resource_reviewer(
+                request.user, resource=tile.resourceinstance
+            )
             current_tile_data = self.get_tile_data(tile)
             if previously_saved_tile.count() == 1:
                 previously_saved_tile_data = self.get_tile_data(
@@ -1526,7 +1536,7 @@ class FileListDataType(BaseDataType):
                 tile_data.append(tile_file)
                 continue
 
-            tile_file = {}
+            tile_file = {**file_info} if isinstance(file_info, dict) else {}
             try:
                 file_stats = os.stat(file_path)
                 tile_file["lastModified"] = file_stats.st_mtime
@@ -1776,6 +1786,9 @@ class FileListDataType(BaseDataType):
 
 
 class BaseDomainDataType(BaseDataType):
+    # Domain options have no uris, so fall back to ids
+    export_value_types = {"uuids": "id", "uris": "id"}
+
     def __init__(self, model=None):
         super(BaseDomainDataType, self).__init__(model=model)
         self.value_lookup = {}
@@ -1797,6 +1810,22 @@ class BaseDomainDataType(BaseDataType):
                 )
             )
         )
+
+    def get_option_export_label(self, nodeid, option_id):
+        """
+        Returns the localized option text, or the option id if the node no
+        longer has that option, so one outdated value can't fail an export
+        """
+        node = models.Node.objects.get(nodeid=nodeid)
+        option_text = self.get_option_text(node, option_id)
+        if not option_text:
+            logger.warning(
+                _("No domain option found for option id {0} in node {1}").format(
+                    option_id, nodeid
+                )
+            )
+            return option_id
+        return get_localized_value(option_text)
 
     def get_option_id_from_text(self, value):
         # this could be better written with most of the logic in SQL tbh
@@ -1931,17 +1960,9 @@ class DomainDataType(BaseDomainDataType):
                 or kwargs["concept_export_value_type"] == ""
                 or kwargs["concept_export_value_type"] == "label"
             ):
-                ret = self.get_localized_option_text(
-                    models.Node.objects.get(nodeid=kwargs["node"]), value
-                )
+                ret = self.get_option_export_label(kwargs["node"], value)
             elif kwargs["concept_export_value_type"] == "both":
-                ret = (
-                    value
-                    + "|"
-                    + self.get_localized_option_text(
-                        models.Node.objects.get(nodeid=kwargs["node"]), value
-                    )
-                )
+                ret = value + "|" + self.get_option_export_label(kwargs["node"], value)
             elif kwargs["concept_export_value_type"] == "id":
                 ret = value
             return ret
@@ -2052,7 +2073,7 @@ class DomainListDataType(BaseDomainDataType):
         result = []
         if value is not None:
             if not isinstance(value, list):
-                value = value.split(",")
+                value = next(csv.reader([value]), [])
             for v in value:
                 try:
                     stripped = v.strip()
@@ -2138,22 +2159,14 @@ class DomainListDataType(BaseDomainDataType):
                     or kwargs["concept_export_value_type"] == ""
                     or kwargs["concept_export_value_type"] == "label"
                 ):
-                    new_values.append(
-                        self.get_localized_option_text(
-                            models.Node.objects.get(nodeid=kwargs["node"]), val
-                        )
-                    )
+                    new_values.append(self.get_option_export_label(kwargs["node"], val))
                 elif kwargs["concept_export_value_type"] == "both":
                     new_values.append(
-                        val
-                        + "|"
-                        + self.get_localized_option_text(
-                            models.Node.objects.get(nodeid=kwargs["node"]), val
-                        )
+                        val + "|" + self.get_option_export_label(kwargs["node"], val)
                     )
                 elif kwargs["concept_export_value_type"] == "id":
                     new_values.append(val)
-            return ",".join(new_values)
+            return join_as_csv(new_values)
 
     def append_search_filters(self, value, node, query, request):
         try:
@@ -2198,11 +2211,41 @@ class ResourceInstanceDataType(BaseDataType):
     tile data comes from the client looking like this:
     {
         "resourceId": "",
-        "ontologyProperty": "",
-        "inverseOntologyProperty": ""
+        "relationship": "",
+        "inverseRelationship": ""
     }
 
     """
+
+    RELATIONSHIP_SOURCES = ("ontology", "concept", "reference")
+
+    def rename_legacy_relationship_keys(self, value):
+        legacy_relationship_keys = {
+            "ontologyProperty": "relationship",
+            "inverseOntologyProperty": "inverseRelationship",
+        }
+        items = value if isinstance(value, list) else [value]
+        for item in items:
+            if isinstance(item, dict):
+                for legacy_key, key in legacy_relationship_keys.items():
+                    if legacy_key in item:
+                        legacy_value = item.pop(legacy_key)
+                        item.setdefault(key, legacy_value)
+        return value
+
+    def validate_node(self, node):
+        from arches.app.models.graph import GraphValidationError
+
+        try:
+            for graph in node.config.get("graphs") or []:
+                if graph["relationshipSource"] not in self.RELATIONSHIP_SOURCES:
+                    raise ValueError
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise GraphValidationError(
+                _(
+                    "A resource instance node's relationshipSource must be one of: {sources}"
+                ).format(sources=", ".join(self.RELATIONSHIP_SOURCES))
+            )
 
     def validate(
         self,
@@ -2317,12 +2360,18 @@ class ResourceInstanceDataType(BaseDataType):
             return ", ".join(items)
         return ""
 
-    def get_relationship_display_value(self, relationship_valueid):
-        preflabel = get_preflabel_from_valueid(relationship_valueid, get_language())
-        if preflabel:
-            return preflabel["value"]
-        else:
-            return None
+    def get_relationship_labels(self, nodevalue):
+        return get_resource_relationship_type_label(
+            {
+                relationship
+                for related_resource in nodevalue
+                for relationship in (
+                    related_resource.get("relationship"),
+                    related_resource.get("inverseRelationship"),
+                )
+                if relationship
+            }
+        )
 
     def to_json(self, tile, node):
         data = self.get_tile_data(tile)
@@ -2341,8 +2390,8 @@ class ResourceInstanceDataType(BaseDataType):
 
     def append_to_document(self, document, nodevalue, nodeid, tile, provisional=False):
         nodevalue = self.get_nodevalues(nodevalue)
+        relationship_labels = self.get_relationship_labels(nodevalue)
         for relatedResourceItem in nodevalue:
-            relationship = None
             document["ids"].append(
                 {
                     "id": relatedResourceItem["resourceId"],
@@ -2358,22 +2407,16 @@ class ResourceInstanceDataType(BaseDataType):
                         "provisional": provisional,
                     }
                 )
-            for ontology_property_item in [
-                relatedResourceItem.get("ontologyProperty", ""),
-                relatedResourceItem.get("inverseOntologyProperty", ""),
+            for relationship_item in [
+                relatedResourceItem.get("relationship", ""),
+                relatedResourceItem.get("inverseRelationship", ""),
             ]:
-                if ontology_property_item != "":
-                    try:
-                        uuid.UUID(ontology_property_item)
-                        relationship = (
-                            self.get_relationship_display_value(ontology_property_item)
-                            or ontology_property_item
-                        )
-                    except ValueError:
-                        relationship = ontology_property_item
+                if relationship_item:
                     document["strings"].append(
                         {
-                            "string": relationship,
+                            "string": relationship_labels.get(
+                                relationship_item, relationship_item
+                            ),
                             "nodegroup_id": tile.nodegroup_id,
                             "provisional": provisional,
                         }
@@ -2382,41 +2425,42 @@ class ResourceInstanceDataType(BaseDataType):
     def get_search_terms(self, nodevalue, nodeid=None):
         terms = []
         nodevalue = self.get_nodevalues(nodevalue)
+        relationship_labels = self.get_relationship_labels(nodevalue)
         for relatedResourceItem in nodevalue:
             if relatedResourceItem.get("resourceName", "") != "":
                 terms.append(
                     SearchTerm(value=relatedResourceItem["resourceName"], lang="")
                 )
-            for ontology_property_item in [
-                relatedResourceItem.get("ontologyProperty", ""),
-                relatedResourceItem.get("inverseOntologyProperty", ""),
+            for relationship_item in [
+                relatedResourceItem.get("relationship", ""),
+                relatedResourceItem.get("inverseRelationship", ""),
             ]:
-                if ontology_property_item != "":
-                    try:
-                        uuid.UUID(ontology_property_item)
-                        relationship = (
-                            self.get_relationship_display_value(ontology_property_item)
-                            or ontology_property_item
+                if relationship_item:
+                    terms.append(
+                        SearchTerm(
+                            value=relationship_labels.get(
+                                relationship_item, relationship_item
+                            ),
+                            lang="",
                         )
-                        terms.append(SearchTerm(value=relationship, lang=""))
-                    except ValueError:
-                        terms.append(SearchTerm(value=ontology_property_item, lang=""))
+                    )
 
         return terms
 
     def transform_value_for_tile(self, value, **kwargs):
         try:
-            return json.loads(value)
+            value = json.loads(value)
         except ValueError:
             # do this if json (invalid) is formatted with single quotes, re #6390
             try:
-                return ast.literal_eval(value)
+                value = ast.literal_eval(value)
             except:
-                return value
+                pass
         except TypeError:
             # data should come in as json but python list is accepted as well
-            if isinstance(value, list):
-                return value
+            if not isinstance(value, list):
+                return None
+        return self.rename_legacy_relationship_keys(value)
 
     def transform_export_values(self, value, *args, **kwargs):
         return json.dumps(value)
@@ -2511,8 +2555,8 @@ class ResourceInstanceDataType(BaseDataType):
             return [
                 {
                     "resourceId": m.groupdict()["r"],
-                    "ontologyProperty": "",
-                    "inverseOntologyProperty": "",
+                    "relationship": "",
+                    "inverseRelationship": "",
                     "resourceXresourceId": "",
                 }
             ]
@@ -2536,11 +2580,11 @@ class ResourceInstanceDataType(BaseDataType):
                     "type": "text",
                     "fields": {"keyword": {"ignore_above": 256, "type": "keyword"}},
                 },
-                "ontologyProperty": {
+                "relationship": {
                     "type": "text",
                     "fields": {"keyword": {"ignore_above": 256, "type": "keyword"}},
                 },
-                "inverseOntologyProperty": {
+                "inverseRelationship": {
                     "type": "text",
                     "fields": {"keyword": {"ignore_above": 256, "type": "keyword"}},
                 },
@@ -2710,82 +2754,22 @@ class AnnotationDataType(BaseDataType):
         return mapping
 
 
-class LanguageDataType(BaseDataType):
-    def __init__(self, model=None):
-        super(LanguageDataType, self).__init__(model=model)
-        self.language_lookup = {}  # {code or name: Language model}
+class LanguageDataType(BaseExternalDomainDataType):
+    def get_options_queryset(self):
+        return models.Language.objects.all()
 
-    def validate(
-        self,
-        value,
-        row_number=None,
-        source="",
-        node=None,
-        nodeid=None,
-        strict=False,
-        **kwargs,
-    ):
-        errors = []
-        if value is not None:
-            found_language = self.lookup_language(value)
-            if not found_language:
-                message = _(
-                    "The language '{0}' is not a valid language code or name.".format(
-                        value
-                    )
-                )
-                title = _("Invalid Language Datatype")
-                error_message = self.create_error_message(
-                    value, source, row_number, message, title
-                )
-                errors.append(error_message)
-        return errors
+    def get_option_id(self, language):
+        return language.code
 
-    def transform_value_for_tile(self, value, **kwargs):
-        if value is not None:
-            found_language = self.lookup_language(value)
-            if found_language:
-                return found_language.code
-        return None
+    def get_option_display(self, language):
+        return language.name
 
-    # TODO: add RDF export method that uses this value as language tag for literals
-    # likely a tile method
-    # def transform_export_values(self, value, *args, **kwargs):
-    #     return super().transform_export_values(value, *args, **kwargs)
+    def get_invalid_message(self, value):
+        message = _(
+            "The language '{0}' is not a valid language code or name.".format(value)
+        )
+        title = _("Invalid Language Datatype")
+        return message, title
 
     def lookup_language(self, value) -> models.Language | None:
-        if type(value) == list and len(value) > 0:
-            value = value[0]  # Arches with i18n may send list of values
-        if not value:
-            return None
-        if value in self.language_lookup:
-            return self.language_lookup[value]
-        language = models.Language.objects.filter(Q(code=value) | Q(name=value)).first()
-        if language:
-            self.language_lookup[language.code] = language
-            self.language_lookup[language.name] = language
-            return language
-        return None
-
-    def get_display_value(self, tile, node, **kwargs):
-        data = self.get_tile_data(tile)
-        if data:
-            language = self.lookup_language(data[str(node.nodeid)])
-            if language:
-                return language.name
-        return ""
-
-    def append_search_filters(self, value, node, query, request):
-        try:
-            operation = value["op"]
-            if operation == "null" or operation == "not_null":
-                self.append_null_search_filters(value, node, query, request)
-            elif value["val"] != "":
-                field = f"tiles.data.{str(node.pk)}"
-                match_query = Term(field=field, term=value["val"])
-                if "!" not in operation:
-                    query.must(match_query)
-                else:
-                    query.must_not(match_query)
-        except KeyError:
-            pass
+        return self.lookup_record(value)

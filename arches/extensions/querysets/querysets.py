@@ -13,9 +13,11 @@ from packaging.version import Version
 
 arches_version = Version(_arches_version_str)
 from arches.app.models.models import Node
+from arches.extensions.querysets.utils.models import get_provisional_edits_for_user
 
 from arches.extensions.querysets.datatypes.datatypes import DataTypeFactory
 from arches.extensions.querysets.utils.models import (
+    cap_depth_to_graph,
     generate_node_alias_expressions,
     get_recursive_prefetches,
 )
@@ -23,26 +25,30 @@ from arches.extensions.querysets.utils.models import (
 NOT_PROVIDED = object()
 
 
-def reprocess_tiles_aliased_data(tiles, as_representation, grouping_node_lookup):
+def reprocess_tiles_aliased_data(
+    tiles, as_representation, grouping_node_lookup, *, provisional_edits_user=None
+):
     """Re-run aliased_data processing for a specific list of tiles.
 
-    This is equivalent to TileTreeQuerySet._set_aliased_data() but operates on
-    an arbitrary list of tiles rather than a queryset's _result_cache.  Used by
-    ResourceTileTree._targeted_refresh_aliased_data() to re-process only the
-    tiles that actually changed after a save, avoiding the full re-fetch of all
-    tiles that refresh_from_db() would trigger.
-
-    grouping_node_lookup: {node_pk: grouping_node} for the graph (used to
-    re-attach child tiles under the correct alias).
+    Used by _targeted_refresh_aliased_data() to re-process only changed tiles
+    without re-fetching the full tile set via refresh_from_db().
     """
     from arches.extensions.querysets.models import AliasedData
 
     values_by_datatype = defaultdict(list)
     aliased_data_to_update = {}
+    data_overrides = {}
 
     for tile in tiles:
         tile.aliased_data = AliasedData()
         tile._as_representation = as_representation
+        tile._provisional_edits_user = provisional_edits_user
+
+        provisional_data = get_provisional_edits_for_user(tile, provisional_edits_user)
+        if provisional_data is not None:
+            data_overrides[tile.pk] = tile.data
+            tile.data = provisional_data
+
         for node in tile.nodegroup.node_set.all():
             if node.datatype == "semantic":
                 continue
@@ -64,6 +70,10 @@ def reprocess_tiles_aliased_data(tiles, as_representation, grouping_node_lookup)
     for (tile, node), node_value in aliased_data_to_update.items():
         tile.set_aliased_data(node, node_value, datatype_contexts)
 
+    for tile in tiles:
+        if tile.pk in data_overrides:
+            tile.data = data_overrides[tile.pk]
+
     # Re-attach child tiles under the correct aliases on aliased_data, mirroring
     # TileTreeQuerySet._set_child_tile_data().
     for tile in tiles:
@@ -80,6 +90,7 @@ def reprocess_tiles_aliased_data(tiles, as_representation, grouping_node_lookup)
                 setattr(tile.aliased_data, child_nodegroup_alias, existing)
             child_tile.parent = tile
             child_tile._as_representation = as_representation
+            child_tile._provisional_edits_user = provisional_edits_user
 
         # Set default empty values for child nodegroups that have no tiles.
         child_nodegroups = (
@@ -180,9 +191,11 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
         *,
         resource_ids=None,
         as_representation=False,
-        depth=20,
+        depth=None,
         nodes=None,
         graph_query=None,
+        node_aliases=True,
+        provisional_edits_user=None,
     ):
         """
         Entry point for filtering arches data by nodegroups.
@@ -211,6 +224,16 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
             every sibling node in the nodegroup. Tiles then have no attribute
             for an unlisted node -- pass every node whose value you intend to
             read.
+
+        depth:
+            Maximum levels of child tiles to load. Defaults to None, which
+            works it out from the graph's actual nodegroup nesting; an
+            integer is an upper bound on that.
+
+        node_aliases:
+            - True: node aliases are usable in filter()/order_by()/values()
+            - False: skips building the alias expressions (cheaper), for
+              callers that never filter on node aliases.
         """
         from arches.extensions.querysets.models import GraphWithPrefetching
 
@@ -225,21 +248,27 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
             qs = qs.filter(resourceinstance_id__in=resource_ids)
 
         resolved_nodes = nodes
-        if not resolved_nodes:
+        if not resolved_nodes or depth is None:
             filters = models.Q(graph__slug=graph_slug)
             # arches_version==9.0.0
             if arches_version >= Version("8.0"):
                 filters &= models.Q(source_identifier=None)
-            resolved_nodes = (
+            graph_nodes = (
                 Node.objects.filter(filters)
                 .exclude(datatype="semantic")
                 .exclude(nodegroup=None)
                 .select_related("nodegroup__parentnodegroup")
             )
-            if not resolved_nodes:
+            if not graph_nodes:
                 raise ValueError(f"No nodes found for graph with slug: {graph_slug}")
+            depth = cap_depth_to_graph(depth, graph_nodes)
+            resolved_nodes = resolved_nodes or graph_nodes
 
-        alias_expressions = generate_node_alias_expressions(self.model, resolved_nodes)
+        alias_expressions = (
+            generate_node_alias_expressions(self.model, resolved_nodes)
+            if node_aliases
+            else {}
+        )
 
         # arches_version==9.0.0
         if arches_version < Version("8.0"):
@@ -257,19 +286,28 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
             graph_slug=graph_slug,
             graph_query=graph_query,
             nodes=nodes,
+            provisional_edits_user=provisional_edits_user,
         )
 
-        # Future: see various solutions mentioned here for avoiding
-        # "magic number" depth traversal (but the magic number is harmless,
-        # causes no additional queries beyond actual depth):
+        # Recursion stops at the graph's actual nodegroup nesting
+        # (cap_depth_to_graph()); an explicit `depth` is only an upper bound. See:
         # https://forum.djangoproject.com/t/prefetching-relations-to-arbitrary-depth/39328
         if depth:
-            child_tile_query = self.model.objects.get_queryset().get_tiles(
-                graph_slug=graph_slug,
-                as_representation=as_representation,
-                depth=depth - 1,
-                nodes=resolved_nodes,
-                graph_query=graph_query,
+            child_tile_query = (
+                self.model.objects.get_queryset()
+                .get_tiles(
+                    graph_slug=graph_slug,
+                    as_representation=as_representation,
+                    depth=depth - 1,
+                    nodes=resolved_nodes,
+                    graph_query=graph_query,
+                    # Internal prefetch: never exposed for filtering.
+                    node_aliases=False,
+                    provisional_edits_user=provisional_edits_user,
+                )
+                .filter(
+                    nodegroup__parentnodegroup_id=models.F("parenttile__nodegroup_id")
+                )
             )
 
             qs = qs.prefetch_related(
@@ -322,16 +360,25 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
 
         nodes = self._hints.get("nodes")
         node_pks = {node.pk for node in nodes} if nodes is not None else None
+        user = self._hints.get("provisional_edits_user")
 
         aliased_data_to_update = {}
         values_by_datatype = defaultdict(list)
         datatype_contexts = {}
+        data_overrides = {}
+
         for tile in self._result_cache:
             if tile.aliased_data is None:
                 tile.aliased_data = AliasedData()
             else:
                 return  # already set
             tile.sync_private_attributes(self)
+
+            provisional_data = get_provisional_edits_for_user(tile, user)
+            if provisional_data is not None:
+                data_overrides[tile.pk] = tile.data
+                tile.data = provisional_data
+
             nodegroup_nodes = tile.nodegroup.node_set.all()
             if node_pks is not None:
                 nodegroup_nodes = [
@@ -342,6 +389,8 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
                     continue
                 datatype_instance = DataTypeFactory().get_instance(node.datatype)
                 tile_data = datatype_instance.get_tile_data(tile)
+                if tile_data is None:
+                    tile_data = tile.data if tile.data is not None else {}
                 node_value = tile_data.get(str(node.pk))
                 if node_value is None:
                     # Datatype methods assume tiles always have all keys, but we've
@@ -357,10 +406,15 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
             datatype_instance.set_display_value_context_in_bulk(bulk_values)
             datatype_contexts[datatype] = bulk_values
 
-        # Set aliased_data property.
+        # tile.data is still swapped so display_value reflects provisional data.
         for tile_node_pair, node_value in aliased_data_to_update.items():
             tile, node = tile_node_pair
             tile.set_aliased_data(node, node_value, datatype_contexts)
+
+        # Restore authoritative tile.data now that aliased_data is fully built.
+        for tile in self._result_cache:
+            if tile.pk in data_overrides:
+                tile.data = data_overrides[tile.pk]
 
         for tile in self._result_cache:
             self._set_child_tile_data(tile)
@@ -440,8 +494,10 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
         resource_ids=None,
         as_representation=False,
         nodes=None,
-        depth=20,
+        depth=None,
         graph_query=None,
+        node_aliases=True,
+        provisional_edits_user=None,
     ):
         """Aliases a ResourceTileTreeQuerySet with tile data unpacked
         and mapped onto nodegroup aliases, e.g.:
@@ -488,14 +544,28 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
         as_representation:
             - True: calls to_json() datatype methods
             - False: calls to_python() datatype methods
+
+        node_aliases:
+            - True: node aliases are usable in filter()/order_by()/values()
+            - False: skips building the alias expressions (cheaper), for
+              callers that never filter on node aliases.
         """
         from arches.extensions.querysets.models import GraphWithPrefetching, TileTree
 
         if graph_query is None:
             graph_query = GraphWithPrefetching.objects.prefetch(graph_slug)
-        self._add_hints(as_representation=as_representation, graph_query=graph_query)
+        self._add_hints(
+            as_representation=as_representation,
+            graph_query=graph_query,
+            provisional_edits_user=provisional_edits_user,
+        )
 
-        if not nodes:
+        graph_filter = models.Q(graph__slug=graph_slug)
+        # arches_version==9.0.0
+        if arches_version >= Version("8.0"):
+            graph_filter &= models.Q(graph__source_identifier=None)
+
+        if not nodes or depth is None:
             # Violates laziness of QuerySets, but can be made fully lazy
             # by providing a `nodes` argument doing the same query. That
             # argument is forwarded to TileTree.objects.get_tiles() below, so
@@ -504,26 +574,31 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
             # arches_version==9.0.0
             if arches_version >= Version("8.0"):
                 filters &= models.Q(source_identifier=None)
-            nodes = (
+            graph_nodes = (
                 Node.objects.filter(filters)
                 .exclude(datatype="semantic")
                 .exclude(nodegroup=None)
                 .select_related("nodegroup__parentnodegroup")
                 .order_by()
             )
-            if not nodes:
+            if not graph_nodes:
                 raise ValueError(f"No nodes found for graph with slug: {graph_slug}")
+            graph_ids = {node.graph_id for node in graph_nodes}
+            # A draft's new nodes share the slug, so only one graph's id is safe.
+            if len(graph_ids) == 1:
+                # Unlike its slug, the graph's id shows the planner how many resources it holds.
+                graph_filter = models.Q(graph_id=graph_ids.pop())
+            depth = cap_depth_to_graph(depth, graph_nodes)
+            nodes = nodes or graph_nodes
 
-        alias_expressions = generate_node_alias_expressions(self.model, nodes)
+        alias_expressions = (
+            generate_node_alias_expressions(self.model, nodes) if node_aliases else {}
+        )
 
         if resource_ids:
             qs = self.filter(graph__slug=graph_slug, pk__in=resource_ids)
         else:
-            filters = models.Q(graph__slug=graph_slug)
-            # arches_version==9.0.0
-            if arches_version >= Version("8.0"):
-                filters &= models.Q(graph__source_identifier=None)
-            qs = self.filter(filters)
+            qs = self.filter(graph_filter)
 
         return (
             qs.select_related("graph")
@@ -536,6 +611,8 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
                         nodes=nodes,
                         graph_query=graph_query,
                         depth=depth,
+                        node_aliases=False,
+                        provisional_edits_user=provisional_edits_user,
                     ).filter(parenttile=None),
                     to_attr="_tile_trees",
                 ),
@@ -599,6 +676,7 @@ class ResourceTileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
 
         for resource in self._result_cache:
             resource._as_representation = self._hints.get("as_representation", False)
+            resource._provisional_edits_user = self._hints.get("provisional_edits_user")
 
             # Prepare empty aliased data containers.
             for grouping_node in grouping_nodes.values():

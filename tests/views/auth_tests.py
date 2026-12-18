@@ -18,7 +18,10 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import base64
 import hashlib
+import time
 from unittest import mock
+
+import pyotp
 
 from django.http import HttpRequest
 from django.urls import reverse
@@ -27,14 +30,19 @@ from django.contrib.auth.models import User, Group, AnonymousUser
 from django.contrib.sessions.middleware import SessionMiddleware
 from django.test import RequestFactory
 from django.test.client import Client
-from oauth2_provider.models import AccessToken
+from django.test.utils import override_settings
+from django.utils.http import urlencode
+from oauth2_provider.models import AccessToken, Application
 
 from arches.app.models.models import UserProfile
 from arches.app.models.system_settings import settings
-from arches.app.views.auth import LoginView
+from arches.app.views.auth import LoginView, ExternalOauth
 from arches.app.views.concept import RDMView
 from arches.app.utils.external_oauth_backend import ExternalOauthAuthenticationBackend
+from arches.app.utils.arches_crypto import AESCipher
+from arches.app.utils.betterJSONSerializer import JSONSerializer
 from arches.app.utils.middleware import SetAnonymousUser
+from arches.test.utils import sync_overridden_test_settings_to_arches
 from tests.base_test import ArchesTestCase, OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET
 
 # these tests can be run from the command line via
@@ -89,6 +97,58 @@ class AuthTests(ArchesTestCase):
 
         self.assertTrue(response.status_code == 302)
         self.assertTrue(response.get("location") == reverse("home"))
+
+    def test_login_next_redirect_validation(self):
+        cases = {
+            "https://evil.example/x": reverse("home"),
+            "//evil.example/x": reverse("home"),
+            "/some/local/path": "/some/local/path",
+        }
+        for next_url, expected in cases.items():
+            request = self.factory.post(
+                reverse("auth"),
+                {"username": "test", "password": "password", "next": next_url},
+            )
+            request.user = self.user
+            apply_middleware(request)
+            response = LoginView.as_view()(request)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.get("location"), expected)
+
+    def test_two_factor_login_rejects_offsite_next(self):
+        settings.ENABLE_TWO_FACTOR_AUTHENTICATION = True
+        with (
+            mock.patch(
+                "arches.app.models.models.UserProfile.encrypted_mfa_hash",
+                new_callable=mock.PropertyMock,
+                return_value="123456",
+            ),
+            mock.patch(
+                "arches.app.utils.arches_crypto.AESCipher.decrypt",
+                return_value=pyotp.random_base32(),
+            ),
+            mock.patch("pyotp.TOTP.verify", return_value=True),
+        ):
+            response = self.client.post(
+                reverse("two-factor-authentication-login"),
+                {
+                    "username": "test",
+                    "password": "password",
+                    "user-has-enabled-two-factor-authentication": True,
+                    "two-factor-authentication": "123456",
+                    "next": "https://evil.example/x",
+                },
+            )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.get("location"), reverse("home"))
+
+    def test_oauth_log_in_rejects_external_next(self):
+        request = self.factory.get(reverse("auth"))
+        request.user = self.user
+        apply_middleware(request)
+        with mock.patch("arches.app.views.auth.login"):
+            response = ExternalOauth.log_user_in(request, self.user, "//evil.example/x")
+        self.assertEqual(response.get("location"), reverse("home"))
 
     def test_login_w_email(self):
         """
@@ -214,7 +274,7 @@ class AuthTests(ArchesTestCase):
         ):
             with mock.patch(
                 "arches.app.utils.arches_crypto.AESCipher.decrypt",
-                return_value="123456",
+                return_value=pyotp.random_base32(),
             ):
                 with mock.patch("pyotp.TOTP.verify", return_value=True):
                     response = self.client.post(
@@ -242,9 +302,17 @@ class AuthTests(ArchesTestCase):
         user_profile = UserProfile.objects.get(user_id=self.user.pk)
         original_mfa_hash = user_profile.encrypted_mfa_hash
 
+        link = (
+            AESCipher(settings.SECRET_KEY)
+            .encrypt(
+                JSONSerializer().serialize({"ts": int(time.time()), "user": self.user})
+            )
+            .decode()
+        )
+
         self.client.post(
             reverse("two-factor-authentication-settings"),
-            {"user-id": self.user.pk, "generate-qr-code-button": True},
+            {"link": link, "generate-qr-code-button": True},
         )
 
         user_profile = UserProfile.objects.get(
@@ -451,3 +519,99 @@ def set_anonymous_user(request):
 
 def strip_response_location(response):
     return response.get("location").replace("http://testserver", "").split("?")[0]
+
+
+# django-oauth-toolkit's endpoints only accept form-encoded bodies.
+FORM_ENCODED = "application/x-www-form-urlencoded"
+
+
+class DeviceSignInTests(ArchesTestCase):
+    device_client_id = "device-sign-in-test-client"
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.add_users()
+        Application.objects.create(
+            name="Device sign-in test",
+            client_id=cls.device_client_id,
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_DEVICE_CODE,
+        )
+
+    def test_device_code_page_requires_a_signed_in_user(self):
+        response = self.client.get(reverse("oauth2:device"))
+        self.assertRedirects(
+            response,
+            f"{reverse('auth')}?next={reverse('oauth2:device')}",
+            fetch_redirect_response=False,
+        )
+
+    def test_device_client_id_is_not_found_when_device_sign_in_is_off(self):
+        response = self.client.get(reverse("device_client_id"))
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(OAUTH_DEVICE_CLIENT_ID=device_client_id)
+    def test_device_sign_in_issues_a_token_once_the_user_approves(self):
+        with sync_overridden_test_settings_to_arches():
+            client_id = self.client.get(reverse("device_client_id")).json()["clientid"]
+        device_client = Client()
+        authorization = device_client.post(
+            reverse("oauth2:device-authorization"),
+            urlencode({"client_id": client_id}),
+            content_type=FORM_ENCODED,
+        ).json()
+        self.assertEqual(authorization["verification_uri"], "/o/device/")
+
+        self.client.force_login(User.objects.get(username="ben"))
+        confirm_response = self.client.post(
+            authorization["verification_uri"],
+            {"user_code": authorization["user_code"]},
+        )
+        self.client.post(confirm_response["Location"], {"action": "accept"})
+
+        token_response = device_client.post(
+            reverse("oauth2:token"),
+            urlencode(
+                {
+                    "grant_type": Application.GRANT_DEVICE_CODE,
+                    "device_code": authorization["device_code"],
+                    "client_id": client_id,
+                }
+            ),
+            content_type=FORM_ENCODED,
+        )
+        self.assertEqual(token_response.status_code, 200)
+        access_token = AccessToken.objects.get(
+            token=token_response.json()["access_token"]
+        )
+        self.assertEqual(access_token.user.username, "ben")
+
+    @override_settings(OAUTH_DEVICE_CLIENT_ID=device_client_id)
+    def test_device_token_request_rejects_unknown_and_pending_device_codes(self):
+        device_client = Client()
+        authorization = device_client.post(
+            reverse("oauth2:device-authorization"),
+            urlencode({"client_id": self.device_client_id}),
+            content_type=FORM_ENCODED,
+        ).json()
+        self.assertNotIn("scope", authorization)
+
+        def poll(device_code):
+            return device_client.post(
+                reverse("oauth2:token"),
+                urlencode(
+                    {
+                        "grant_type": Application.GRANT_DEVICE_CODE,
+                        "device_code": device_code,
+                        "client_id": self.device_client_id,
+                    }
+                ),
+                content_type=FORM_ENCODED,
+            )
+
+        pending = poll(authorization["device_code"])
+        self.assertEqual(pending.status_code, 400)
+        self.assertEqual(pending.json()["error"], "authorization_pending")
+        self.assertEqual(poll("not-a-device-code").status_code, 404)
+        self.assertFalse(AccessToken.objects.exists())

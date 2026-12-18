@@ -16,14 +16,10 @@ class PermissionBackend:
     def __init__(self):
         self._backend = _get_permission_backend()
 
-    def authenticate(self, request, username=None, password=None):
-        return self._backend.authenticate(request, username=username, password=password)
-
-    def has_perm(self, user_obj, perm, obj=None):
-        return self._backend.has_perm(user_obj, perm, obj=obj)
-
-    def get_all_permissions(self, user_obj, obj=None):
-        return self._backend.get_all_permissions(user_obj, obj=obj)
+    def __getattr__(self, name):
+        if name == "_backend":
+            raise AttributeError(name)
+        return getattr(self._backend, name)
 
 
 def user_created_transaction(user, transactionid):
@@ -75,14 +71,16 @@ class PermissionFramework(metaclass=ABCMeta):
         self, user, search_engine=None, allresources=False, resources=None
     ): ...
 
-    @abstractmethod
     def filter_resource_queryset(
         self,
         user,
         queryset,
         resourceinstance_field="resourceinstanceid",
         permission="models.view_resourceinstance",
-    ): ...
+    ):
+        raise NotImplementedError(
+            f"{self.__class__.__name__} does not support filtering querysets by resource permission."
+        )
 
     @abstractmethod
     def get_groups_with_permission_for_object(self, perm, obj): ...
@@ -126,13 +124,13 @@ class PermissionFramework(metaclass=ABCMeta):
     def user_can_read_concepts(self, user): ...
 
     @abstractmethod
-    def user_is_resource_editor(self, user): ...
+    def user_is_resource_editor(self, user, *, resource=None, graph=None): ...
 
     @abstractmethod
-    def user_is_resource_reviewer(self, user): ...
+    def user_is_resource_reviewer(self, user, *, resource=None, graph=None): ...
 
     @abstractmethod
-    def user_is_resource_exporter(self, user): ...
+    def user_is_resource_exporter(self, user, *, resource=None, graph=None): ...
 
     @abstractmethod
     def get_resource_types_by_perm(self, user, perms): ...
@@ -366,16 +364,22 @@ def user_can_read_concepts(user):
     return _get_permission_framework().user_can_read_concepts(user)
 
 
-def user_is_resource_editor(user):
-    return _get_permission_framework().user_is_resource_editor(user)
+def user_is_resource_editor(user, *, resource=None, graph=None):
+    return _get_permission_framework().user_is_resource_editor(
+        user, resource=resource, graph=graph
+    )
 
 
-def user_is_resource_reviewer(user):
-    return _get_permission_framework().user_is_resource_reviewer(user)
+def user_is_resource_reviewer(user, *, resource=None, graph=None):
+    return _get_permission_framework().user_is_resource_reviewer(
+        user, resource=resource, graph=graph
+    )
 
 
-def user_is_resource_exporter(user):
-    return _get_permission_framework().user_is_resource_exporter(user)
+def user_is_resource_exporter(user, *, resource=None, graph=None):
+    return _get_permission_framework().user_is_resource_exporter(
+        user, resource=resource, graph=graph
+    )
 
 
 def get_resource_types_by_perm(user, perms):

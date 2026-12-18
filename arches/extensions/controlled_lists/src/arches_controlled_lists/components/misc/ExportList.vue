@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useGettext } from "vue3-gettext";
 
 import { useToast } from "openvue/usetoast";
@@ -8,6 +8,7 @@ import Dialog from "openvue/dialog";
 import InputText from "openvue/inputtext";
 import MultiSelect from "openvue/multiselect";
 import ProgressSpinner from "openvue/progressspinner";
+import ToggleSwitch from "openvue/toggleswitch";
 
 import { sanitizeFilename } from "@/arches_controlled_lists/utils.ts";
 import { exportList } from "@/arches_controlled_lists/api.ts";
@@ -35,6 +36,11 @@ const loading = ref(false);
 const listOptions = ref();
 const selectedListIds = ref<string[]>([]);
 const filename = ref();
+const shouldExportSeparateFiles = ref(false);
+
+const isExportingZip = computed(
+    () => shouldExportSeparateFiles.value && selectedListIds.value.length > 1,
+);
 
 function extractLists() {
     listOptions.value = props.lists.map((node: TreeNode) => ({
@@ -55,28 +61,28 @@ function extractLists() {
 
 async function exportToSKOS() {
     loading.value = true;
-    const file = await exportList(selectedListIds.value).catch(
-        (error: Error) => {
-            loading.value = false;
-            toast.add({
-                severity: ERROR,
-                life: DEFAULT_ERROR_TOAST_LIFE,
-                summary: $gettext("Unable to export"),
-                detail: error.message,
-            });
-        },
-    );
+    const file = await exportList(
+        selectedListIds.value,
+        isExportingZip.value,
+    ).catch((error: Error) => {
+        loading.value = false;
+        toast.add({
+            severity: ERROR,
+            life: DEFAULT_ERROR_TOAST_LIFE,
+            summary: $gettext("Unable to export"),
+            detail: error.message,
+        });
+    });
     if (file) {
         loading.value = false;
-        const url = window.URL.createObjectURL(
-            new Blob([file.blob], { type: "application/xml" }),
-        );
+        const url = window.URL.createObjectURL(file.blob);
         const download = document.createElement("a");
         download.href = url;
         const inputFileName = filename.value ? filename.value : file.filename;
+        const extension = isExportingZip.value ? ".zip" : ".xml";
         let downloadFileName = sanitizeFilename(inputFileName);
-        if (!downloadFileName.endsWith(".xml")) {
-            downloadFileName = downloadFileName.concat(".xml");
+        if (!downloadFileName.endsWith(extension)) {
+            downloadFileName = downloadFileName.concat(extension);
         }
         download.setAttribute("download", downloadFileName);
         document.body.appendChild(download);
@@ -124,36 +130,52 @@ onMounted(() => {
                 v-else
                 class="select-container"
             >
-                <label id="export-list-select">{{
-                    $gettext("Select controlled list(s) to export")
-                }}</label>
-                <MultiSelect
-                    v-model="selectedListIds"
-                    :options="listOptions"
-                    option-label="name"
-                    option-value="id"
-                    :placeholder="$gettext('Select list(s)')"
-                    :filter="true"
-                    :filter-placeholder="$gettext('Search lists...')"
-                    :style="{ width: '100%' }"
-                    :max-selected-labels="3"
-                    :show-clear="true"
-                    display="chip"
-                    aria-labelledby="export-list-select"
-                />
-                <label
-                    id="export-list-filename"
-                    style="margin-top: 1rem"
-                    >{{ $gettext("Filename (optional)") }}</label
+                <div class="field">
+                    <label id="export-list-select">{{
+                        $gettext("Select controlled list(s) to export")
+                    }}</label>
+                    <MultiSelect
+                        v-model="selectedListIds"
+                        :options="listOptions"
+                        option-label="name"
+                        option-value="id"
+                        :placeholder="$gettext('Select list(s)')"
+                        :filter="true"
+                        :filter-placeholder="$gettext('Search lists...')"
+                        :style="{ width: '100%' }"
+                        :max-selected-labels="3"
+                        :show-clear="true"
+                        display="chip"
+                        aria-labelledby="export-list-select"
+                    />
+                </div>
+                <div
+                    v-if="selectedListIds.length > 1"
+                    class="separate-files-option"
                 >
-                <InputText
-                    id="export-list-filename"
-                    v-model="filename"
-                    type="text"
-                    fluid
-                    placeholder="app name_controlled_lists"
-                    size="large"
-                />
+                    <ToggleSwitch
+                        v-model="shouldExportSeparateFiles"
+                        input-id="export-separate-files"
+                    />
+                    <label for="export-separate-files">{{
+                        $gettext(
+                            "Export each list as a separate file (downloads a .zip)",
+                        )
+                    }}</label>
+                </div>
+                <div class="field">
+                    <label for="export-list-filename">{{
+                        $gettext("Filename (optional)")
+                    }}</label>
+                    <InputText
+                        id="export-list-filename"
+                        v-model="filename"
+                        type="text"
+                        fluid
+                        :placeholder="$gettext('e.g. my_controlled_lists')"
+                        size="large"
+                    />
+                </div>
             </div>
         </template>
         <template #footer>
@@ -174,7 +196,22 @@ onMounted(() => {
 
 <style scoped>
 .select-container {
-    padding: 2rem 0;
-    font-size: 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding-block: 2rem;
+    font-size: 1.5rem;
+}
+
+.select-container .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.select-container .separate-files-option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
 }
 </style>

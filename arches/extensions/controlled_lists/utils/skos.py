@@ -9,14 +9,21 @@ from rdflib.graph import Graph
 from arches.app.models import models
 from arches.app.models.system_settings import settings
 from arches.app.utils.betterJSONSerializer import JSONSerializer
+from arches.app.utils.i18n import capitalize_region
 from arches.app.utils.skos import SKOSReader, SKOSWriter
 from arches.extensions.controlled_lists.models import List, ListItem, ListItemValue
 
 # ARCHES namespace is used for project-specific URIs
 ARCHES = Namespace(settings.ARCHES_NAMESPACE_FOR_DATA_EXPORT)
 
-# ARCHES_CONTROLLED_LISTS namespace used for searchable property
+# ARCHES_CONTROLLED_LISTS namespace used for schema-level properties (searchable, sortorder)
 ARCHES_CONTROLLED_LISTS = Namespace("https://archesproject.org/ns/controlled-lists#")
+
+
+def is_sortorder_predicate(predicate):
+    """Accept the fixed namespace, or any namespace for files exported with the
+    site-specific ARCHES namespace (which varies between environments)."""
+    return str(predicate).endswith(("/sortorder", "#sortorder"))
 
 
 class SKOSReader(SKOSReader):
@@ -86,7 +93,9 @@ class SKOSReader(SKOSReader):
             # Create lookups for valuetypes used during Concept processing
             value_types = models.DValueType.objects.all()
             skos_value_types = value_types.filter(
-                Q(namespace="skos") | Q(namespace="arches")
+                Q(namespace="skos")
+                | Q(namespace="arches")
+                | Q(namespace="dcterms", valuetype="description")
             )
             skos_note_and_label_types = skos_value_types.filter(
                 Q(category="note") | Q(category="label")
@@ -133,6 +142,9 @@ class SKOSReader(SKOSReader):
                         # if the list exists, but adding a new list item, create proper reference
                         list_item.list = self.lists[object] or existing_list
 
+                    elif is_sortorder_predicate(predicate):
+                        sortorder = int(obj_value)
+
                     elif any(
                         type in predicate for type in skos_note_and_label_types.keys()
                     ):
@@ -140,12 +152,16 @@ class SKOSReader(SKOSReader):
                             for lang in models.Language.objects.all():
                                 allowed_languages[lang.code] = lang
 
-                        object_language = (
-                            allowed_languages[object.language] or default_lang
+                        object_language = default_lang
+                        if object.language:
+                            object_language = allowed_languages.get(
+                                capitalize_region(object.language), default_lang
+                            )
+                        relation_or_value_type = (
+                            predicate.replace(str(SKOS), "")
+                            .replace(str(ARCHES), "")
+                            .replace(str(DCTERMS), "")
                         )
-                        relation_or_value_type = predicate.replace(
-                            str(SKOS), ""
-                        ).replace(str(ARCHES), "")
                         list_item_value = ListItemValue(
                             list_item=list_item,
                             valuetype=skos_value_types.get(relation_or_value_type),
@@ -160,9 +176,6 @@ class SKOSReader(SKOSReader):
                     elif predicate == SKOS.narrower:
                         child = self.generate_uuidv5_from_subject(baseuuid, object)
                         self.relations[child].append(list_item)
-
-                    elif predicate == ARCHES.sortorder:
-                        sortorder = int(obj_value)
 
                 list_item.uri = uri
                 list_item.sortorder = sortorder
@@ -283,7 +296,7 @@ class SKOSWriter(SKOSWriter):
                 rdf_graph.add(
                     (
                         ARCHES[str(lst_item.id)],
-                        ARCHES.sortorder,
+                        ARCHES_CONTROLLED_LISTS.sortorder,
                         Literal(lst_item.sortorder),
                     )
                 )

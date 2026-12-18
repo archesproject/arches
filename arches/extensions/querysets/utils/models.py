@@ -23,7 +23,9 @@ from arches import __version__ as _arches_version_str
 from packaging.version import Version
 
 arches_version = Version(_arches_version_str)
+from arches.app.utils.decorators import deprecated
 from arches.app.models.models import ResourceInstance, TileModel
+from arches.app.utils.permission_backend import user_is_resource_reviewer
 
 from arches.extensions.querysets.datatypes.datatypes import DataTypeFactory
 from arches.extensions.querysets.fields import (
@@ -194,6 +196,7 @@ def get_nodegroups_here_and_below(start_nodegroup):
     return accumulator
 
 
+@deprecated
 def filter_nodes_by_highest_parent(nodes, aliases):
     filtered_nodes = set()
     for alias in aliases:
@@ -230,6 +233,39 @@ def any_nodegroup_in_hierarchy_is_cardinality_n(nodegroup, graph_nodes):
     return cardinality_n_found
 
 
+# Used only if an ancestor chain can't be resolved from the loaded nodes.
+FALLBACK_DEPTH = 20
+
+
+def cap_depth_to_graph(depth, nodes):
+    """
+    Deepest nodegroup nesting in `nodes`, computed in memory from
+    select_related("nodegroup__parentnodegroup"). An explicit `depth` is an
+    upper bound. If a chain can't be fully resolved, returns `depth`
+    (or FALLBACK_DEPTH if None).
+    """
+    unresolved = FALLBACK_DEPTH if depth is None else depth
+    parent_of = {}
+    for node in nodes:
+        nodegroup = node.nodegroup
+        parent_of[nodegroup.pk] = nodegroup.parentnodegroup_id
+        parent = nodegroup.parentnodegroup
+        if parent is not None:
+            parent_of[parent.pk] = parent.parentnodegroup_id
+
+    max_levels = 0
+    for nodegroup_id in parent_of:
+        levels = 0
+        current = nodegroup_id
+        while parent_of[current] is not None:
+            current = parent_of[current]
+            levels += 1
+            if current not in parent_of:
+                return unresolved
+        max_levels = max(max_levels, levels)
+    return max_levels if depth is None else min(depth, max_levels)
+
+
 def get_recursive_prefetches(lookup_str, *, recursive_part="children", depth):
     """
     Future: see various solutions mentioned here for avoiding
@@ -263,6 +299,26 @@ def append_tiles_recursively(resource_or_tile):
         for tile in maybe_tiles:
             if isinstance(tile, TileTree):
                 tile.fill_blanks()
+
+
+def get_provisional_edits_for_user(tile, user, *, resource=None):
+    """Return the user's own provisional edit value, or None for authoritative data."""
+    provisionaledits = (
+        tile.get("provisionaledits")
+        if isinstance(tile, dict)
+        else tile.provisionaledits
+    )
+    if user is None or not provisionaledits:
+        return None
+
+    if user_is_resource_reviewer(user, resource=resource):
+        return None
+
+    user_id_str = str(user.pk)
+    if user_id_str in provisionaledits:
+        return provisionaledits[user_id_str]["value"]
+
+    return None
 
 
 def ensure_request(request, force_admin=False):

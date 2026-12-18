@@ -49,8 +49,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
         <link rel="stylesheet" type="text/css" href="{% webpack_static 'fonts/openSans.css' %}">
         <link rel="stylesheet" type="text/css" href="{% webpack_static 'css/vendor/bootstrap-3.4.1.css' %}">
         <link rel="stylesheet" type="text/css" href="{% webpack_static 'node_modules/font-awesome/css/font-awesome.min.css' %}">
-        <link rel="stylesheet" type="text/css" href="{% webpack_static 'plugins/slick/slick.min.css' %}">
-        <link rel="stylesheet" type="text/css" href="{% webpack_static 'plugins/slick/accessible-slick-theme.min.css' %}">
 
         {% render_bundle 'css/index' 'css' %}
         {% render_bundle 'css/index-slider' 'css' %}
@@ -121,8 +119,8 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                         <li>
                             <a 
                                 class="application-login" 
-                                id="auth-link"
-                                href="{% url 'auth' %}?next={% url 'home' %}{% if user.username != 'anonymous' %}&logout=true{% endif %}"
+                                id="auth-link" 
+                                href="{% url 'auth' %}"
                             >
                                 {% trans "Sign in" %}
                             </a>
@@ -131,7 +129,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                         <li>
                             <a 
                                 class="auth-welcome" 
-                                href="{% url 'user_profile_manager' %}"
+                                href="{% url 'user_profile_manager' %}" 
                                 aria-label="{% trans 'Visit user profile' %}"
                             >
                                 {% blocktrans with username=user.first_name|default:user.username %}
@@ -141,8 +139,8 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                         </li>
                         <li>
                             <a 
-                                class="application-login"
-                                href="{% url 'auth' %}?next={% url 'home' %}{% if user.username != 'anonymous' %}&logout=true{% endif %}"
+                                class="application-login" 
+                                href="{% url 'auth' %}?logout=true"
                             >
                                 {% trans 'Log off' %}
                             </a>
@@ -203,46 +201,22 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                     </ul>
                 </nav>
 
-                <!-- Slider - Start -->
+                <!-- Landing image - Start -->
                 <div class="home-slider">
                     <div class="slide-img-container">
                         <img src="{% webpack_static 'img/landing/landing-primary.jpg' %}" alt=""
-                            aria-describedby="slide1-attribution">
+                            aria-describedby="landing-image-attribution">
                         <div class="slide-caption">
                             <h2>{% blocktrans %}Arches {{ version }}{% endblocktrans %}</h2>
                             <p>{% trans "A web and mobile platform for" %}</p>
                             <p>{% trans "managing your most important resource information" %}</p>
                         </div>
-                        <div id="slide1-attribution" class="slide-img-attribution">
-                            {% trans "Image courtesy of Luis Alfonso Orellana" %}
-                        </div>
-                    </div>
-                    <div class="slide-img-container">
-                        <img src="{% webpack_static 'img/landing/bhutan_tigersnest_lr.jpg' %}" alt=""
-                            aria-describedby="slide2-attribution">
-                        <div class="slide-caption">
-                            <h2>{% blocktrans %}Arches {{ version }}{% endblocktrans %}</h2>
-                            <p>{% trans "A web and mobile platform for" %}</p>
-                            <p>{% trans "managing your most important resource information" %}</p>
-                        </div>
-                        <div id="slide2-attribution" class="slide-img-attribution">
-                            {% trans "Taktsang Palphug Monastery (also known as Paro Takstang or Tiger's Nest Monastery), Bhutan" %}
-                        </div>
-                    </div>
-                    <div class="slide-img-container">
-                        <img src="{% webpack_static 'img/landing/potala_palace.jpg' %}" alt=""
-                            aria-describedby="slide3-attribution">
-                        <div class="slide-caption">
-                            <h2>{% blocktrans %}Arches {{ version }}{% endblocktrans %}</h2>
-                            <p>{% trans "A web and mobile platform for" %}</p>
-                            <p>{% trans "managing your most important resource information" %}</p>
-                        </div>
-                        <div id="slide3-attribution" class="slide-img-attribution">
-                            {% trans "Potala Palace in Lhasa, Tibet" %}
+                        <div id="landing-image-attribution" class="slide-img-attribution">
+                            {% trans "Photo: Scott Warren. © J Paul Getty Trust." %}
                         </div>
                     </div>
                 </div>
-                <!-- Slider - End -->
+                <!-- Landing image - End -->
 
                 <!-- Down button -->
                 <a 
@@ -445,40 +419,37 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                         <div class="col-lg-4">
                             <ul class="splash-link-container">
                                 <li>
-                                    <a 
-                                        class="splash-link-address"
-                                        href="https://www.archesproject.org/what-is-arches/" 
-                                        target="_blank"
-                                    >
-                                        {% trans "What is Arches" %}
-                                    </a>
+                                    <a class="splash-link-address" href="https://www.archesproject.org/what-is-arches/"
+                                        target="_blank">{% trans "What is Arches" %}</a>
                                 </li>
                                 <li>
-                                    <a class="splash-link-address"
-                                        href="https://www.archesproject.org/implementation-considerations/"
+                                    <a class="splash-link-address" href="https://www.archesproject.org/implementation-considerations/"
                                         target="_blank">{% trans "Implementation Considerations" %}</a>
                                 </li>
                                 <li>
                                     <a class="splash-link-address" href="https://www.archesproject.org/development/"
-                                        target="_blank">{% trans "Information For Developers" %}</a>
+                                        target="_blank">{% trans "Information for Developers" %}</a>
+                                </li>
+                                <li>
+                                    <a class="splash-link-address" href="https://www.archesproject.org/faq/"
+                                        target="_blank">{% trans "FAQ" %}</a>
                                 </li>
                             </ul>
                         </div>
 
                         <div class="col-lg-4">
                             <ul class="splash-link-container">
-                                <li>
-                                    <a class="splash-link-address" href="https://www.archesproject.org/faq/"
-                                        target="_blank">{% trans "FAQ" %}</a>
-                                </li>
                                 <li>
                                     <a class="splash-link-address" href="https://www.archesproject.org/standards/"
                                         target="_blank">{% trans "Standards and Interoperability" %}</a>
                                 </li>
                                 <li>
-                                    <a class="splash-link-address"
-                                        href="https://arches.readthedocs.io/en/stable/requirements-and-dependencies/"
-                                        target="_blank">{% trans "Installation Guide" %}</a>
+                                    <a class="splash-link-address" href="https://arches.readthedocs.io/en/stable/"
+                                        target="_blank">{% trans "Arches Documentation" %}</a>
+                                </li>
+                                <li>
+                                    <a class="splash-link-address" href="https://www.archesproject.org/videos/"
+                                        target="_blank">{% trans "Arches Videos" %}</a>
                                 </li>
                             </ul>
                         </div>
@@ -486,21 +457,16 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                         <div class="col-lg-4">
                             <ul class="splash-link-container">
                                 <li>
-                                    <a 
-                                        class="splash-link-address"
-                                        href="https://www.archesproject.org/project-background/" 
-                                        target="_blank"
-                                    >
-                                        {% trans "Arches Project Background" %}
-                                    </a>
+                                    <a class="splash-link-address" href="https://www.archesproject.org/resource-model-library/"
+                                        target="_blank">{% trans "Arches Resource Model Library" %}</a>
                                 </li>
                                 <li>
-                                    <a class="splash-link-address" href="https://www.archesproject.org/videos/"
-                                        target="_blank">{% trans "Arches Webinars/Presentations" %}</a>
+                                    <a class="splash-link-address" href="https://software-directory.archesproject.org/"
+                                        target="_blank">{% trans "Arches Software Directory" %}</a>
                                 </li>
                                 <li>
-                                    <a class="splash-link-address" href="https://www.archesproject.org/resource-models/"
-                                        target="_blank">{% trans "Resource Models" %}</a>
+                                    <a class="splash-link-address" href="https://community.archesproject.org/"
+                                        target="_blank">{% trans "Arches Community Forum" %}</a>
                                 </li>
                             </ul>
                         </div>
@@ -533,21 +499,18 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
     <!-- JavaScript Dependencies -->
     <script src="{% webpack_static 'node_modules/jquery/dist/jquery.min.js' %}"></script>
-    <script src="{% webpack_static 'node_modules/jqueryui/jquery-ui.min.js' %}"></script>
+    <script src="{% webpack_static 'node_modules/jquery-ui/dist/jquery-ui.min.js' %}"></script>
     <script src="{% webpack_static 'node_modules/jquery-validation/dist/jquery.validate.min.js' %}"></script>
     <script src="{% webpack_static 'node_modules/underscore/underscore-min.js' %}"></script>
-    <script src="{% webpack_static 'node_modules/chosen-js/chosen.jquery.min.js' %}"></script>
     <script src="{% webpack_static 'node_modules/knockout/build/output/knockout-latest.js' %}"></script>
     <script src="{% webpack_static 'plugins/one.app.js' %}"></script>
     <script src="{% webpack_static 'plugins/revolution-slider/rs-plugin/js/jquery.themepunch.tools.min.js' %}"></script>
     <script
         src="{% webpack_static 'plugins/revolution-slider/rs-plugin/js/jquery.themepunch.revolution.js' %}"></script>
-    <script src="{% webpack_static 'plugins/slick/slick.min.js' %}"></script>
 
     <!-- Custom Scripts -->
     {# Not on the admin bundle, so the navbar toggle needs this loaded explicitly. #}
     {% render_bundle 'bootstrap-behaviors/index' %}
-    {% render_bundle 'bindings/chosen' %}
     {% render_bundle 'bindings/key-events-click' %}
     {% render_bundle 'views/components/language-switcher' %}
 
@@ -586,16 +549,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
             function smoothScroll(target) {
                 $('body,html').animate({ 'scrollTop': target.offset().top }, 600);
             }
-
-            // Initialize the slider using slick.
-            $('.home-slider').slick({
-                arrowsPlacement: 'split',
-                dots: true,
-                autoplay: true,
-                autoplaySpeed: 6000,
-                prevArrow: `<button type='button' class='slick-prev pull-left' aria-label="{% trans 'Go to previous slide' %}"><i class='fa fa-chevron-left' aria-hidden='true'></i></button>`,
-                nextArrow: `<button type='button' class='slick-next pull-right' aria-label="{% trans 'Go to next slide' %}"><i class='fa fa-chevron-right' aria-hidden='true'></i></button>`
-            });
 
             var ViewModel = function () {
                 // Place observables and additional logic here.

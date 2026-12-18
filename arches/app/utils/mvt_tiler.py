@@ -1,12 +1,9 @@
 from arches.app.models import models
 from arches.app.models.system_settings import settings
 from arches.app.search.search_engine_factory import SearchEngineFactory
+from arches.app.utils import permission_backend
 from django.core.cache import cache
 from django.db import connection
-
-from arches.app.utils.permission_backend import (
-    get_filtered_instances,
-)
 
 
 class MVTTiler:
@@ -37,34 +34,40 @@ class MVTTiler:
         cache_key = self.create_mvt_cache_key(node, zoom, x, y, user)
         tile = cache.get(cache_key)
         if tile is None:
+            geometries = models.GeoJSONGeometry.objects.filter(node_id=nodeid)
+            try:
+                visible_geometries = permission_backend.filter_resource_queryset(
+                    user, geometries, resourceinstance_field="resourceinstance"
+                )
+            except NotImplementedError:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        """SELECT resourceinstanceid::text
+                        FROM geojson_geometries
+                        WHERE ST_Intersects(geom, TileBBox(%s, %s, %s, 3857))
+                        AND nodeid = %s""",
+                        [zoom, x, y, nodeid],
+                    )
+                    resources = [record[0] for record in cursor.fetchall()]
+                is_exclusive_set, resource_ids = (
+                    permission_backend.get_filtered_instances(
+                        user, search_engine=self.se, resources=resources
+                    )
+                )
+                if is_exclusive_set:
+                    visible_geometries = geometries.filter(
+                        resourceinstance_id__in=resource_ids
+                    )
+                else:
+                    visible_geometries = geometries.exclude(
+                        resourceinstance_id__in=resource_ids
+                    )
+            visible_geometries_sql, visible_geometries_params = (
+                visible_geometries.query.get_compiler(
+                    connection=connection, elide_empty=False
+                ).as_sql()
+            )
             with connection.cursor() as cursor:
-                resource_query = """
-                    SELECT resourceinstanceid::text
-                    FROM geojson_geometries
-                    WHERE 
-                    ST_Intersects(geom, TileBBox(%s, %s, %s, 3857))
-                    AND
-                    nodeid = %s
-                    """
-
-                # get all of the resources in this bbox
-                cursor.execute(resource_query, [zoom, x, y, nodeid])
-                resources = [record[0] for record in cursor.fetchall()]
-
-                exclusive_set, resource_ids = get_filtered_instances(
-                    user, search_engine=self.se, resources=resources
-                )
-                permission_framework_filter = (
-                    "resourceinstanceid = ANY(%s)"
-                    if exclusive_set
-                    else "resourceinstanceid != ALL(%s)"
-                )
-                if len(resource_ids) == 0:
-                    resource_ids.append(
-                        "10000000-0000-0000-0000-000000000001"
-                    )  # This must have a uuid that will never be a resource id.
-                resource_ids = list(resource_ids)
-
                 if int(zoom) <= int(config["clusterMaxZoom"]):
                     arc = self.EARTHCIRCUM / ((1 << int(zoom)) * self.PIXELSPERTILE)
                     distance = arc * float(config["clusterDistance"])
@@ -76,42 +79,33 @@ class MVTTiler:
                     )
 
                     count_query = """
-                    SELECT count(*) FROM geojson_geometries
+                    SELECT count(*) FROM ({visible_geometries}) AS visible_geometries
                     WHERE
                     ST_Intersects(geom, TileBBox(%s, %s, %s, 3857))
-                    AND
-                    nodeid = %s and {filter}
-                    """.format(filter=permission_framework_filter)
+                    """.format(visible_geometries=visible_geometries_sql)
 
                     # get the count of matching geometries
                     cursor.execute(
                         count_query,
-                        [
-                            zoom,
-                            x,
-                            y,
-                            nodeid,
-                            resource_ids,
-                        ],
+                        [*visible_geometries_params, zoom, x, y],
                     )
                     search_geom_count = cursor.fetchone()[0]
 
                     if search_geom_count >= min_points:
                         cursor.execute(
-                            """WITH clusters(tileid, resourceinstanceid, nodeid, geom, cid)
+                            """WITH clusters(id, tileid, resourceinstanceid, nodeid, geom, cid)
                             AS (
                                 SELECT m.*,
                                 ST_ClusterDBSCAN(geom, eps := %s, minpoints := %s) over () AS cid
                                 FROM (
-                                    SELECT tileid,
+                                    SELECT id,
+                                        tileid,
                                         resourceinstanceid,
                                         nodeid,
                                         geom
-                                    FROM geojson_geometries
-                                    WHERE 
+                                    FROM ({visible_geometries}) AS visible_geometries
+                                    WHERE
                                     ST_Intersects(geom, TileBBox(%s, %s, %s, 3857))
-                                    AND
-                                    nodeid = %s and {filter}
                                 ) m
                             )
                             SELECT ST_AsMVT(
@@ -122,7 +116,7 @@ class MVTTiler:
                                 'id'
                             ) FROM (
                                 SELECT resourceinstanceid::text,
-                                    row_number() over () as id,
+                                    id::bigint as id,
                                     1 as total,
                                     ST_AsMVTGeom(
                                         geom,
@@ -131,9 +125,11 @@ class MVTTiler:
                                     '' AS extent
                                 FROM clusters
                                 WHERE cid is NULL
-                                UNION
+                                UNION ALL
                                 SELECT NULL as resourceinstanceid,
-                                    row_number() over () as id,
+                                    -- feature-state ids must be unique per source across tiles:
+                                    -- 2^31 (above any int4 geojson_geometries.id) + lowest member id
+                                    (2147483648 + min(id))::bigint as id,
                                     count(*) as total,
                                     ST_AsMVTGeom(
                                         ST_Centroid(
@@ -148,16 +144,15 @@ class MVTTiler:
                                 WHERE cid IS NOT NULL
                                 GROUP BY cid
                             ) as tile;""".format(
-                                filter=permission_framework_filter
+                                visible_geometries=visible_geometries_sql
                             ),
                             [
                                 distance,
                                 min_points,
+                                *visible_geometries_params,
                                 zoom,
                                 x,
                                 y,
-                                nodeid,
-                                resource_ids,
                                 nodeid,
                                 zoom,
                                 x,
@@ -179,29 +174,24 @@ class MVTTiler:
                                     TileBBox(%s, %s, %s, 3857)
                                 ) AS geom,
                                 1 AS total
-                            FROM geojson_geometries
-                            WHERE nodeid = %s and {filter} and (geom && ST_TileEnvelope(%s, %s, %s))) AS tile;""".format(
-                                filter=permission_framework_filter
+                            FROM ({visible_geometries}) AS visible_geometries
+                            WHERE geom && ST_TileEnvelope(%s, %s, %s)) AS tile;""".format(
+                                visible_geometries=visible_geometries_sql
                             ),
-                            [nodeid, zoom, x, y, nodeid, resource_ids, zoom, x, y],
+                            [
+                                nodeid,
+                                zoom,
+                                x,
+                                y,
+                                *visible_geometries_params,
+                                zoom,
+                                x,
+                                y,
+                            ],
                         )
                     else:
                         tile = ""
                 else:
-                    query = """SELECT ST_AsMVT(tile, %s, 4096, 'geom', 'id') FROM (SELECT tileid,
-                            id,
-                            resourceinstanceid,
-                            nodeid,
-                            featureid::text AS featureid,
-                            ST_AsMVTGeom(
-                                geom,
-                                TileBBox(%s, %s, %s, 3857)
-                            ) AS geom,
-                            1 AS total
-                        FROM geojson_geometries
-                        WHERE nodeid = %s and {filter} and (geom && ST_TileEnvelope(%s, %s, %s))) AS tile;""".format(
-                        filter=permission_framework_filter
-                    )
                     cursor.execute(
                         """SELECT ST_AsMVT(tile, %s, 4096, 'geom', 'id') FROM (SELECT tileid,
                             id,
@@ -213,11 +203,20 @@ class MVTTiler:
                                 TileBBox(%s, %s, %s, 3857)
                             ) AS geom,
                             1 AS total
-                        FROM geojson_geometries
-                        WHERE nodeid = %s and {filter} and (geom && ST_TileEnvelope(%s, %s, %s))) AS tile;""".format(
-                            filter=permission_framework_filter
+                        FROM ({visible_geometries}) AS visible_geometries
+                        WHERE geom && ST_TileEnvelope(%s, %s, %s)) AS tile;""".format(
+                            visible_geometries=visible_geometries_sql
                         ),
-                        [nodeid, zoom, x, y, nodeid, resource_ids, zoom, x, y],
+                        [
+                            nodeid,
+                            zoom,
+                            x,
+                            y,
+                            *visible_geometries_params,
+                            zoom,
+                            x,
+                            y,
+                        ],
                     )
                 tile = bytes(cursor.fetchone()[0]) if tile is None else tile
                 cache.set(cache_key, tile, settings.TILE_CACHE_TIMEOUT)

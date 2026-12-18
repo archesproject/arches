@@ -195,6 +195,12 @@ const viewModel = function (params) {
             });
         }
 
+        // the default basemap may not be accessible to some users (e.g. guests)
+        // due to permissions, so fall back to the first available basemap
+        if (!basemap) {
+            basemap = ko.unwrap(self.basemaps)[0];
+        }
+
         self.activeBasemap(basemap);
     }
 
@@ -586,6 +592,12 @@ const viewModel = function (params) {
                 self.zoom(
                     parseFloat(map.getZoom())
                 );
+
+                // Zooming with the scroll wheel or a pinch zooms around the
+                // pointer, which moves the center as well, so record it too.
+                var center = map.getCenter();
+                self.centerX(parseFloat(center.lng));
+                self.centerY(parseFloat(center.lat));
             });
 
             map.on('dragend', function () {

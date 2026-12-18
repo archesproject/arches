@@ -337,6 +337,7 @@ class TileCsvWriter(Writer):
         super(TileCsvWriter, self).__init__(**kwargs)
         self.node_datatypes = {}
         self.datatype_factory = DataTypeFactory()
+        self.export_concepts_as = None
 
         nodes = Node.objects.all().values("nodeid", "alias")
         self.node_name_lookup = {}
@@ -373,8 +374,12 @@ class TileCsvWriter(Writer):
             self.node_datatypes[nodeid] = datatype
 
         if value is not None:
-            value = self.node_datatypes[nodeid].transform_export_values(
-                value, concept_export_value_type="label", node=nodeid
+            value = datatype.transform_export_values(
+                value,
+                concept_export_value_type=datatype.get_export_value_type(
+                    self.export_concepts_as
+                ),
+                node=nodeid,
             )
 
         return value
@@ -403,6 +408,7 @@ class TileCsvWriter(Writer):
             columns.insert(0, columns.pop(columns.index(name)))
 
     def write_resources(self, graph_id=None, resourceinstanceids=None, **kwargs):
+        self.export_concepts_as = kwargs.get("export_concepts_as")
         # this call filters tiles by user permission (user is found in kwargs)
         # and stores on self.tiles
         super(TileCsvWriter, self).write_resources(

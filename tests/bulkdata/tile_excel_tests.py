@@ -18,8 +18,10 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import json
 import os
+import uuid
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.conf import settings
@@ -39,9 +41,10 @@ from arches.app.etl_modules.tile_excel_importer import TileExcelImporter
 
 from arches.app.etl_modules.base_import_module import FileValidationError
 
-from arches.app.models.models import ETLModule, LoadEvent
+from arches.app.models.models import EditLog, ETLModule, LoadEvent
 
 from tests.base_test import ArchesTransactionTestCase
+from tests.bulkdata import branch_excel_tests
 
 # these tests can be run from the command line via
 # python manage.py test tests.bulkdata.tile_excel_tests --settings="tests.test_settings"
@@ -116,6 +119,25 @@ class TileExcelTests(ArchesTransactionTestCase):
         load_event = LoadEvent.objects.filter(status="completed").last()
         self.assertIsNotNone(load_event)
 
+    def test_cli_calls_post_import_with_load_id(self):
+        excel_file_path = str(
+            Path("tests", "fixtures", "data", "uploadedfiles", "tile_excel_test.xlsx")
+        )
+        with patch(
+            "arches.app.etl_modules.save._call_post_import_functions"
+        ) as mock_post_import:
+            call_command(
+                "etl",
+                "tile-excel-importer",
+                source=excel_file_path,
+                index=False,
+                stdout=StringIO(),
+            )
+
+        mock_post_import.assert_called_once()
+        (loadid,) = mock_post_import.call_args.args
+        self.assertTrue(EditLog.objects.filter(transactionid=loadid).exists())
+
     def test_export_with_orphaned_tile_node(self):
         """Export should not raise KeyError when tile tiledata contains a node
         UUID that is not in the graph (simulating a deleted node)."""
@@ -172,3 +194,51 @@ class TileExcelTests(ArchesTransactionTestCase):
         )
 
         self.assertTrue(os.path.exists(exported_file_path))
+
+
+class TileExcelExportValueTests(branch_excel_tests.BranchExcelExportValueTests):
+    exporter_class = TileExcelExporter
+
+    def export_cell(self, node_value, export_concepts_as):
+        nodegroup_id = str(self.node.nodegroup_id)
+        tile = {
+            "tileid": uuid.uuid4(),
+            "tiledata": json.dumps({str(self.node.pk): node_value}),
+            "nodegroupid": nodegroup_id,
+            "resourceinstanceid": uuid.uuid4(),
+        }
+        exporter = TileExcelExporter(loadid=uuid.uuid4())
+        module = "arches.app.etl_modules.tile_excel_exporter"
+        with (
+            patch(
+                f"{module}.get_card_names_by_nodegroup",
+                return_value={nodegroup_id: "card"},
+            ),
+            patch.object(
+                exporter,
+                "get_tiles_by_resource",
+                return_value=[(tile["resourceinstanceid"], [tile])],
+            ),
+            patch(f"{module}.create_tile_excel_workbook") as create_workbook,
+            patch.object(
+                exporter,
+                "get_files_in_zip_file",
+                return_value=(
+                    SimpleNamespace(
+                        fileid=uuid.uuid4(), path=SimpleNamespace(name="export.zip")
+                    ),
+                    [],
+                    [],
+                    [],
+                ),
+            ),
+        ):
+            exporter.run_export_task(
+                uuid.uuid4(),
+                self.node.graph_id,
+                "graph",
+                [tile["resourceinstanceid"]],
+                export_concepts_as=export_concepts_as,
+            )
+        tiles_to_export = create_workbook.call_args.args[1]
+        return tiles_to_export["card"][0][self.node.alias]

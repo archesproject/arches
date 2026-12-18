@@ -63,12 +63,14 @@ from arches.app.views.transaction import ReverseTransaction
 from arches.app.views.notifications import NotificationView
 from arches.app.views.map import MapLayerManagerView, TileserverProxyView
 from arches.app.views.manifest_manager import ManifestManagerView
+from arches.app.utils.oauth_device_grant import ArchesDeviceAuthorizationView
 from arches.app.views.manifest_manager import IIIFServerProxyView
 from arches.app.views.auth import (
     LoginView,
     SignupView,
     ConfirmSignupView,
     ChangePasswordView,
+    DeviceClientIdView,
     GetClientIdView,
     UserProfileView,
     ServerSettingView,
@@ -101,6 +103,11 @@ urlpatterns = [
         r"^auth/confirm_signup$", ConfirmSignupView.as_view(), name="confirm_signup"
     ),
     re_path(r"^auth/get_client_id$", GetClientIdView.as_view(), name="get_client_id"),
+    re_path(
+        r"^auth/device_client_id$",
+        DeviceClientIdView.as_view(),
+        name="device_client_id",
+    ),
     re_path(r"^auth/user_profile$", UserProfileView.as_view(), name="user_profile"),
     re_path(
         r"^auth/server_settings$", ServerSettingView.as_view(), name="server_settings"
@@ -627,6 +634,11 @@ urlpatterns = [
         api.GetFrontendI18NData.as_view(),
         name="get_frontend_i18n_data",
     ),
+    path(
+        "api/external_domain/<str:datatype>/options",
+        api.ExternalDomainOptions.as_view(),
+        name="api_external_domain_options",
+    ),
     re_path(
         r"^api/search/export_results$",
         api.SearchExport.as_view(),
@@ -733,11 +745,21 @@ urlpatterns = [
         auth_views.PasswordResetCompleteView.as_view(),
         name="password_reset_complete",
     ),
+    re_path(
+        r"^o/device-authorization/$",
+        ArchesDeviceAuthorizationView.as_view(),
+        name="arches_device_authorization",
+    ),
     re_path(r"^o/", include("oauth2_provider.urls", namespace="oauth2")),
     re_path(r"^iiifmanifest$", api.IIIFManifest.as_view(), name="iiifmanifest"),
     re_path(r"^iiifserver/(?P<path>.*)$", IIIFServerProxyView.as_view()),
     re_path(
         r"^iiifannotations$", api.IIIFAnnotations.as_view(), name="iiifannotations"
+    ),
+    re_path(
+        r"^iiifannotations/batch$",
+        api.IIIFAnnotationsBatch.as_view(),
+        name="iiifannotations_batch",
     ),
     re_path(
         r"^iiifannotationnodes$",

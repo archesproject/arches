@@ -8,13 +8,20 @@ export default function (params) {
     const NAME_LOOKUP = {};
     var self = this;
 
-    params.configKeys = ["placeholder", "defaultValue"];
+    params.configKeys = ["placeholder", "defaultValue", "showBrowseList"];
     this.multiple = !!ko.unwrap(params.node.config.multiValue);
     this.displayName = ko.observable("");
     this.selectionValue = ko.observable([]); // formatted version of this.value that select2 can use
     this.activeLanguage = arches.activeLanguage;
 
     WidgetViewModel.apply(this, [params]);
+
+    this.isBrowseListShown = ko.pureComputed(
+        () => self.showBrowseList() !== false,
+    );
+    this.toggleShowBrowseList = function () {
+        self.showBrowseList(!self.isBrowseListShown());
+    };
 
     this.getPrefLabel = function (labels) {
         return (
@@ -96,6 +103,7 @@ export default function (params) {
         value: self.selectionValue,
         minimumInputLength: 0,
         clickBubble: true,
+        disabled: self.disabled,
         multiple: this.multiple,
         closeOnSelect: true,
         placeholder: self.placeholder,

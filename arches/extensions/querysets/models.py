@@ -5,11 +5,7 @@ from types import SimpleNamespace
 from typing import Mapping
 
 from django.conf import settings
-from django.core.exceptions import (
-    MultipleObjectsReturned,
-    ObjectDoesNotExist,
-    ValidationError,
-)
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext as _
 
@@ -34,8 +30,10 @@ from arches.extensions.querysets.querysets import (
 )
 from arches.extensions.querysets.utils.models import (
     append_tiles_recursively,
+    cap_depth_to_graph,
     ensure_request,
     pop_arches_model_kwargs,
+    get_provisional_edits_for_user,
 )
 from arches.extensions.querysets.tasks import index_resource
 import arches.app.utils.task_management as task_management
@@ -92,7 +90,7 @@ class AliasedDataMixin:
             models.Model.refresh_from_db(self, using, fields, from_queryset)
             # Retrieve aliased data from the queryset cache.
             self.aliased_data = from_queryset[0].aliased_data
-            self._tile_trees = from_queryset[0]._tile_trees
+            self._tile_trees = getattr(from_queryset[0], "_tile_trees", [])
         else:
             # Django 4: good-enough riff on refresh_from_db(), but not bulletproof.
             db_instance = from_queryset.get()
@@ -101,7 +99,7 @@ class AliasedDataMixin:
             self.aliased_data = db_instance.aliased_data
             if isinstance(self, TileModel) and self.parenttile_id:
                 self.parenttile = TileModel.objects.get(pk=self.parenttile_id)
-            self._tile_trees = from_queryset[0]._tile_trees
+            self._tile_trees = getattr(db_instance, "_tile_trees", [])
 
 
 class ResourceTileTree(ResourceInstance, AliasedDataMixin):
@@ -115,6 +113,7 @@ class ResourceTileTree(ResourceInstance, AliasedDataMixin):
     def __init__(self, *args, **kwargs):
         self._as_representation = kwargs.pop("__as_representation", False)
         self._request = kwargs.pop("__request", None)
+        self._provisional_edits_user = None
         arches_model_kwargs, other_kwargs = pop_arches_model_kwargs(
             kwargs, self._meta.get_fields()
         )
@@ -145,7 +144,13 @@ class ResourceTileTree(ResourceInstance, AliasedDataMixin):
         self._sealed = value
 
     def save(
-        self, *, request=None, index=True, partial=None, force_admin=False, **kwargs
+        self,
+        *,
+        request=None,
+        index=True,
+        partial=None,
+        force_admin=False,
+        **kwargs,
     ):
         """
         If `partial` is not explicitly provided, infer it from the HTTP method:
@@ -199,7 +204,10 @@ class ResourceTileTree(ResourceInstance, AliasedDataMixin):
         resource_ids=None,
         as_representation=False,
         nodes=None,
+        depth=None,
         graph_query=None,
+        node_aliases=True,
+        provisional_edits_user=None,
     ):
         """Return a chainable QuerySet for a requested graph's instances,
         with tile data keyed by node and nodegroup aliases.
@@ -211,7 +219,10 @@ class ResourceTileTree(ResourceInstance, AliasedDataMixin):
             resource_ids=resource_ids,
             as_representation=as_representation,
             nodes=nodes,
+            depth=depth,
             graph_query=graph_query,
+            node_aliases=node_aliases,
+            provisional_edits_user=provisional_edits_user,
         )
 
     def append_tile(self, nodegroup_alias):
@@ -248,7 +259,12 @@ class ResourceTileTree(ResourceInstance, AliasedDataMixin):
             user=user, edit_type=edit_type, transaction_id=transaction_id
         )
 
-    def refresh_from_db(self, using=None, fields=None, from_queryset=None):
+    def refresh_from_db(
+        self,
+        using=None,
+        fields=None,
+        from_queryset=None,
+    ):
         if from_queryset is None:
             # TODO: symptom that we need a backreference to the queryset args.
             # Reuse the already-loaded GraphWithPrefetching instance (set by
@@ -269,21 +285,38 @@ class ResourceTileTree(ResourceInstance, AliasedDataMixin):
                     .exclude(nodegroup=None)
                 )
                 graph_query = [cached_graph]
+                depth = cap_depth_to_graph(
+                    None,
+                    [n for n in cached_graph.node_set.all() if n.nodegroup_id],
+                )
             else:
                 nodes = None
                 graph_query = None
+                depth = None
             from_queryset = self.__class__.get_tiles(
                 self.graph.slug,
                 as_representation=getattr(self, "_as_representation", False),
                 nodes=nodes or None,
+                depth=depth,
                 graph_query=graph_query,
+                node_aliases=False,
+                provisional_edits_user=getattr(self, "_provisional_edits_user", None),
             )
         self._refresh_aliased_data(using, fields, from_queryset)
 
     def _save_aliased_data(
-        self, *, request=None, index=True, partial=True, force_admin=False, **kwargs
+        self,
+        *,
+        request=None,
+        index=True,
+        partial=True,
+        force_admin=False,
+        **kwargs,
     ):
         """Raises a compound ValidationError with any failing tile values."""
+        provisional_edits_for_user = kwargs.pop("provisional_edits_for_user", None)
+        if provisional_edits_for_user is not None:
+            self._provisional_edits_user = provisional_edits_for_user
         request = ensure_request(request, force_admin)
         operation = TileTreeOperation(
             entry=self, request=request, partial=partial, save_kwargs=kwargs
@@ -349,14 +382,20 @@ class ResourceTileTree(ResourceInstance, AliasedDataMixin):
             )
         else:
             self.refresh_from_db(
-                using=kwargs.get("using"), fields=kwargs.get("update_fields")
+                using=kwargs.get("using"),
+                fields=kwargs.get("update_fields"),
             )
 
         if request.GET.get("fill_blanks", "f").lower().startswith("t"):
             self.fill_blanks()
 
     def _targeted_refresh_aliased_data(
-        self, *, pre_save_tile_trees, operation, changed_tile_pks, deleted_tile_pks
+        self,
+        *,
+        pre_save_tile_trees,
+        operation,
+        changed_tile_pks,
+        deleted_tile_pks,
     ):
         """Efficiently refresh aliased_data after a save.
 
@@ -489,6 +528,7 @@ class ResourceTileTree(ResourceInstance, AliasedDataMixin):
                 tiles_to_reprocess,
                 as_representation=getattr(self, "_as_representation", False),
                 grouping_node_lookup=grouping_node_lookup,
+                provisional_edits_user=getattr(self, "_provisional_edits_user", None),
             )
 
         # Step 5: Rebuild the resource's top-level aliased_data from the updated tree.
@@ -547,9 +587,12 @@ class TileTree(TileModel, AliasedDataMixin):
     def __init__(self, *args, **kwargs):
         self._as_representation = kwargs.pop("__as_representation", False)
         self._request = kwargs.pop("__request", None)
+        self._provisional_edits_user = None
         arches_model_kwargs, other_kwargs = pop_arches_model_kwargs(
             kwargs, self._meta.get_fields()
         )
+        if not args:
+            other_kwargs.setdefault("sortorder", None)
         super().__init__(*args, **other_kwargs)
         self.aliased_data = arches_model_kwargs.pop(
             "aliased_data", None
@@ -638,7 +681,9 @@ class TileTree(TileModel, AliasedDataMixin):
         resource_ids=None,
         as_representation=False,
         nodes=None,
-        depth=20,
+        depth=None,
+        node_aliases=True,
+        provisional_edits_user=None,
     ):
         """See `arches.extensions.querysets.querysets.TileTreeQuerySet.get_tiles`."""
         return cls.objects.get_tiles(
@@ -648,6 +693,8 @@ class TileTree(TileModel, AliasedDataMixin):
             as_representation=as_representation,
             nodes=nodes,
             depth=depth,
+            node_aliases=node_aliases,
+            provisional_edits_user=provisional_edits_user,
         )
 
     def serialize(self, **kwargs):
@@ -736,8 +783,14 @@ class TileTree(TileModel, AliasedDataMixin):
     def sync_private_attributes(self, source):
         if isinstance(source, models.QuerySet):
             self._as_representation = source._hints.get("as_representation", False)
+            self._provisional_edits_user = source._hints.get(
+                "provisional_edits_user", None
+            )
         else:
             self._as_representation = source._as_representation
+            self._provisional_edits_user = getattr(
+                source, "_provisional_edits_user", None
+            )
 
     def append_tile(self, nodegroup_alias):
         grouping_node_aliases = {
@@ -805,7 +858,7 @@ class TileTree(TileModel, AliasedDataMixin):
             parenttile=parent_tile,
             data={
                 str(node.pk): cls.get_default_value(node)
-                for node in nodegroup.node_set.prefetch_related("cardxnodexwidget_set")
+                for node in nodegroup.node_set.all()
                 if node.datatype != "semantic"
             },
         )
@@ -868,15 +921,8 @@ class TileTree(TileModel, AliasedDataMixin):
 
     @staticmethod
     def get_default_value(node):
-        datatype_factory = DataTypeFactory()
-        # TODO: When ingesting this into core, make this a method on the node.
-        try:
-            widget_config = node.cardxnodexwidget_set.all()[0].config
-            localized_config = widget_config.serialize()
-        except (IndexError, ObjectDoesNotExist, MultipleObjectsReturned):
-            d_data_type = datatype_factory.datatypes[node.datatype]
-            default_widget = d_data_type.defaultwidget
-            localized_config = default_widget.defaultconfig
+        # Default values are kept in the node's config, not its widget's.
+        localized_config = node.config.serialize() if node.config else {}
         default_value = localized_config.get("defaultValue")
         return TileTree.get_cleaned_default_value(node, default_value)
 
@@ -942,6 +988,9 @@ class TileTree(TileModel, AliasedDataMixin):
     def _save_aliased_data(
         self, *, request=None, index=True, partial=True, force_admin=False, **kwargs
     ):
+        provisional_edits_for_user = kwargs.pop("provisional_edits_for_user", None)
+        if provisional_edits_for_user is not None:
+            self._provisional_edits_user = provisional_edits_for_user
         request = ensure_request(request, force_admin)
         # The `entry` for the TileTreeOperation is usually self, but it could
         # be a higher parent tile in the tree if blank parents were backfilled.
@@ -979,6 +1028,8 @@ class TileTree(TileModel, AliasedDataMixin):
                 self.resourceinstance.graph.slug,
                 nodegroup_alias=self.find_nodegroup_alias(),
                 as_representation=getattr(self, "_as_representation", False),
+                node_aliases=False,
+                provisional_edits_user=getattr(self, "_provisional_edits_user", None),
             )
         self._refresh_aliased_data(using, fields, from_queryset)
 
@@ -993,19 +1044,25 @@ class TileTree(TileModel, AliasedDataMixin):
             return self.parenttile.backfill_parent_tiles()
         return self
 
-    def _tile_update_is_noop(self, original_tile):
+    def _tile_update_is_noop(self, original_tile, *, user=None):
         """Skipping no-op tile saves avoids regenerating RxR rows, at least
         given the current implementation that doesn't serialize them."""
-
         datatype_factory = DataTypeFactory()
         if self.sortorder != original_tile["sortorder"]:
             return False
+
+        # For a non-reviewer with an existing provisional edit, compare incoming
+        # tile.data against their provisional values rather than the authoritative
+        # data.
+        user = user or getattr(self._request, "user", None)
+        provisional_data = get_provisional_edits_for_user(original_tile, user)
+        existing_data = provisional_data or original_tile["data"]
 
         for node in self.nodegroup.node_set.all():
             if node.datatype == "semantic":
                 continue
             node_id_str = str(node.nodeid)
-            old = original_tile["data"].get(node_id_str)
+            old = existing_data.get(node_id_str)
             datatype_instance = datatype_factory.get_instance(node.datatype)
             new = self.data[node_id_str]
             if not datatype_instance.values_match(old, new):
@@ -1029,7 +1086,9 @@ class TileTree(TileModel, AliasedDataMixin):
             {**existing_provisional_edits} if existing_provisional_edits else None
         )
         existing_instance._state.adding = creating_new_tile
-        if user is not None and not user_is_resource_reviewer(user):
+        if user is not None and not user_is_resource_reviewer(
+            user, resource=proxy.resourceinstance
+        ):
             if creating_new_tile:
                 # the user has previously edited this tile
                 proxy.apply_provisional_edit(

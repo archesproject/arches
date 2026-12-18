@@ -1,10 +1,12 @@
 import io
+import json
 import os
 import shutil
 import textwrap
 import uuid
 from http import HTTPStatus
 from pathlib import Path
+from unittest.mock import Mock, call, patch
 
 from arches.app.etl_modules.jsonld_importer import JSONLDImporter
 from arches.app.models.models import (
@@ -29,6 +31,7 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.storage import default_storage
 from django.http import HttpRequest
+from django.test import SimpleTestCase
 from django.urls import reverse
 from django.test.client import Client
 
@@ -188,3 +191,133 @@ class JSONLDImportTests(ArchesTransactionTestCase):
         self.assertEqual(
             EditLog.objects.filter(transactionid=start_event.pk).count(), 2
         )
+
+    def test_write_multiple_files_in_same_block(self):
+        second_resource_id = uuid.UUID("58da1c67-187e-460e-a94f-6b45f9cbc220")
+        second_resource = ResourceInstance.objects.create(
+            pk=second_resource_id, graph=self.basic_graph
+        )
+        tile = TileModel(
+            nodegroup_id=self.note_node.nodegroup.pk,
+            data={
+                str(self.note_node.pk): {
+                    "en": {"direction": "ltr", "value": "Second value"},
+                },
+            },
+        )
+        second_resource.tilemodel_set.add(tile, bulk=False)
+        second_jsonld = (
+            Client().get(reverse("resources", args=[second_resource_id])).content
+        )
+        default_storage.save(
+            Path(settings.UPLOADED_FILES_DIR)
+            / "testzip"
+            / "basic"
+            / "58"
+            / f"{second_resource_id}.json",
+            io.BytesIO(second_jsonld),
+        )
+        second_resource.delete()
+
+        request = HttpRequest()
+        request.method = "POST"
+        request.user = self.test_users["admin"]
+        start_event = LoadEvent.objects.create(
+            user=request.user, etl_module=self.module, status="running"
+        )
+        request.POST["load_id"] = str(start_event.pk)
+        request.POST["module"] = str(self.module.pk)
+
+        resource_ids = [self.basic_resource_1.pk, second_resource_id]
+        files = {
+            f"testzip/basic/58/{resource_id}.json": {"size": "255.00 bytes"}
+            for resource_id in resource_ids
+        }
+        request.POST["load_details"] = json.dumps(
+            {
+                "result": {
+                    "summary": {
+                        "cumulative_files_size": 510,
+                        "files": files,
+                        "name": "testzip.zip",
+                        "size": "1006.00 bytes",
+                    }
+                }
+            }
+        )
+        importer = JSONLDImporter(request=request)
+        importer.prepare_temp_dir(request)
+        shutil.copytree(self.dir_to_zip, default_storage.path(Path(importer.temp_dir)))
+
+        importer.write(request)
+
+        self.assertEqual(
+            EditLog.objects.filter(transactionid=start_event.pk).count(),
+            4,
+            "Each file must create exactly one resource and one tile edit log",
+        )
+        for resource_id, expected in zip(resource_ids, ["Test value", "Second value"]):
+            tile = TileModel.objects.get(
+                resourceinstance_id=resource_id,
+                nodegroup_id=self.note_node.nodegroup.pk,
+            )
+            self.assertEqual(tile.data[str(self.note_node.pk)]["en"]["value"], expected)
+        start_event.refresh_from_db()
+        self.assertTrue(start_event.successful)
+        for resource_id in resource_ids:
+            file = f"testzip/basic/58/{resource_id}.json"
+            self.assertEqual(
+                start_event.load_details["files"][file]["resources"],
+                [str(resource_id)],
+            )
+
+
+class JSONLDStageFilesTests(SimpleTestCase):
+    def test_stage_files_loads_each_block_once(self):
+        files = [
+            "testzip/basic/58/5801.json",
+            "testzip/other/58/5802.json",
+            "testzip/basic/59/5901.json",
+            "testzip/basic/58/5803.json",
+        ]
+        summary = {"files": {file: {} for file in files}}
+        importer = Mock()
+        importer.loadid = str(uuid.uuid4())
+        cursor = Mock()
+
+        JSONLDImporter.stage_files(importer, files, summary, cursor)
+
+        self.assertEqual(
+            importer.handle_block.call_args_list,
+            [call("basic", "58"), call("other", "58"), call("basic", "59")],
+            "Each graph and block must be loaded once",
+        )
+        for file in files:
+            self.assertEqual(summary["files"][file]["resources"], [Path(file).stem])
+        cursor.execute.assert_called_once()
+        self.assertEqual(json.loads(cursor.execute.call_args.args[1][0]), summary)
+
+    @patch(
+        "arches.app.etl_modules.jsonld_importer.call_command",
+        side_effect=ValueError("Invalid JSON-LD"),
+    )
+    def test_stage_files_reports_failed_block_once(self, command):
+        files = ["testzip/basic/58/5801.json", "testzip/basic/58/5802.json"]
+        summary = {"files": {file: {} for file in files}}
+        importer = Mock()
+        importer.loadid = str(uuid.uuid4())
+        importer.handle_block.side_effect = lambda graph_slug, block: (
+            JSONLDImporter.handle_block(importer, graph_slug, block)
+        )
+
+        JSONLDImporter.stage_files(importer, files, summary, Mock())
+
+        self.assertEqual(
+            importer.handle_early_failure.call_count,
+            1,
+            "A failed block must be reported once",
+        )
+        command.assert_called_once()
+        importer.populate_staging_table.assert_not_called()
+        for file in files:
+            self.assertEqual(summary["files"][file]["resources"], [Path(file).stem])

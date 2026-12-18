@@ -145,23 +145,11 @@ def get_graphs_for_export(graphids=None):
     graphs = {}
     graphs["graph"] = []
     if graphids is None or graphids[0] == "all" or graphids == [""]:
-        resource_graphs = (
-            Graph.objects.all()
-            .exclude(pk=settings.SYSTEM_SETTINGS_RESOURCE_MODEL_ID)
-            .exclude(source_identifier__isnull=False)
-        )
+        resource_graphs = Graph.objects.get_current_graphs(exclude_inactive=False)
     elif graphids[0] == "resource_models":
-        resource_graphs = (
-            Graph.objects.filter(isresource=True)
-            .exclude(pk=settings.SYSTEM_SETTINGS_RESOURCE_MODEL_ID)
-            .exclude(source_identifier__isnull=False)
-        )
+        resource_graphs = Graph.objects.get_resource_models(exclude_inactive=False)
     elif graphids[0] == "branches":
-        resource_graphs = (
-            Graph.objects.filter(isresource=False)
-            .exclude(pk=settings.SYSTEM_SETTINGS_RESOURCE_MODEL_ID)
-            .exclude(source_identifier__isnull=False)
-        )
+        resource_graphs = Graph.objects.get_branches(exclude_inactive=False)
     else:
         try:
             resource_graphs = get_original_graphs(
@@ -361,7 +349,7 @@ def create_mapping_configuration_file(graphid, include_concepts=True, data_dir=N
                 )
             except:
                 relations_concepts = "You do not appear to have values for resource to resource relationships in your rdm."
-            values["Resource to Resource Relationship Types"] = relation_concepts
+            values["Resource to Resource Relationship Types"] = relations_concepts
 
     # Concept lookup file
     if include_concepts == True:

@@ -1,5 +1,6 @@
 import json, urllib
 from django.urls import reverse
+from arches.app.utils.decorators import deprecated
 from arches.app.models import models
 from arches.app.models.system_settings import settings
 from arches.app.search.elasticsearch_dsl_builder import Dsl, Bool, Terms, Exists, Nested
@@ -10,6 +11,10 @@ logger = logging.getLogger(__name__)
 
 
 class BaseDataType(object):
+    # Maps the user's "export concepts as" choice ("uuids", "uris", "labels")
+    # to a value type; unmapped choices export as "label". None opts out.
+    export_value_types = None
+
     def __init__(self, model=None):
         self.datatype_model = model
         self.datatype_name = model.datatype if model else None
@@ -89,6 +94,16 @@ class BaseDataType(object):
         """
         return value
 
+    def get_export_value_type(self, export_concepts_as):
+        """
+        Returns the value type ("id", "uri", or "label") this datatype should be
+        exported as for the user's "export concepts as" choice, or None if the
+        choice does not apply to this datatype
+        """
+        if self.export_value_types is None:
+            return None
+        return self.export_value_types.get(export_concepts_as, "label")
+
     def copy(self, value, **kwargs):
         """
         Allows for transformation of a value when copying a resource.
@@ -98,6 +113,7 @@ class BaseDataType(object):
         """
         return value
 
+    @deprecated
     def get_bounds(self, tile, node):
         """
         Gets the bounds of a geometry if the datatype is spatial

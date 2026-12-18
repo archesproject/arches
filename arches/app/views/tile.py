@@ -32,6 +32,7 @@ from arches.app.utils.response import JSONResponse, JSONErrorResponse
 from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializer
 from arches.app.utils.decorators import can_edit_resource_instance
 from arches.app.utils.permission_backend import user_is_resource_reviewer
+from django.contrib.auth.decorators import permission_required
 from django.contrib.auth.models import User
 from django.http import HttpResponseNotFound, HttpResponseBadRequest
 from django.utils.decorators import method_decorator
@@ -41,7 +42,6 @@ from django.views.generic import View
 from django.db import transaction
 from django.shortcuts import redirect
 from arches.app.models.resource import EditLog
-from arches.app.utils.decorators import group_required
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +104,9 @@ class TileData(View):
             status=status,
         )
 
-    @method_decorator(group_required("Resource Editor", raise_exception=True))
+    @method_decorator(
+        permission_required("models.edit_resources", raise_exception=True)
+    )
     def post(self, request):
         original_transaction_id = request.POST.get("transaction_id", None)
         transaction_id = request.POST.get("transaction_id", uuid.uuid4())
@@ -305,76 +307,79 @@ class TileData(View):
 
         return HttpResponseNotFound()
 
-    @method_decorator(group_required("Resource Editor", raise_exception=True))
+    @method_decorator(
+        permission_required("models.edit_resources", raise_exception=True)
+    )
     def delete(self, request):
         json = request.body
         if json is not None:
             data = JSONDeserializer().deserialize(json)
-            with transaction.atomic():
-                try:
-                    tile = Tile.objects.get(tileid=data["tileid"])
-                    resource_instance = tile.resourceinstance
-                    is_active = resource_instance.graph.is_active
-                except ObjectDoesNotExist:
-                    return JSONErrorResponse(
-                        title=_("This tile is no longer available"),
-                        message=_("It was likely already deleted by another user"),
-                        # Not localized (not user-facing)
-                        content={"exception": "TileModel.ObjectDoesNotExist"},
-                    )
-                user_is_reviewer = user_is_resource_reviewer(request.user)
-                if (
-                    user_is_reviewer or tile.is_provisional() is True
-                ) and is_active is True:
-                    if tile.filter_by_perm(request.user, "delete_nodegroup"):
-                        if (
-                            tile.is_provisional() is True
-                            and len(list(tile.provisionaledits.keys())) == 1
-                        ):
-                            provisional_editor_id = list(tile.provisionaledits.keys())[
-                                0
-                            ]
-                            edit = tile.provisionaledits[provisional_editor_id]
-                            provisional_editor = User.objects.get(
-                                pk=provisional_editor_id
-                            )
-                            reviewer = request.user
-                            tile.delete(
-                                request=request,
-                                provisional_edit_log_details={
-                                    "user": reviewer,
-                                    "action": "delete edit",
-                                    "edit": edit,
-                                    "provisional_editor": provisional_editor,
-                                },
-                            )
-                        else:
-                            tile.delete(request=request)
-                        tile.after_update_all()
-                        update_system_settings_cache(tile)
-                        return JSONResponse(tile)
-                    else:
-                        return JSONErrorResponse(
-                            _("Request Failed"), _("Permission Denied")
-                        )
-                elif is_active is False:
-                    response = {
-                        "status": "false",
-                        "message": [
-                            _("Request Failed"),
-                            _("Unable to delete. Verify model status is active"),
-                        ],
-                    }
-                    return JSONResponse(response, status=500)
-                else:
-                    return JSONErrorResponse(
-                        _("Request Failed"),
-                        _(
-                            "You do not have permissions to delete a tile with authoritative data."
-                        ),
-                    )
+            return self.delete_tile(request, data["tileid"])
 
         return HttpResponseNotFound()
+
+    def delete_tile(self, request, tileid):
+        with transaction.atomic():
+            try:
+                tile = Tile.objects.get(tileid=tileid)
+                resource_instance = tile.resourceinstance
+                is_active = resource_instance.graph.is_active
+            except ObjectDoesNotExist:
+                return JSONErrorResponse(
+                    title=_("This tile is no longer available"),
+                    message=_("It was likely already deleted by another user"),
+                    # Not localized (not user-facing)
+                    content={"exception": "TileModel.ObjectDoesNotExist"},
+                )
+            user_is_reviewer = user_is_resource_reviewer(
+                request.user, resource=tile.resourceinstance
+            )
+            if (
+                user_is_reviewer or tile.is_provisional() is True
+            ) and is_active is True:
+                if tile.filter_by_perm(request.user, "delete_nodegroup"):
+                    if (
+                        tile.is_provisional() is True
+                        and len(list(tile.provisionaledits.keys())) == 1
+                    ):
+                        provisional_editor_id = list(tile.provisionaledits.keys())[0]
+                        edit = tile.provisionaledits[provisional_editor_id]
+                        provisional_editor = User.objects.get(pk=provisional_editor_id)
+                        reviewer = request.user
+                        tile.delete(
+                            request=request,
+                            provisional_edit_log_details={
+                                "user": reviewer,
+                                "action": "delete edit",
+                                "edit": edit,
+                                "provisional_editor": provisional_editor,
+                            },
+                        )
+                    else:
+                        tile.delete(request=request)
+                    tile.after_update_all()
+                    update_system_settings_cache(tile)
+                    return JSONResponse(tile)
+                else:
+                    return JSONErrorResponse(
+                        _("Request Failed"), _("Permission Denied")
+                    )
+            elif is_active is False:
+                response = {
+                    "status": "false",
+                    "message": [
+                        _("Request Failed"),
+                        _("Unable to delete. Verify model status is active"),
+                    ],
+                }
+                return JSONResponse(response, status=500)
+            else:
+                return JSONErrorResponse(
+                    _("Request Failed"),
+                    _(
+                        "You do not have permissions to delete a tile with authoritative data."
+                    ),
+                )
 
     def download_files(self, request):
         try:

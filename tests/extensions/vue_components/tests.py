@@ -1,15 +1,23 @@
 from types import SimpleNamespace
 from unittest import mock
 from uuid import uuid4
+from django.conf import settings
+from django.contrib.auth.models import User
+from django.contrib.gis.geos import GEOSGeometry
 from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 from django.core import management
 from django.test.utils import captured_stdout
 
-from arches.app.models.models import Widget
+from arches.app.models.models import Node, Widget
+from arches.extensions.querysets.utils.tests import GraphTestCase
 from arches.extensions.vue_components.models import WidgetMapping
+from arches.extensions.vue_components.utils.geo_utils import GeoUtils
 from arches.extensions.vue_components.utils.widget_synchronizer import (
     WidgetSynchronizer,
 )
+
+from tests.base_test import ArchesTestCase
 from arches.extensions.vue_components.views.api import map as map_api
 
 
@@ -151,3 +159,170 @@ class EnsureAbsoluteTileURLsTests(SimpleTestCase):
         with self.stub_settings("http://localhost:8000/"):
             map_api.MapDataAPI._ensure_absolute_tile_urls(source)
         self.assertEqual(source, {"type": "raster"})
+
+
+class CardXNodeXWidgetPermissionTests(GraphTestCase):
+    def get_with_permissions(
+        self, url_name, url_kwargs, readable_nodegroups, writable_nodegroups=()
+    ):
+        def nodegroups_by_perm(user, perm):
+            if perm == "models.write_nodegroup":
+                return [nodegroup.pk for nodegroup in writable_nodegroups]
+            return [nodegroup.pk for nodegroup in readable_nodegroups]
+
+        def user_has_perm(user, perm, obj=None):
+            return perm == "read_nodegroup" and obj in readable_nodegroups
+
+        with (
+            mock.patch(
+                "arches.extensions.vue_components.views.api.card_x_node_x_widget.get_nodegroups_by_perm",
+                side_effect=nodegroups_by_perm,
+            ),
+            mock.patch.object(
+                User, "has_perm", autospec=True, side_effect=user_has_perm
+            ),
+        ):
+            return self.client.get(
+                reverse(f"arches_vue_components:{url_name}", kwargs=url_kwargs)
+            )
+
+    def test_node_and_nodegroup_widgets_require_read_permission(self):
+        for url_name, url_kwargs in (
+            (
+                "api-card-x-node-x-widget-list-from-nodegroup",
+                {"graph_slug": "datatype_lookups", "nodegroup_alias": "datatypes_n"},
+            ),
+            (
+                "api-card-x-node-x-widget",
+                {
+                    "graph_slug": "datatype_lookups",
+                    "node_alias": "non_localized_string_alias_n",
+                },
+            ),
+        ):
+            for readable_nodegroup, expected_status_code in (
+                (self.nodegroup_1, 403),
+                (self.nodegroup_n, 200),
+            ):
+                with self.subTest(
+                    url_name=url_name, expected_status_code=expected_status_code
+                ):
+                    response = self.get_with_permissions(
+                        url_name, url_kwargs, readable_nodegroups=[readable_nodegroup]
+                    )
+                    self.assertEqual(response.status_code, expected_status_code)
+
+    def test_widget_node_includes_its_default_value(self):
+        response = self.get_with_permissions(
+            "api-card-x-node-x-widget",
+            {
+                "graph_slug": "datatype_lookups",
+                "node_alias": "non_localized_string_alias_n",
+            },
+            readable_nodegroups=[self.nodegroup_n],
+        )
+
+        self.assertEqual(
+            response.json()["node"]["config"]["defaultValue"],
+            self.default_vals_by_datatype["non-localized-string"],
+        )
+
+    def test_graph_widgets_cover_readable_nodegroups_and_mark_writable_ones(self):
+        response = self.get_with_permissions(
+            "api-card-x-node-x-widget-list-from-graph",
+            {"graph_slug": "datatype_lookups"},
+            readable_nodegroups=[self.nodegroup_1, self.nodegroup_1_n_child],
+            writable_nodegroups=[self.nodegroup_1_n_child],
+        )
+        nodegroups_by_alias = response.json()
+
+        self.assertEqual(
+            set(nodegroups_by_alias), {"datatypes_1", "datatypes_1_n_child"}
+        )
+        self.assertFalse(nodegroups_by_alias["datatypes_1"]["is_writable"])
+        self.assertTrue(nodegroups_by_alias["datatypes_1_n_child"]["is_writable"])
+
+
+class ClusterResourcesAPITests(ArchesTestCase):
+    NODE = SimpleNamespace(nodeid=uuid4(), nodegroup=None)
+    PERMITTED_ID = str(uuid4())
+    RESTRICTED_ID = str(uuid4())
+
+    def setUp(self):
+        super().setUp()
+        self.client.login(username="admin", password="admin")
+        node_lookup = mock.patch.object(Node.objects, "select_related")
+        node_lookup.start().return_value.get.return_value = self.NODE
+        self.addCleanup(node_lookup.stop)
+
+    def get_permitted_cluster_resources(self, filtered_instances):
+        with (
+            mock.patch(
+                "arches.extensions.vue_components.views.api.map.GeoUtils.get_resource_ids_within_extent",
+                return_value=[self.PERMITTED_ID, self.RESTRICTED_ID],
+            ),
+            mock.patch(
+                "arches.extensions.vue_components.views.api.map.get_filtered_instances",
+                return_value=filtered_instances,
+            ),
+        ):
+            return self.client.get(
+                reverse("arches_vue_components:api-cluster-resources"),
+                {"nodeid": str(self.NODE.nodeid), "extent": "{}"},
+            )
+
+    def test_excludes_restricted_resources(self):
+        response = self.get_permitted_cluster_resources((False, [self.RESTRICTED_ID]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["resourceinstanceids"], [self.PERMITTED_ID])
+
+    def test_keeps_only_exclusively_permitted_resources(self):
+        response = self.get_permitted_cluster_resources((True, [self.PERMITTED_ID]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["resourceinstanceids"], [self.PERMITTED_ID])
+
+
+class AntimeridianGeoUtilsTests(TestCase):
+    BOX_ACROSS_ANTIMERIDIAN = GEOSGeometry(
+        "POLYGON((160 -40, 200 -40, 200 60, 160 60, 160 -40))", srid=4326
+    )
+
+    def test_normalize_to_world_splits_a_box_drawn_across_the_antimeridian(self):
+        normalized = GeoUtils().normalize_to_world(self.BOX_ACROSS_ANTIMERIDIAN)
+
+        self.assertEqual(normalized.geom_type, "MultiPolygon")
+        self.assertEqual(normalized.extent, (-180, -40, 180, 60))
+        self.assertAlmostEqual(normalized.area, self.BOX_ACROSS_ANTIMERIDIAN.area)
+        self.assertTrue(normalized.intersects(GEOSGeometry("POINT(-170 0)", srid=4326)))
+
+    def test_buffer_touching_the_antimeridian_matches_the_same_buffer_elsewhere(
+        self,
+    ):
+        geo_utils = GeoUtils()
+        at_antimeridian = geo_utils.buffer_geometry(
+            GEOSGeometry(
+                "POLYGON((170 -10, 180 -10, 180 10, 170 10, 170 -10))", srid=4326
+            ),
+            50000,
+        )
+        at_prime_meridian = geo_utils.buffer_geometry(
+            GEOSGeometry("POLYGON((0 -10, 10 -10, 10 10, 0 10, 0 -10))", srid=4326),
+            50000,
+        )
+
+        self.assertAlmostEqual(at_antimeridian.area, at_prime_meridian.area, places=6)
+
+    def test_buffer_inside_the_world_is_a_plain_projected_buffer(self):
+        geometry = GEOSGeometry(
+            "POLYGON((172 -44, 176 -44, 176 -40, 172 -40, 172 -44))", srid=4326
+        )
+        expected = geometry.clone()
+        expected.transform(settings.ANALYSIS_COORDINATE_SYSTEM_SRID)
+        expected = expected.buffer(50000)
+        expected.transform(4326)
+
+        buffered = GeoUtils().buffer_geometry(geometry, 50000)
+
+        self.assertTrue(buffered.equals_exact(expected, 1e-9))

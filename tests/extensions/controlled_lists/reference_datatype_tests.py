@@ -325,20 +325,60 @@ class ReferenceDataTypeTests(TestCase):
         mock_tile = self.get_mock_tile()
         node_value = mock_tile.data[str(node.pk)]
 
-        # Export as URI
+        # Export as list item id
         self.assertEqual(
             reference.transform_export_values(
                 node_value, concept_export_value_type="id"
             ),
+            str(ListTests.list1.list_items.get(sortorder=0).pk),
+        )
+        # Export as URI
+        self.assertEqual(
+            reference.transform_export_values(
+                node_value, concept_export_value_type="uri"
+            ),
             "https://archesproject.org/0",
         )
-        # Export as label
+        # Export as label; only labels containing commas or quotes are quoted
         self.assertEqual(
             reference.transform_export_values(
                 node_value, concept_export_value_type="label"
             ),
             "label0-pref",
         )
+
+    def test_export_import_roundtrip(self):
+        reference = DataTypeFactory().get_instance("reference")
+        list1_pk = str(ListTests.list1.pk)
+        items = ListTests.list1.list_items.filter(sortorder__in=[0, 1]).order_by(
+            "sortorder"
+        )
+        ListItemValue.objects.filter(
+            value="label0-pref", list_item_id__list_id=list1_pk
+        ).update(value='paint, "other"')
+        ListItem.objects.filter(list_id=list1_pk, sortorder=0).update(
+            uri="https://archesproject.org/Paris,_Texas"
+        )
+        node_value = [item.build_tile_value() for item in items]
+        expected_ids = [str(item.pk) for item in items]
+
+        def imported_ids(exported, **config):
+            tile_value = reference.transform_value_for_tile(
+                exported, controlledList=list1_pk, **config
+            )
+            return [ref["labels"][0]["list_item_id"] for ref in tile_value]
+
+        exported_labels = reference.transform_export_values(
+            node_value, concept_export_value_type="label"
+        )
+        self.assertEqual(exported_labels, '"paint, ""other""",label1-pref')
+
+        for export_type in ("id", "uri", "label"):
+            with self.subTest(export_type=export_type):
+                exported = reference.transform_export_values(
+                    node_value, concept_export_value_type=export_type
+                )
+                self.assertEqual(imported_ids(exported, multiValue=True), expected_ids)
 
     def test_collects_multiple_values(self):
         reference = DataTypeFactory().get_instance("reference")
@@ -793,6 +833,10 @@ class ReferenceDataTypeTests(TestCase):
         self.assertIn("uri", result[0])
         self.assertIn("labels", result[0])
 
+        # UUID object for a known item → resolved to tile value
+        result_uuid = reference.transform_value_for_tile([item.pk], **config)
+        self.assertEqual(result_uuid[0]["labels"][0]["list_item_id"], str(item.pk))
+
         # UUID string for unknown item → not found → empty list
         result_not_found = reference.transform_value_for_tile(
             [str(uuid.uuid4())], **config
@@ -816,6 +860,56 @@ class ReferenceDataTypeTests(TestCase):
         result_ref = reference.transform_value_for_tile([ref], **config)
         self.assertEqual(len(result_ref), 1)
         self.assertEqual(result_ref[0]["uri"], ref.uri)
+
+    def test_transform_value_for_tile_uri(self):
+        reference = DataTypeFactory().get_instance("reference")
+        item = ListTests.list1.list_items.get(sortorder=0)
+
+        result = reference.transform_value_for_tile(
+            "https://archesproject.org/0", controlledList=str(ListTests.list1.pk)
+        )
+        self.assertEqual(result[0]["labels"][0]["list_item_id"], str(item.pk))
+
+        # URI lookup is scoped to the node's controlled list
+        result_other_list = reference.transform_value_for_tile(
+            "https://archesproject.org/0", controlledList=str(ListTests.list2.pk)
+        )
+        self.assertEqual(result_other_list, [])
+
+    def test_transform_value_for_tile_duplicate_uri(self):
+        """A uri shared by a root and a nested item matches the root item."""
+        reference = DataTypeFactory().get_instance("reference")
+        root_item = ListTests.list1.list_items.get(sortorder=4)
+        parent = ListTests.list1.list_items.get(sortorder=1)
+        new_items, new_values = root_item.duplicate_under_new_parent([parent])
+        new_items[0].sortorder = 0
+        ListItem.objects.bulk_create(new_items)
+        ListItemValue.objects.bulk_create(new_values)
+
+        result = reference.transform_value_for_tile(
+            root_item.uri, controlledList=str(ListTests.list1.pk)
+        )
+        self.assertEqual(result[0]["labels"][0]["list_item_id"], str(root_item.pk))
+
+    def test_transform_value_for_tile_unquoted_delimiter(self):
+        reference = DataTypeFactory().get_instance("reference")
+        list1_pk = str(ListTests.list1.pk)
+        ListItemValue.objects.filter(
+            value="label2-pref", list_item_id__list_id=list1_pk
+        ).update(value="label2, with-commas")
+
+        # Single-value node → whole value matched before splitting
+        result_single = reference.transform_value_for_tile(
+            "label2, with-commas", controlledList=list1_pk
+        )
+        self.assertEqual(len(result_single), 1)
+        self.assertEqual(result_single[0]["uri"], "https://archesproject.org/2")
+
+        # Multi-value node → value is split on the delimiter
+        result_multi = reference.transform_value_for_tile(
+            "label2, with-commas", controlledList=list1_pk, multiValue=True
+        )
+        self.assertEqual(result_multi, [])
 
     def test_transform_export_values_extended(self):
         reference = DataTypeFactory().get_instance("reference")

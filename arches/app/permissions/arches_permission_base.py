@@ -97,11 +97,11 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
         self, user: User, perms: str | Iterable[str], any_perm: bool = True
     ) -> list[MapLayer]:
         """
-        returns a list of node groups that a user has the given permission on
+        returns a list of map layers that a user has the given permission on
 
         Arguments:
         user -- the user to check
-        perms -- the permission string eg: "read_map_layer" or list of strings
+        perms -- the permission string eg: "read_maplayer" or list of strings
         any_perm -- True to check ANY perm in "perms" or False to check ALL perms
 
         """
@@ -124,52 +124,31 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
 
             user_permissions = ObjectPermissionChecker(user)
 
-            for map_layer in MapLayer.objects.all():
-                if map_layer.addtomap is True and map_layer.isoverlay is False:
+            map_layers = list(MapLayer.objects.all())
+            user_permissions.prefetch_perms(map_layers)
+
+            for map_layer in map_layers:
+                # explicit user/group perms take precedence, else fall back to ispublic
+                explicit_map_layer_perms = user_permissions.get_perms(map_layer)
+                if "no_access_to_maplayer" in explicit_map_layer_perms:
+                    continue
+                if len(explicit_map_layer_perms):
+                    if any_perm:
+                        if len(set(formatted_perms) & set(explicit_map_layer_perms)):
+                            permitted_map_layers.append(map_layer)
+                    else:
+                        if set(formatted_perms) == set(explicit_map_layer_perms):
+                            permitted_map_layers.append(map_layer)
+                elif map_layer.ispublic:
                     permitted_map_layers.append(map_layer)
-                else:  # if no explicit permissions, object is considered accessible by all with group permissions
-                    explicit_map_layer_perms = user_permissions.get_perms(map_layer)
-                    if len(explicit_map_layer_perms):
-                        if any_perm:
-                            if len(
-                                set(formatted_perms) & set(explicit_map_layer_perms)
-                            ):
-                                permitted_map_layers.append(map_layer)
-                        else:
-                            if set(formatted_perms) == set(explicit_map_layer_perms):
-                                permitted_map_layers.append(map_layer)
-                    elif map_layer.ispublic:
-                        permitted_map_layers.append(map_layer)
 
             return permitted_map_layers
 
     def user_can_read_map_layers(self, user):
-        map_layers_with_read_permission = self.get_map_layers_by_perm(
-            user, ["models.read_maplayer"]
-        )
-        map_layers_allowed = []
-
-        for map_layer in map_layers_with_read_permission:
-            if (
-                "no_access_to_maplayer" not in self.get_user_perms(user, map_layer)
-            ) or (map_layer.addtomap is False and map_layer.isoverlay is False):
-                map_layers_allowed.append(map_layer)
-
-        return map_layers_allowed
+        return self.get_map_layers_by_perm(user, ["models.read_maplayer"])
 
     def user_can_write_map_layers(self, user: User) -> list[MapLayer]:
-        map_layers_with_write_permission = self.get_map_layers_by_perm(
-            user, ["models.write_maplayer"]
-        )
-        map_layers_allowed = []
-
-        for map_layer in map_layers_with_write_permission:
-            if (
-                "no_access_to_maplayer" not in self.get_user_perms(user, map_layer)
-            ) or (map_layer.addtomap is False and map_layer.isoverlay is False):
-                map_layers_allowed.append(map_layer)
-
-        return map_layers_allowed
+        return self.get_map_layers_by_perm(user, ["models.write_maplayer"])
 
     def get_nodegroups_by_perm(
         self, user: User, perms: str | Iterable[str], any_perm: bool = True
@@ -343,13 +322,10 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
         """
         nodegroups = self.get_nodegroups_by_perm(user, perms)
         graphs = (
-            GraphModel.objects.filter(
-                node__nodegroup__in=nodegroups,
-                isresource=True,
-                source_identifier__isnull=True,
-            )
-            .exclude(pk=settings.SYSTEM_SETTINGS_RESOURCE_MODEL_ID)
+            GraphModel.objects.get_resource_models(exclude_inactive=False)
+            .filter(node__nodegroup__in=nodegroups)
             .values_list("pk", flat=True)
+            .distinct()
         )
 
         return list(str(graph) for graph in graphs)
@@ -381,8 +357,8 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
                         return False
 
                     if result["permitted"] == "unknown":
-                        return self.user_in_group_by_name(
-                            user, settings.RESOURCE_EDITOR_GROUPS
+                        return self.user_is_resource_editor(
+                            user
                         ) or self.user_can_edit_model_nodegroups(
                             user, result["resource"]
                         )
@@ -391,10 +367,7 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
                 else:
                     return None
 
-            return (
-                self.user_in_group_by_name(user, settings.RESOURCE_EDITOR_GROUPS)
-                or len(self.get_editable_resource_types(user)) > 0
-            )
+            return self.user_is_resource_editor(user)
         return False
 
     def user_can_delete_resource(
@@ -436,8 +409,8 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
                         )
                         if len(protected_tiles) > 0:
                             return False
-                        return self.user_in_group_by_name(
-                            user, settings.RESOURCE_EDITOR_GROUPS
+                        return self.user_is_resource_editor(
+                            user
                         ) or self.user_can_delete_model_nodegroups(
                             user, result["resource"]
                         )
@@ -524,34 +497,48 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
 
     def user_can_read_concepts(self, user: User) -> bool:
         """
-        Requires that a user is a part of the RDM Administrator group
+        Requires that a user holds the ``models.manage_rdm`` permission
 
         """
 
-        if user.is_authenticated:
-            return self.user_in_group_by_name(user, ["RDM Administrator"])
-        return False
+        return user.has_perm("models.manage_rdm")
 
-    def user_is_resource_editor(self, user: User) -> bool:
+    def user_is_resource_editor(self, user: User, *, resource=None, graph=None) -> bool:
         """
-        Single test for whether a user is in the Resource Editor group
-        """
+        Single test for whether a user holds the ``models.edit_resources`` permission.
 
-        return self.user_in_group_by_name(user, ["Resource Editor"])
-
-    def user_is_resource_reviewer(self, user: User) -> bool:
-        """
-        Single test for whether a user is in the Resource Reviewer group
+        Subclasses may use the optional ``resource`` (ResourceInstance) and
+        ``graph`` (GraphModel) arguments to implement per-instance or
+        per-graph granularity. The base implementation ignores them.
         """
 
-        return self.user_in_group_by_name(user, ["Resource Reviewer"])
+        return user.has_perm("models.edit_resources")
 
-    def user_is_resource_exporter(self, user: User) -> bool:
+    def user_is_resource_reviewer(
+        self, user: User, *, resource=None, graph=None
+    ) -> bool:
         """
-        Single test for whether a user is in the Resource Exporter group
+        Single test for whether a user holds the ``models.review_resources`` permission.
+
+        Subclasses may use the optional ``resource`` (ResourceInstance) and
+        ``graph`` (GraphModel) arguments to implement per-instance or
+        per-graph granularity. The base implementation ignores them.
         """
 
-        return self.user_in_group_by_name(user, ["Resource Exporter"])
+        return user.has_perm("models.review_resources")
+
+    def user_is_resource_exporter(
+        self, user: User, *, resource=None, graph=None
+    ) -> bool:
+        """
+        Single test for whether a user holds the ``models.export_resources`` permission.
+
+        Subclasses may use the optional ``resource`` (ResourceInstance) and
+        ``graph`` (GraphModel) arguments to implement per-instance or
+        per-graph granularity. The base implementation ignores them.
+        """
+
+        return user.has_perm("models.export_resources")
 
     def user_in_group_by_name(self, user: User, names: Iterable[str]) -> bool:
         for group in user.groups.all():
@@ -560,14 +547,6 @@ class ArchesPermissionBase(PermissionFramework, metaclass=ABCMeta):
         return False
 
     def group_required(self, user: User, *group_names: list[str]) -> bool:
-        # To fully reimplement this without Django groups, the following group names must (currently) be handled:
-        #  - Application Administrator
-        #  - RDM Administrator
-        #  - Graph Editor
-        #  - Resource Editor
-        #  - Resource Exporter
-        #  - System Administrator
-
         if user.is_authenticated:
             if user.is_superuser or self.user_in_group_by_name(user, group_names):
                 return True

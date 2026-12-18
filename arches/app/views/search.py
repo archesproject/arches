@@ -20,8 +20,10 @@ import json
 import logging
 import os
 
+from django.contrib.auth.decorators import permission_required
 from django.contrib.gis.geos import GEOSGeometry
 from django.core.cache import cache
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import connection
 from django.db.models import Q
@@ -29,6 +31,7 @@ from django.http import Http404
 from django.shortcuts import render
 from django.utils.decorators import method_decorator
 from django.utils.translation import get_language, gettext as _
+from arches.app.utils.decorators import deprecated
 from arches.app.models.models import (
     Node,
     ResourceInstance,
@@ -54,7 +57,7 @@ from arches.app.utils.permission_backend import (
     get_nodegroups_by_perm,
     user_is_resource_reviewer,
 )
-from arches.app.utils.decorators import group_required, requires_elasticsearch
+from arches.app.utils.decorators import requires_elasticsearch
 import arches.app.utils.zip as zip_utils
 import arches.app.utils.task_management as task_management
 from arches.app.utils.data_management.resources.formats.htmlfile import HtmlWriter
@@ -70,12 +73,7 @@ logger = logging.getLogger(__name__)
 class SearchView(MapBaseManagerView):
     def get(self, request):
         map_markers = MapMarker.objects.all()
-        resource_graphs = (
-            GraphModel.objects.exclude(pk=settings.SYSTEM_SETTINGS_RESOURCE_MODEL_ID)
-            .exclude(isresource=False)
-            .exclude(is_active=False)
-            .exclude(source_identifier__isnull=False)
-        )
+        resource_graphs = GraphModel.objects.get_resource_models()
         search_component_factory = SearchFilterFactory(request)
         searchview_instance = search_component_factory.get_searchview_instance()
         if not searchview_instance:
@@ -138,6 +136,7 @@ class SearchView(MapBaseManagerView):
         return render(request, "views/search.htm", context)
 
 
+@deprecated
 def home_page(request):
     return render(
         request,
@@ -166,7 +165,7 @@ def search_terms(request):
     return JSONResponse(ret)
 
 
-@group_required("Resource Exporter")
+@permission_required("models.export_resources")
 @requires_elasticsearch
 def export_results(request):
     total = int(request.GET.get("total", 0))
@@ -378,11 +377,9 @@ def search_results(request, returnDsl=False):
     search_filter_factory = SearchFilterFactory(request)
     searchview_component_instance = search_filter_factory.get_searchview_instance()
     if not searchview_component_instance:
-        unavailable_searchview_name = search_filter_factory.get_searchview_name()
-        message = _("No search-view named {0}").format(unavailable_searchview_name)
         return JSONErrorResponse(
             _("Search Failed"),
-            message,
+            _("Unknown search view"),
             status=400,
         )
 
@@ -527,6 +524,8 @@ def get_export_file(request):
     url = None
     if exportid is not None:
         export = SearchExportHistory.objects.get(pk=exportid)
+        if export.user != user and not user.is_superuser:
+            raise PermissionDenied()
         try:
             url = export.downloadfile.url
             return JSONResponse({"message": _("Downloading"), "url": url}, indent=4)

@@ -10,6 +10,7 @@ from django.utils.translation import gettext as _
 from rdflib import ConjunctiveGraph as Graph
 from rdflib import Literal, URIRef
 
+from arches.app.utils.decorators import deprecated
 from arches.app.datatypes.base import BaseDataType
 from arches.app.models import models
 from arches.app.models.system_settings import settings
@@ -145,6 +146,9 @@ class GeojsonFeatureCollectionDataType(BaseDataType):
                     )
                     for new_feature in new_collection["features"]:
                         new_feature["id"] = geojson.get("id", str(uuid.uuid4()))
+                        new_feature["properties"] = dict(
+                            feature.get("properties") or {}
+                        )
                     features = features + new_collection["features"]
                 else:
                     feature["id"] = self._get_valid_feature_id(feature.get("id"))
@@ -301,6 +305,7 @@ class GeojsonFeatureCollectionDataType(BaseDataType):
             ]
             return feature_collections
 
+    @deprecated
     def get_bounds(self, tile, node):
         bounds = None
         try:

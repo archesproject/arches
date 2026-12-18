@@ -232,6 +232,7 @@ ADMINS = (
 )
 MANAGERS = ADMINS
 
+# Deprecated: no longer read by core; kept for permission frameworks that still do.
 RESOURCE_EDITOR_GROUPS = ("Resource Editor", "Crowdsource Editor")
 
 # Unique session cookie ensures that logins are treated separately for each app
@@ -366,7 +367,6 @@ STATICFILES_FINDERS = (
     "django.contrib.staticfiles.finders.AppDirectoriesFinder",
     "arches.settings_utils.StaticFilesFinderBuildDirectory",
     "arches.settings_utils.StaticFilesFinderMediaRoot",
-    "arches.settings_utils.StaticFilesFinderNodeModules",
     #    'django.contrib.staticfiles.finders.DefaultStorageFinder',
 )
 
@@ -378,17 +378,29 @@ JWT_ALGORITHM = "HS256"
 
 # OAuth settings
 # https://django-oauth-toolkit.readthedocs.io/en/latest/settings.html
-OAUTH2_PROVIDER = {"ACCESS_TOKEN_EXPIRE_SECONDS": 36000}
+OAUTH2_PROVIDER = {
+    "ACCESS_TOKEN_EXPIRE_SECONDS": 604800,  # one week
+    # Where a device sign-in sends the user to enter their code. Relative, so
+    # clients resolve it against the instance's URL.
+    "OAUTH_DEVICE_VERIFICATION_URI": "/o/device/",
+    "OAUTH2_VALIDATOR_CLASS": "arches.app.utils.oauth_device_grant.ArchesOAuth2Validator",
+}
 
 # This is the client id you get when you register a new application
 # see https://arches.readthedocs.io/en/stable/api/#authentication
 OAUTH_CLIENT_ID = ""  # '9JCibwrWQ4hwuGn5fu2u1oRZSs9V6gK8Vu8hpRC4'
 
+# The client id of a public application with the "Device Code" grant type, for
+# clients such as desktop GIS plugins that sign users in through a browser
+# (RFC 8628). Desktop clients read it from auth/device_client_id. Leave empty
+# to turn device sign-in off.
+OAUTH_DEVICE_CLIENT_ID = ""
+
 AUTHENTICATION_BACKENDS = (
     "arches.app.utils.email_auth_backend.EmailAuthenticationBackend",
     "oauth2_provider.backends.OAuth2Backend",
     "django.contrib.auth.backends.ModelBackend",  # this is default
-    "arches.app.permissions.arches_permission_base.PermissionBackend",
+    "arches.app.utils.permission_backend.PermissionBackend",
     "arches.app.utils.external_oauth_backend.ExternalOauthAuthenticationBackend",
 )
 
@@ -669,8 +681,6 @@ UUID_REGEX = (
     "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 )
 
-OAUTH2_PROVIDER = {"ACCESS_TOKEN_EXPIRE_SECONDS": 604800}  # one week
-
 #######################################
 ###       END STATIC SETTINGS       ###
 #######################################
@@ -794,6 +804,8 @@ ENABLE_TWO_FACTOR_AUTHENTICATION = False
 
 # If True, users cannot log in unless they have enabled two-factor authentication
 FORCE_TWO_FACTOR_AUTHENTICATION = False
+
+LOGIN_REDIRECT_URL = "home"
 
 # bounds for search results hex binning fabric (search grid).
 # a smaller bbox will give you less distortion in hexes and better performance

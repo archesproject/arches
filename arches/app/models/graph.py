@@ -19,19 +19,20 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 import json
 import logging
 import uuid
-from contextlib import contextmanager
 from copy import deepcopy
 from django.core.cache import caches
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction, connection
-from django.db.models import Q, FETCH_RAISE, prefetch_related_objects
+from django.db.models import FETCH_RAISE, TextField, prefetch_related_objects
+from django.db.models.functions import Cast
 from django.db.utils import IntegrityError
+from arches.app.utils.decorators import deprecated
 from arches.app.const import IntegrityCheck
 from arches.app.models import models
 from arches.app.models.card import Card
 from arches.app.models.querysets.graph import GraphQuerySet
 from arches.app.models.system_settings import settings
-from arches.app.models.utils import make_name_unique
+from arches.app.models.utils import get_slugified_alias_renames, make_name_unique
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.etl_modules.bulk_data_deletion import BulkDataDeletion
 from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializer
@@ -667,9 +668,10 @@ class Graph(models.GraphModel):
 
         return self
 
-    def delete_associated_entities(self):
+    def delete_associated_entities(self, include_nodes=True):
         """
         Deletes all associated cards, cards_x_nodes_x_widgets, edges, nodes, and nodegroups
+        (nodes and nodegroups are left alone if include_nodes is False)
         """
         with transaction.atomic():
             try:
@@ -677,14 +679,16 @@ class Graph(models.GraphModel):
             except Graph.DoesNotExist:
                 pass  # no draft_graph to delete
 
-            for nodegroup in self.get_nodegroups(force_recalculation=True):
-                nodegroup.delete()
+            if include_nodes:
+                for nodegroup in self.get_nodegroups(force_recalculation=True):
+                    nodegroup.delete()
 
             for edge in self.edges.values():
                 edge.delete()
 
-            for node in self.nodes.values():
-                node.delete()
+            if include_nodes:
+                for node in self.nodes.values():
+                    node.delete()
 
             for card in self.cards.values():
                 card.delete()
@@ -1406,6 +1410,7 @@ class Graph(models.GraphModel):
                 ret.append(edge)
         return ret
 
+    @deprecated
     def is_node_in_child_group(self, node):
         """
         test to see if the node is in a group that is a child to another group
@@ -1428,6 +1433,7 @@ class Graph(models.GraphModel):
 
         return hasParentGroup
 
+    @deprecated
     def get_parent_nodes_and_edges(self, node):
         """
         given a node, get all the parent nodes and edges
@@ -1452,6 +1458,7 @@ class Graph(models.GraphModel):
 
         return {"nodes": nodes, "edges": edges}
 
+    @deprecated
     def is_group_semantic(self, node):
         """
         test to see if all the nodes in a group are semantic
@@ -1469,6 +1476,7 @@ class Graph(models.GraphModel):
 
         return True
 
+    @deprecated
     def get_grouped_nodes(self, node):
         """
         given a node, get any other nodes that share the same group
@@ -1629,46 +1637,6 @@ class Graph(models.GraphModel):
                 except models.NodeGroup.DoesNotExist:
                     pass
             return list(nodegroups)
-
-    @contextmanager
-    @transaction.atomic
-    def preserve_staging_records(self):
-        nodegroups = self.get_nodegroups(force_recalculation=True)
-        error_query = models.LoadErrors.objects.filter(
-            Q(nodegroup__in=nodegroups) | Q(node__in=self.nodes.values())
-        ).only("node", "nodegroup")
-        staging_query = models.LoadStaging.objects.filter(
-            nodegroup__in=nodegroups
-        ).only("nodegroup")
-        error_objs = set(error_query)
-        staging_objs = set(staging_query)
-        error_query.update(nodegroup=None, node=None)
-        staging_query.update(nodegroup=None)
-
-        try:
-            yield
-        finally:
-            # Restore the nodegroup references that still exist.
-            all_nodegroup_ids = models.NodeGroup.objects.values_list("pk", flat=True)
-            valid_errors = {
-                obj for obj in error_objs if obj.nodegroup_id in all_nodegroup_ids
-            }
-            valid_stagings = {
-                obj for obj in staging_objs if obj.nodegroup_id in all_nodegroup_ids
-            }
-            models.LoadErrors.objects.bulk_update(
-                valid_errors, fields=["nodegroup"], batch_size=500
-            )
-            models.LoadStaging.objects.bulk_update(
-                valid_stagings, fields=["nodegroup"], batch_size=500
-            )
-
-            # Restore the node references that still exist.
-            all_node_ids = models.Node.objects.values_list("pk", flat=True)
-            valid_errors = {obj for obj in error_objs if obj.node_id in all_node_ids}
-            models.LoadErrors.objects.bulk_update(
-                valid_errors, fields=["node"], batch_size=500
-            )
 
     def update_permissions_from_serialized_graph(self, serialized_graph):
         if (
@@ -1934,6 +1902,7 @@ class Graph(models.GraphModel):
         found.grouping_node_id = found.nodegroupid
         return found
 
+    @deprecated
     def get_root_nodegroup(self):
         """
         gets the top level nodegroup (the first nodegroup that doesn't have a parentnodegroup)
@@ -1944,6 +1913,7 @@ class Graph(models.GraphModel):
             if nodegroup.parentnodegroup is None:
                 return nodegroup
 
+    @deprecated
     def get_root_card(self):
         """
         gets the top level card/card container
@@ -2230,6 +2200,17 @@ class Graph(models.GraphModel):
                 node.alias = make_name_unique(row[0], aliases, "_n")
                 node.hascustomalias = False
         return node.alias
+
+    def slugify_node_aliases(self):
+        """
+        Renames any node alias that is not a valid slug, e.g. one serialized
+        before hyphens were replaced by __arches_slugify.
+        """
+        aliases_by_nodeid = {
+            nodeid: node.alias for nodeid, node in self.nodes.items() if node.alias
+        }
+        for nodeid, new_alias in get_slugified_alias_renames(aliases_by_nodeid).items():
+            self.nodes[nodeid].alias = new_alias
 
     def validate(self):
         """
@@ -2747,8 +2728,30 @@ class Graph(models.GraphModel):
         """
         Restores a Graph's state from a serialized graph
         """
-        with transaction.atomic(), self.preserve_staging_records():
-            self.delete_associated_entities()
+        with transaction.atomic():
+            existing_nodes = models.Node.objects.filter(graph_id=self.pk)
+            existing_node_ids = set(existing_nodes.values_list("pk", flat=True))
+            existing_nodegroup_ids = set(
+                existing_nodes.filter(nodegroup__isnull=False).values_list(
+                    "nodegroup_id", flat=True
+                )
+            )
+            self.delete_associated_entities(include_nodes=False)
+            # recreated from the serialized graph by save()
+            models.SpatialView.objects.filter(geometrynode__graph_id=self.pk).delete()
+
+            # Nodes and nodegroups present in the serialized graph are updated in
+            # place so DB-level dependents (resource_x_resource, geojson_geometries)
+            # aren't cascade-deleted. Only entities missing from it are deleted,
+            # after the upsert (so kept nodes have left any doomed nodegroup).
+            # Existing nodes get placeholder names/aliases first so renames and
+            # swaps can't trip the (non-deferrable) unique constraints mid-upsert.
+            # config is cleared because I18n_JSONField merges on update.
+            existing_nodes.update(
+                name=Cast("nodeid", TextField()),
+                alias=Cast("nodeid", TextField()),
+                config=None,
+            )
 
             for serialized_nodegroup in serialized_graph["nodegroups"]:
                 for key, value in serialized_nodegroup.items():
@@ -2772,6 +2775,26 @@ class Graph(models.GraphModel):
 
                 node = models.Node(**serialized_node)
                 node.save()
+
+            kept_nodegroup_ids = {
+                ng["nodegroupid"] for ng in serialized_graph["nodegroups"]
+            }
+            kept_node_ids = {n["nodeid"] for n in serialized_graph["nodes"]}
+            removed_node_ids = existing_node_ids - kept_node_ids
+            removed_nodegroup_ids = existing_nodegroup_ids - kept_nodegroup_ids
+
+            models.LoadErrors.objects.filter(node_id__in=removed_node_ids).update(
+                node=None
+            )
+            models.LoadErrors.objects.filter(
+                nodegroup_id__in=removed_nodegroup_ids
+            ).update(nodegroup=None)
+            models.LoadStaging.objects.filter(
+                nodegroup_id__in=removed_nodegroup_ids
+            ).update(nodegroup=None)
+
+            models.Node.objects.filter(pk__in=removed_node_ids).delete()
+            models.NodeGroup.objects.filter(pk__in=removed_nodegroup_ids).delete()
 
             for serialized_edge in serialized_graph["edges"]:
                 for key, value in serialized_edge.items():
@@ -2846,7 +2869,7 @@ class Graph(models.GraphModel):
 
             return Graph.objects.get(pk=updated_graph.pk)
 
-    def publish(self, user=None, notes=None):
+    def publish(self, user=None, notes=None, *, publication_id=None):
         """
         Adds a corresponding entry to the GraphXPublishedGraph table,
         and creates a PublishedGraph entry for every active language
@@ -2861,8 +2884,11 @@ class Graph(models.GraphModel):
                 update_published_graphs=False
             )
 
+            publication_fields = {}
+            if publication_id is not None:
+                publication_fields["publicationid"] = publication_id
             publication = models.GraphXPublishedGraph.objects.create(
-                graph=self, notes=notes, user=user
+                graph=self, notes=notes, user=user, **publication_fields
             )
 
             self.publication = publication

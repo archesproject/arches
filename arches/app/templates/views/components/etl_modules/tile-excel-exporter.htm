@@ -25,22 +25,20 @@
                     <label for="resource-model-select" data-bind="text: $root.translations.selectAResourceModel"></label>
                 </h3>
                 <select id="resource-model-select" data-bind="
+                    attr: {'data-label': $root.translations.selectAResourceModel},
                     value: selectedGraph,
+                    valueAllowUnset: true,
                     options: graphs,
                     optionsText: 'name',
                     optionsValue: 'graphid',
-                    optionsCaption: $root.translations.select,
-                    valueAllowUnset: true,
-                    chosen: {width: '500px'}"
+                    select2Query: {select2Config: {
+                        value: selectedGraph,
+                        placeholder: $root.translations.select,
+                        allowClear: true
+                    }}"
                 ></select>
 
-                <div style="display: flex; padding-top: 20px; font-size: 15px;">
-                    <label for="export-concepts-as-uuids" data-bind="text: $root.translations.exportConceptsAs"></label>
-                    <div id="export-concepts-as-uuids" style="padding-left: 10px;">
-                        <div><input style="margin-right: 4px; cursor: pointer;" type="radio" value="uuids" data-bind="checked: $data.exportConceptsAs" />{% trans 'UUIDs' %}</div>
-                        <div><input style="margin-right: 4px; cursor: pointer;" type="radio" value="labels" data-bind="checked: $data.exportConceptsAs" />{% trans 'Labels' %}</div>
-                    </div>
-                </div>
+                {% include "views/components/etl_modules/export-concepts-as.htm" with radio_name="tile-export-concepts-as" %}
 
                 <div style="padding-top: 16px;">
                     <h3>

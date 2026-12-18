@@ -10,7 +10,9 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import connection
 from django.db.models import F, Q
 from django.http import HttpRequest
+from django.utils import timezone
 from django.utils.translation import gettext as _
+from arches.app.utils.decorators import deprecated
 from arches.app.models import models
 from arches.app.utils import import_class_from_string
 from arches.app.utils.message_contexts import return_message_context
@@ -335,12 +337,18 @@ def export_excel_data(
     finally:
         msg = _("Excel Export: {}").format(status)
         user = User.objects.get(id=user_id)
-        notify_completion(msg, user)
+        notify_completion(msg, user, context={"loadid": str(load_id)})
 
 
 @shared_task
 def export_branch_excel(
-    userid, load_id, graph_id, graph_name, resource_ids, filename=None
+    userid,
+    load_id,
+    graph_id,
+    graph_name,
+    resource_ids,
+    filename=None,
+    export_concepts_as=None,
 ):
     from arches.app.etl_modules import branch_excel_exporter
 
@@ -354,7 +362,8 @@ def export_branch_excel(
         graph_id,
         graph_name,
         resource_ids,
-        filename,
+        export_concepts_as=export_concepts_as,
+        filename=filename,
     )
 
 
@@ -452,6 +461,72 @@ def load_json_ld(userid, files, summary, result, temp_dir, loadid, moduleid):
         status = _("Failed")
     finally:
         msg = _("JSON-LD Import: {} [{}]").format(summary["name"], status)
+        user = User.objects.get(id=userid)
+        notify_completion(msg, user)
+
+
+@shared_task
+def reverse_arches_json_load(loadid, userid):
+    from arches.app.etl_modules import arches_json_importer
+
+    logger = logging.getLogger(__name__)
+
+    status = _("Failed")
+    try:
+        arches_json_importer.ArchesJsonImporter(loadid=loadid).reverse_load(loadid)
+        status = _("Completed")
+    except Exception as e:
+        logger.error(e, exc_info=True)
+        status = _("Failed: {}").format(e)
+    finally:
+        load_details = models.LoadEvent.objects.get(loadid=loadid).load_details
+        name = load_details.get("summary", {}).get("name", loadid)
+        msg = _("Arches JSON Undo: {} [{}]").format(name, status)
+        notify_completion(msg, User.objects.get(id=userid))
+
+
+@shared_task
+def load_arches_json(userid, files, summary, result, temp_dir, loadid, moduleid):
+    from arches.app.etl_modules import arches_json_importer
+
+    logger = logging.getLogger(__name__)
+
+    # The finally clause reports this, so it must hold a value on every path out.
+    status = _("Failed")
+    try:
+        importer = arches_json_importer.ArchesJsonImporter(
+            loadid=loadid,
+            temp_dir=temp_dir,
+            userid=userid,
+            moduleid=moduleid,
+        )
+        # No multiprocessing here: a celery prefork worker's processes are
+        # daemonic, so multiprocessing.Pool raises and indexing never runs.
+        # Fan-out belongs to the CLI, where manage.py etl -mp passes it through.
+        importer.run_load_task(userid, files, summary, result, temp_dir, loadid)
+
+        load_event = models.LoadEvent.objects.get(loadid=loadid)
+        succeeded = load_event.status in ("indexed", "completed")
+        status = _("Completed") if succeeded else _("Failed")
+    except Exception as e:
+        logger.error(e, exc_info=True)
+        # Nothing else records this, so without error_message an exception
+        # raised outside validation leaves the report saying "no errors found".
+        models.LoadEvent.objects.filter(loadid=loadid).update(
+            status="failed", error_message=str(e)
+        )
+        status = _("Failed")
+    except BaseException:
+        # revoke(terminate=True) raises outside the Exception hierarchy, which
+        # would leave the event on "running" -- the badge's "Validating".
+        logger.info("Arches JSON Import cancelled: loadid=%s", loadid)
+        models.LoadEvent.objects.filter(loadid=loadid).update(
+            status="cancelled", load_end_time=timezone.now()
+        )
+        status = _("Cancelled")
+        raise
+    finally:
+        msg = _("Arches JSON Import: {} [{}]").format(summary["name"], status)
         user = User.objects.get(id=userid)
         notify_completion(msg, user)
 
@@ -571,6 +646,7 @@ def bulk_data_deletion(userid, load_id, graph_id, nodegroup_id, resourceids):
 
 
 @shared_task
+@deprecated
 def run_task(module_name=None, class_name=None, method_to_run=None, **kwargs):
     """
     this allows the user to run any method as a celery task
@@ -584,6 +660,7 @@ def run_task(module_name=None, class_name=None, method_to_run=None, **kwargs):
 
 
 @shared_task
+@deprecated
 def run_etl_task(**kwargs):
     """
     this allows the user to run the custom etl module
@@ -665,6 +742,25 @@ def update_resource_instance_data_based_on_graph_diff(
             ~Q(parenttile__nodegroup_id=F("nodegroup__parentnodegroup_id"))
         ).delete()
 
+        # delete relationships and geometries of nodes that moved to a different nodegroup
+        initial_node_ids_to_nodegroup_ids = {
+            node["nodeid"]: node["nodegroup_id"] for node in initial_graph["nodes"]
+        }
+        moved_node_ids = [
+            node["nodeid"]
+            for node in updated_graph["nodes"]
+            if node["nodeid"] in initial_node_ids_to_nodegroup_ids
+            and node["nodegroup_id"]
+            != initial_node_ids_to_nodegroup_ids[node["nodeid"]]
+        ]
+        for dependent_model in (models.ResourceXResource, models.GeoJSONGeometry):
+            dependent_model.objects.filter(
+                node_id__in=moved_node_ids,
+                tile__resourceinstance__graph_publication_id=initial_graph[
+                    "publication_id"
+                ],
+            ).delete()
+
         # add/remove nodes and change default values
         resource_instances = models.ResourceInstance.objects.filter(
             graph_publication_id=initial_graph["publication_id"]
@@ -744,6 +840,11 @@ def create_user_task_record(taskid, taskname, userid):
 
 
 def notify_completion(msg, user, notiftype_name=None, context=None):
+    """
+    Tasks that run against a load (e.g. an export or ETL task) should pass its
+    load id as context={"loadid": str(loadid)} so applications can tell which
+    load the notification is about.
+    """
     if notiftype_name is not None:
         notif_type = models.NotificationType.objects.get(name=notiftype_name)
     else:

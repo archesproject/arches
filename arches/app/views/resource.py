@@ -20,6 +20,7 @@ import json
 import logging
 import uuid
 
+from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.contrib.auth.models import User, Group
 from django.db.models import Prefetch
@@ -42,14 +43,12 @@ from arches.app.models.resource import Resource
 from arches.app.models.system_settings import settings
 from arches.app.utils.activity_stream_jsonld import ActivityStreamCollection
 from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializer
-from arches.app.utils.decorators import group_required
 from arches.app.utils.decorators import can_edit_resource_instance
 from arches.app.utils.decorators import can_read_resource_instance
 from arches.app.utils.i18n import LanguageSynchronizer, localize_complex_input
 from arches.app.utils.pagination import get_paginator
 from arches.app.utils.permission_backend import (
     get_default_settable_permissions,
-    user_is_resource_editor,
     user_is_resource_reviewer,
     user_can_edit_resource,
     user_can_delete_resource,
@@ -58,6 +57,7 @@ from arches.app.utils.permission_backend import (
 )
 from arches.app.utils.response import JSONResponse, JSONErrorResponse
 from arches.app.utils.string_utils import str_to_bool
+from arches.app.search.components.search_results import select_geoms_for_results
 from arches.app.search.search_engine_factory import SearchEngineFactory
 from arches.app.search.mappings import RESOURCES_INDEX
 from arches.app.views.base import BaseManagerView, MapBaseManagerView
@@ -102,7 +102,7 @@ def get_resource_relationship_types():
     return relationship_type_values
 
 
-@method_decorator(group_required("Resource Editor"), name="dispatch")
+@method_decorator(permission_required("models.edit_resources"), name="dispatch")
 class ResourceEditorView(MapBaseManagerView):
     action = None
 
@@ -211,7 +211,9 @@ class ResourceEditorView(MapBaseManagerView):
             if len(primary_descriptor_functions) > 0
             else None
         )
-        user_is_reviewer = user_is_resource_reviewer(request.user)
+        user_is_reviewer = user_is_resource_reviewer(
+            request.user, resource=resource_instance, graph=graph
+        )
         is_system_settings = False
         if resource_instance is None:
             tiles = []
@@ -304,14 +306,7 @@ class ResourceEditorView(MapBaseManagerView):
             graphiconclass=graph.iconclass,
             graphname=graph.name,
             ontologyclass=ontologyclass,
-            resource_graphs=(
-                models.GraphModel.objects.exclude(
-                    pk=settings.SYSTEM_SETTINGS_RESOURCE_MODEL_ID
-                )
-                .exclude(isresource=False)
-                .exclude(is_active=False)
-                .exclude(source_identifier__isnull=False)
-            ),
+            resource_graphs=models.GraphModel.objects.get_resource_models(),
             relationship_types=get_resource_relationship_types(),
             widgets=updated_widgets,
             widgets_json=JSONSerializer().serialize(updated_widgets),
@@ -425,7 +420,7 @@ class ResourceEditorView(MapBaseManagerView):
         return JSONResponse({"resourceid": copied_resource.resourceinstanceid})
 
 
-@method_decorator(group_required("Resource Editor"), name="dispatch")
+@method_decorator(permission_required("models.edit_resources"), name="dispatch")
 class ResourcePermissionDataView(View):
     perm_cache = {}
     action = None
@@ -476,6 +471,21 @@ class ResourcePermissionDataView(View):
         ordered_perms = []
         for p in permission_order:
             ordered_perms.append(perms[p])
+        editor_or_reviewer_perms = ["edit_resources", "review_resources"]
+        editor_or_reviewer_ids = set()
+        for perm in editor_or_reviewer_perms:
+            editor_or_reviewer_ids.update(
+                User.objects.with_perm(
+                    f"models.{perm}",
+                    backend="django.contrib.auth.backends.ModelBackend",
+                ).values_list("pk", flat=True)
+            )
+        editor_or_reviewer_group_ids = set(
+            Group.objects.filter(
+                permissions__content_type__app_label="models",
+                permissions__codename__in=editor_or_reviewer_perms,
+            ).values_list("pk", flat=True)
+        )
         identities = [
             {
                 "name": user.username,
@@ -487,9 +497,7 @@ class ResourcePermissionDataView(View):
                 "system_permissions": apb.get_default_permissions(
                     user, resource_instance
                 ),
-                "is_editor_or_reviewer": bool(
-                    user_is_resource_editor(user) or user_is_resource_reviewer(user)
-                ),
+                "is_editor_or_reviewer": user.pk in editor_or_reviewer_ids,
             }
             for user in User.objects.prefetch_related("groups")
         ]
@@ -504,6 +512,7 @@ class ResourcePermissionDataView(View):
                 "default_permissions": self.get_perms(
                     group, "group", resource_instance, ordered_perms
                 ),
+                "is_editor_or_reviewer": group.pk in editor_or_reviewer_group_ids,
             }
             for group in Group.objects.all()
         ]
@@ -1009,7 +1018,10 @@ class ResourceDescriptors(View):
                         document, nodevalue, nodeid, tile
                     )
 
-        return document["geometries"]
+        return [
+            {**geometry, "nodegroup_id": str(geometry["nodegroup_id"])}
+            for geometry in document["geometries"]
+        ]
 
     def get(self, request, resourceid=None):
         if (
@@ -1018,7 +1030,9 @@ class ResourceDescriptors(View):
             .exists()
         ):
             try:
-                resource = Resource.objects.get(pk=resourceid)
+                resource = Resource.objects.select_related(
+                    "graph", "resource_instance_lifecycle_state"
+                ).get(pk=resourceid)
                 if settings.ELASTICSEARCH_ENABLED:
                     se = SearchEngineFactory().create()
                     document = se.search(index=RESOURCES_INDEX, id=resourceid)
@@ -1028,6 +1042,10 @@ class ResourceDescriptors(View):
                     {
                         "graphid": document["_source"]["graph_id"],
                         "graph_name": resource.graph.name,
+                        "graph_iconclass": resource.graph.iconclass,
+                        "lifecycle_state": str(
+                            resource.resource_instance_lifecycle_state.name
+                        ),
                         "displaydescription": self.get_localized_descriptor(
                             document, "displaydescription"
                         ),
@@ -1037,7 +1055,11 @@ class ResourceDescriptors(View):
                         "displayname": self.get_localized_descriptor(
                             document, "displayname"
                         ),
-                        "geometries": document["_source"]["geometries"],
+                        "geometries": select_geoms_for_results(
+                            document["_source"]["geometries"],
+                            request.user.userprofile.viewable_nodegroups,
+                            user_is_resource_reviewer(request.user, resource=resource),
+                        ),
                         "permissions": document["_source"]["permissions"],
                         "userid": request.user.id,
                     }
@@ -1073,14 +1095,15 @@ class ResourceReportView(MapBaseManagerView):
             graph_has_different_publication=graph_has_different_publication,
             graph_has_different_publication_and_user_has_insufficient_permissions=bool(
                 graph_has_different_publication
-                and not request.user.groups.filter(
-                    name__in=[
-                        "Graph Editor",
-                        "RDM Administrator",
-                        "Application Administrator",
-                        "System Administrator",
-                    ]
-                ).exists()
+                and not any(
+                    request.user.has_perm(perm)
+                    for perm in (
+                        "models.manage_application",
+                        "models.manage_graphs",
+                        "models.manage_rdm",
+                        "models.edit_system_settings",
+                    )
+                )
             ),
             graph_has_unpublished_changes=bool(graph.has_unpublished_changes),
         )
@@ -1114,10 +1137,9 @@ class RelatedResourcesView(BaseManagerView):
         page = paginator.page(page)
 
         def parse_relationshiptype_label(relationship):
-            if relationship["relationshiptype_label"].startswith("http"):
-                relationship["relationshiptype_label"] = relationship[
-                    "relationshiptype_label"
-                ].rsplit("/")[-1]
+            for key in ("relationshiptype_label", "inverserelationshiptype_label"):
+                if relationship.get(key, "").startswith("http"):
+                    relationship[key] = relationship[key].rsplit("/")[-1]
             return relationship
 
         related_resources["resource_relationships"] = [
@@ -1208,12 +1230,36 @@ class RelatedResourcesView(BaseManagerView):
 
         return JSONResponse(ret)
 
+    def authorize_mutation(self, request, resourceid, root_ids, relationship_ids):
+        """Requires edit permission on the root resource and that every
+        relationship being changed involves it. Fails closed."""
+        if len(root_ids) != 1:
+            raise PermissionDenied
+        try:
+            root_id = str(uuid.UUID(str(root_ids[0])))
+            if resourceid and str(uuid.UUID(str(resourceid))) != root_id:
+                raise PermissionDenied
+            relationship_ids = [str(uuid.UUID(str(rid))) for rid in relationship_ids]
+        except ValueError:
+            raise PermissionDenied
+        if not user_can_edit_resource(request.user, resourceid=root_id):
+            raise PermissionDenied
+        for rr in models.ResourceXResource.objects.filter(pk__in=relationship_ids):
+            if root_id not in (
+                str(rr.from_resource_id),
+                str(rr.to_resource_id),
+            ):
+                raise PermissionDenied
+
     def delete(self, request, resourceid=None):
         lang = request.GET.get("lang", request.LANGUAGE_CODE)
         se = SearchEngineFactory().create()
         req = dict(request.GET)
-        ids_to_delete = req["resourcexids[]"]
-        root_resourceinstanceid = req["root_resourceinstanceid"]
+        ids_to_delete = req.get("resourcexids[]", [])
+        root_resourceinstanceid = req.get("root_resourceinstanceid", [])
+        self.authorize_mutation(
+            request, resourceid, root_resourceinstanceid, ids_to_delete
+        )
         for resourcexid in ids_to_delete:
             try:
                 ret = models.ResourceXResource.objects.get(pk=resourcexid).delete()
@@ -1237,13 +1283,16 @@ class RelatedResourcesView(BaseManagerView):
         res = dict(request.POST)
         relationshiptype = res["relationship_properties[relationshiptype]"][0]
         notes = res["relationship_properties[notes]"][0]
-        root_resourceinstanceid = res["root_resourceinstanceid"]
+        root_resourceinstanceid = res.get("root_resourceinstanceid", [])
         instances_to_relate = []
         relationships_to_update = []
         if "instances_to_relate[]" in res:
             instances_to_relate = res["instances_to_relate[]"]
         if "relationship_ids[]" in res:
             relationships_to_update = res["relationship_ids[]"]
+        self.authorize_mutation(
+            request, resourceid, root_resourceinstanceid, relationships_to_update
+        )
 
         def get_relatable_resources(graphid):
             """

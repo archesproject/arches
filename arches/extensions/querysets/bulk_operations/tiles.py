@@ -32,6 +32,7 @@ from arches.extensions.querysets.utils.models import (
     field_attnames,
     get_nodegroups_here_and_below,
     pop_arches_model_kwargs,
+    get_provisional_edits_for_user,
 )
 
 logger = logging.getLogger(__name__)
@@ -57,9 +58,6 @@ class TileTreeOperation:
         # Store off these properties since they are expensive.
         self.editable_nodegroups: set[str] = (
             self.request.user.userprofile.editable_nodegroups
-        )
-        self.deletable_nodegroups: set[str] = (
-            self.request.user.userprofile.deletable_nodegroups
         )
 
         if (self.partial and self.request.method == "PUT") or (
@@ -130,14 +128,14 @@ class TileTreeOperation:
                 node.pk: node
                 for node in Node.objects.filter(filters)
                 .select_related("nodegroup__grouping_node__nodegroup__parentnodegroup")
-                .prefetch_related("nodegroup__node_set__cardxnodexwidget_set")
+                .prefetch_related("nodegroup__node_set")
             }
         else:
             ret = {
                 node.pk: node
                 for node in Node.objects.filter(filters)
                 .select_related("nodegroup__parentnodegroup")
-                .prefetch_related("nodegroup__node_set__cardxnodexwidget_set")
+                .prefetch_related("nodegroup__node_set")
             }
             for node_id, node in ret.items():
                 node.nodegroup.grouping_node = ret[node_id]
@@ -221,7 +219,7 @@ class TileTreeOperation:
                 for existing_tile in self.existing_tiles_by_nodegroup_alias[
                     grouping_node.alias
                 ]:
-                    if str(existing_tile.nodegroup_id) in self.deletable_nodegroups:
+                    if self._can_delete_missing_tile(existing_tile):
                         self.to_delete.add(existing_tile)
             return
 
@@ -230,6 +228,11 @@ class TileTreeOperation:
             next_sort_order = 0
         else:
             next_sort_order = max(t.sortorder or 0 for t in existing_tiles) + 1
+        incoming_sort_orders = {
+            new_tile.sortorder
+            for new_tile in new_tiles
+            if new_tile.sortorder is not None
+        }
 
         if self.for_new_resource or (
             isinstance(self.entry, ResourceInstance) and self.entry._state.adding
@@ -244,9 +247,8 @@ class TileTreeOperation:
 
         for existing_tile, new_tile in self._pair_tiles(existing_tiles, new_tiles):
             if new_tile is NOT_PROVIDED:
-                if (
-                    delete_missing_tiles
-                    and str(existing_tile.nodegroup_id) in self.deletable_nodegroups
+                if delete_missing_tiles and self._can_delete_missing_tile(
+                    existing_tile
                 ):
                     to_delete.add(existing_tile)
                 continue
@@ -254,8 +256,11 @@ class TileTreeOperation:
             if existing_tile is NOT_PROVIDED:
                 new_tile.nodegroup_id = grouping_node.nodegroup_id
                 new_tile.resourceinstance_id = self.resourceid
-                new_tile.sortorder = next_sort_order
-                next_sort_order += 1
+                if new_tile.sortorder is None:
+                    while next_sort_order in incoming_sort_orders:
+                        next_sort_order += 1
+                    new_tile.sortorder = next_sort_order
+                    next_sort_order += 1
                 for node in grouping_node.nodegroup.node_set.all():
                     if node.datatype != "semantic":
                         new_tile.data[str(node.pk)] = new_tile.get_default_value(node)
@@ -325,7 +330,7 @@ class TileTreeOperation:
             tile.set_missing_keys_to_none()
 
             # Remove no-op upserts (validation may normalize values to match existing).
-            if original and tile._tile_update_is_noop(original):
+            if original and tile._tile_update_is_noop(original, user=self.request.user):
                 to_update.remove(tile)
 
         self.to_insert |= to_insert
@@ -338,6 +343,14 @@ class TileTreeOperation:
             # are processed within separate _update_tile() calls.
             # print("DEBUG: Removing tile from delete set because it is being upserted, tile id", str(tile.pk))
             self.to_delete.discard(tile)
+
+    def _can_delete_missing_tile(self, tile):
+        nodegroup_id = str(tile.nodegroup_id)
+        user_profile = self.request.user.userprofile
+        return (
+            nodegroup_id in user_profile.deletable_nodegroups
+            and nodegroup_id in user_profile.viewable_nodegroups
+        )
 
     def _extract_incoming_tiles(self, container, grouping_node):
         from arches.extensions.querysets.models import TileTree
@@ -415,11 +428,20 @@ class TileTreeOperation:
         if incoming_sortorder != original_tile["sortorder"]:
             return False
 
+        # For a non-reviewer with an existing provisional edit, compare incoming
+        # against their provisional values rather than the authoritative data.
+        user = getattr(self.request, "user", None)
+        resource = self.entry if isinstance(self.entry, ResourceInstance) else None
+        provisional_data = get_provisional_edits_for_user(
+            original_tile, user, resource=resource
+        )
+        existing_data = provisional_data or original_tile["data"]
+
         incoming_aliased = incoming.aliased_data
 
         for node in non_semantic_nodes:
             node_id_str = str(node.pk)
-            existing_value = original_tile["data"].get(node_id_str)
+            existing_value = existing_data.get(node_id_str)
 
             if isinstance(incoming_aliased, AliasedData):
                 incoming_value = getattr(incoming_aliased, node.alias, NOT_PROVIDED)
@@ -578,6 +600,7 @@ class TileTreeOperation:
 
         with transaction.atomic(durable=True):
             if not self.for_new_resource:
+                self.save_kwargs.pop("provisional_edits_user", None)
                 if isinstance(self.entry, ResourceTileTree):
                     super(ResourceTileTree, self.entry).save(**self.save_kwargs)
                 elif isinstance(self.entry, ResourceInstance):
@@ -625,7 +648,9 @@ class TileTreeOperation:
                     user=self.request.user,
                 )
 
-                if not user_is_resource_reviewer(self.request.user):
+                if not user_is_resource_reviewer(
+                    self.request.user, resource=upsert_proxy.resourceinstance
+                ):
                     if upsert_proxy._state.adding:
                         vanilla_instance.data = {}
                         upsert_proxy.data = {}

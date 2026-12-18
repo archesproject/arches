@@ -4,13 +4,14 @@ import os
 from django.db import connection
 from arches.app.etl_modules.base_excel_exporter import BaseExcelExporter
 from arches.app.etl_modules.decorators import load_data_async
-from arches.app.models.card import Card
 from arches.app.models.models import Node
 from arches.app.models.system_settings import settings
 from arches.app.etl_modules.save import get_resourceids_from_search_url
 import arches.app.tasks as tasks
-from arches.app.utils.db_utils import dictfetchall
-from arches.management.commands.etl_template import create_tile_excel_workbook
+from arches.management.commands.etl_template import (
+    create_tile_excel_workbook,
+    get_card_names_by_nodegroup,
+)
 
 
 class TileExcelExporter(BaseExcelExporter):
@@ -24,9 +25,10 @@ class TileExcelExporter(BaseExcelExporter):
     def run_export_task(
         self, load_id, graph_id, graph_name, resource_ids, *args, **kwargs
     ):
-        concept_export_value_type = (
-            "id" if kwargs.get("export_concepts_as") == "uuids" else None
-        )
+        from arches.app.datatypes.datatypes import DataTypeFactory
+
+        datatype_factory = DataTypeFactory()
+        export_concepts_as = kwargs.get("export_concepts_as") or "uuids"
 
         if resource_ids is None:
             with connection.cursor() as cursor:
@@ -53,15 +55,15 @@ class TileExcelExporter(BaseExcelExporter):
 
             nodes = Node.objects.filter(graph_id=graph_id)
             node_lookup_by_id = self.get_node_lookup_by_id(nodes)
+            card_names = get_card_names_by_nodegroup(graph_id)
             tiles_to_export = {}
             files_to_download = []
 
-            for resource_id in resource_ids:
-                cursor.execute(
-                    """SELECT * FROM tiles WHERE resourceinstanceid = (%s)""",
-                    [resource_id],
-                )
-                tiles = dictfetchall(cursor)
+            for resource_id, tiles in self.get_tiles_by_resource(
+                cursor,
+                """SELECT * FROM tiles WHERE resourceinstanceid = ANY(%s::uuid[])""",
+                resource_ids,
+            ):
                 for tile in tiles:
                     tile_data = json.loads(tile["tiledata"])
                     for key, value in tile_data.items():
@@ -84,23 +86,19 @@ class TileExcelExporter(BaseExcelExporter):
                             else:
                                 tile[alias] = value
                         else:
-                            from arches.app.datatypes.datatypes import DataTypeFactory
-
-                            self.datatype_factory = DataTypeFactory()
-                            datatype_instance = self.datatype_factory.get_instance(
-                                datatype
-                            )
+                            datatype_instance = datatype_factory.get_instance(datatype)
                             tile[alias] = (
                                 datatype_instance.transform_export_values(
                                     value,
-                                    concept_export_value_type=concept_export_value_type,
+                                    concept_export_value_type=datatype_instance.get_export_value_type(
+                                        export_concepts_as
+                                    ),
+                                    node=key,
                                 )
                                 if value
                                 else None
                             )
-                    card_name = str(
-                        Card.objects.get(nodegroup=tile["nodegroupid"]).name
-                    )
+                    card_name = card_names[str(tile["nodegroupid"])]
                     tiles_to_export.setdefault(card_name, []).append(tile)
 
         wb = create_tile_excel_workbook(graph_id, tiles_to_export)

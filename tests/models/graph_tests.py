@@ -17,9 +17,12 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
 import uuid
+from copy import deepcopy
+from datetime import datetime
 from unittest import mock
 
-from django.contrib.auth.models import Group, User
+from django.contrib.auth.models import Group, Permission, User
+from django.contrib.gis.geos import Point
 from django.db import connection
 from guardian.models import GroupObjectPermission, UserObjectPermission
 from guardian.shortcuts import assign_perm, get_perms
@@ -27,6 +30,7 @@ from guardian.shortcuts import assign_perm, get_perms
 from arches.app.const import IntegrityCheck
 from arches.app.models import models
 from arches.app.models.graph import Graph, GraphValidationError
+from arches.app.tasks import update_resource_instance_data_based_on_graph_diff
 from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializer
 from arches.app.utils.permission_backend import get_nodegroups_by_perm
 from tests.base_test import ArchesTestCase
@@ -2075,6 +2079,217 @@ class DraftGraphTests(ArchesTestCase):
         load_staging.refresh_from_db()
         self.assertEqual(load_staging.nodegroup, nodegroup)
 
+    def test_promote_preserves_bulk_data_manager_records_of_removed_nodes(self):
+        graph = Graph.objects.create_graph(name="TEST RESOURCE", is_resource=True)
+        draft_graph = graph.get_draft_graph()
+        kept_card = draft_graph.append_node()["node"]
+        removed_card = draft_graph.append_node()["node"]
+        removed_node = draft_graph.append_node(nodeid=kept_card.pk)["node"]
+        removed_node.datatype = "string"
+        draft_graph.save()
+        graph = graph.promote_draft_graph_to_active_graph()
+
+        event = models.LoadEvent.objects.create(
+            etl_module=models.ETLModule.objects.first(), user=self.test_users["admin"]
+        )
+        removed_card_error = models.LoadErrors.objects.create(
+            load_event=event, node_id=removed_card.pk, nodegroup_id=removed_card.pk
+        )
+        removed_card_staging = models.LoadStaging.objects.create(
+            load_event=event, nodegroup_id=removed_card.pk
+        )
+        removed_node_error = models.LoadErrors.objects.create(
+            load_event=event, node_id=removed_node.pk, nodegroup_id=kept_card.pk
+        )
+
+        draft_graph = graph.create_draft_graph()
+        for draft_node in list(draft_graph.nodes.values()):
+            if draft_node.source_identifier_id in (removed_card.pk, removed_node.pk):
+                draft_graph.delete_node(draft_node)
+        graph.promote_draft_graph_to_active_graph()
+
+        self.assertFalse(
+            models.Node.objects.filter(
+                pk__in=[removed_card.pk, removed_node.pk]
+            ).exists()
+        )
+        self.assertFalse(models.NodeGroup.objects.filter(pk=removed_card.pk).exists())
+        removed_card_error.refresh_from_db()
+        self.assertIsNone(removed_card_error.node_id)
+        self.assertIsNone(removed_card_error.nodegroup_id)
+        removed_card_staging.refresh_from_db()
+        self.assertIsNone(removed_card_staging.nodegroup_id)
+        removed_node_error.refresh_from_db()
+        self.assertIsNone(removed_node_error.node_id)
+        self.assertEqual(removed_node_error.nodegroup_id, kept_card.pk)
+
+    def create_graph_with_dependents(self):
+        graph = Graph.objects.create_graph(name="TEST RESOURCE", is_resource=True)
+        draft_graph = graph.get_draft_graph()
+        nodes = {}
+        for key, datatype in (
+            ("related", "resource-instance"),
+            ("geo", "geojson-feature-collection"),
+            ("other", "string"),
+        ):
+            nodes[key] = draft_graph.append_node()["node"]
+            nodes[key].datatype = datatype
+        nodes["related"].config = {"graphs": []}
+        nodes["nested"] = draft_graph.append_node(nodeid=nodes["other"].pk)["node"]
+        nodes["nested"].datatype = "resource-instance"
+        nodes["nested"].config = {"graphs": []}
+        draft_graph.save()
+        graph = graph.promote_draft_graph_to_active_graph()
+        graph.publish(user=self.test_users["admin"])
+
+        resource = models.ResourceInstance.objects.create(graph=graph)
+        now = datetime.now()
+        relationship = models.ResourceXResource.objects.create(
+            from_resource=resource,
+            to_resource=resource,
+            node_id=nodes["related"].pk,
+            notes="keep me",
+            created=now,
+            modified=now,
+        )
+        tile = models.TileModel.objects.create(
+            resourceinstance=resource, nodegroup_id=nodes["geo"].pk, data={}
+        )
+        geometry = models.GeoJSONGeometry.objects.create(
+            tile=tile,
+            resourceinstance=resource,
+            node_id=nodes["geo"].pk,
+            geom=Point(0, 0, srid=3857),
+        )
+        serialized_graph = deepcopy(
+            models.PublishedGraph.objects.get(
+                publication=graph.publication, language="en"
+            ).serialized_graph
+        )
+        return graph, nodes, relationship, geometry, serialized_graph
+
+    def test_restore_preserves_relationships_and_geometries(self):
+        graph, nodes, relationship, geometry, serialized = (
+            self.create_graph_with_dependents()
+        )
+        for serialized_node in serialized["nodes"]:
+            if serialized_node["nodeid"] in (str(nodes["other"].pk),):
+                serialized_node["name"] = "Renamed"
+        graph.restore_state_from_serialized_graph(serialized)
+
+        saved = models.ResourceXResource.objects.get(pk=relationship.pk)
+        self.assertEqual(saved.notes, "keep me")
+        self.assertEqual(saved.created, relationship.created)
+        self.assertEqual(saved.modified, relationship.modified)
+        self.assertTrue(models.GeoJSONGeometry.objects.filter(pk=geometry.pk).exists())
+        self.assertEqual(models.Node.objects.get(pk=nodes["other"].pk).name, "Renamed")
+
+    def test_promote_deletes_dependents_of_removed_nodes(self):
+        graph, nodes, relationship, geometry, _ = self.create_graph_with_dependents()
+        draft_graph = graph.create_draft_graph()
+        removed_keys = ("related", "geo", "nested")
+        for key in removed_keys:
+            draft_node = next(
+                node
+                for node in draft_graph.nodes.values()
+                if node.source_identifier_id == nodes[key].pk
+            )
+            draft_graph.delete_node(draft_node)
+        graph.promote_draft_graph_to_active_graph()
+
+        self.assertFalse(
+            models.Node.objects.filter(
+                pk__in=[nodes[key].pk for key in removed_keys]
+            ).exists()
+        )
+        self.assertFalse(
+            models.ResourceXResource.objects.filter(pk=relationship.pk).exists()
+        )
+        self.assertFalse(models.GeoJSONGeometry.objects.filter(pk=geometry.pk).exists())
+
+    def test_restore_handles_swapped_names_and_aliases(self):
+        graph, nodes, *_, serialized = self.create_graph_with_dependents()
+        first, second = (
+            n
+            for n in serialized["nodes"]
+            if n["nodeid"] in (str(nodes["related"].pk), str(nodes["geo"].pk))
+        )
+        for field in ("name", "alias"):
+            first[field], second[field] = second[field], first[field]
+        graph.restore_state_from_serialized_graph(serialized)
+
+        self.assertEqual(
+            models.Node.objects.get(pk=first["nodeid"]).alias, first["alias"]
+        )
+        self.assertEqual(
+            models.Node.objects.get(pk=second["nodeid"]).name, second["name"]
+        )
+
+    def test_restore_clears_stale_node_config(self):
+        graph, nodes, *_, serialized = self.create_graph_with_dependents()
+        node = next(
+            n for n in serialized["nodes"] if n["nodeid"] == str(nodes["other"].pk)
+        )
+        node["datatype"] = "boolean"
+        node["config"] = {
+            "i18n_properties": ["trueLabel", "falseLabel"],
+            "trueLabel": {"en": "Yes"},
+            "falseLabel": {"en": "No"},
+        }
+        models.Node.objects.filter(pk=nodes["other"].pk).update(
+            datatype="boolean", config={**node["config"], "defaultValue": True}
+        )
+        graph.restore_state_from_serialized_graph(serialized)
+
+        self.assertNotIn(
+            "defaultValue", models.Node.objects.get(pk=nodes["other"].pk).config
+        )
+
+    @mock.patch("arches.app.tasks.notify_completion")
+    def test_data_update_deletes_dependents_of_moved_nodes(self, _):
+        graph, nodes, relationship, geometry, serialized = (
+            self.create_graph_with_dependents()
+        )
+        updated = deepcopy(serialized)
+        for node in updated["nodes"]:
+            if node["nodeid"] in (str(nodes["related"].pk), str(nodes["geo"].pk)):
+                node["nodegroup_id"] = str(uuid.uuid4())
+        related_tile = models.TileModel.objects.create(
+            resourceinstance_id=relationship.from_resource_id,
+            nodegroup_id=nodes["related"].pk,
+            data={},
+        )
+        models.ResourceXResource.objects.filter(pk=relationship.pk).update(
+            tile=related_tile
+        )
+        unmoved_tile = models.TileModel.objects.create(
+            resourceinstance_id=relationship.from_resource_id,
+            nodegroup_id=nodes["other"].pk,
+            data={},
+        )
+        unmoved_relationship = models.ResourceXResource.objects.create(
+            from_resource_id=relationship.from_resource_id,
+            to_resource_id=relationship.to_resource_id,
+            tile=unmoved_tile,
+            node_id=nodes["nested"].pk,
+            created=relationship.created,
+            modified=relationship.modified,
+        )
+        models.ResourceInstance.objects.filter(pk=relationship.from_resource_id).update(
+            graph_publication_id=serialized["publication_id"]
+        )
+        update_resource_instance_data_based_on_graph_diff(
+            serialized, updated, self.test_users["admin"].pk
+        )
+
+        self.assertFalse(
+            models.ResourceXResource.objects.filter(pk=relationship.pk).exists()
+        )
+        self.assertFalse(models.GeoJSONGeometry.objects.filter(pk=geometry.pk).exists())
+        self.assertTrue(
+            models.ResourceXResource.objects.filter(pk=unmoved_relationship.pk).exists()
+        )
+
     @mock.patch("arches.app.search.search.SearchEngine.create_mapping")
     def test_saving_draft_graph_does_not_create_es_mapping(self, mocked_create_mapping):
         source_graph = Graph.objects.create_graph(
@@ -2260,10 +2475,14 @@ class DraftGraphTests(ArchesTestCase):
         nodegroup = updated_source_graph.get_nodegroups()[:1][0]
 
         GroupObjectPermission.objects.create(
-            group_id=1, content_object=nodegroup, permission_id=93
+            group_id=1,
+            content_object=nodegroup,
+            permission=Permission.objects.get(codename="write_nodegroup"),
         )
         UserObjectPermission.objects.create(
-            user_id=2, content_object=nodegroup, permission_id=94
+            user_id=2,
+            content_object=nodegroup,
+            permission=Permission.objects.get(codename="delete_nodegroup"),
         )
 
         # calling `*.objects.create()` does not set dirty flag
@@ -2879,8 +3098,8 @@ class DraftGraphTests(ArchesTestCase):
                 },
                 str(resource_instance_node.pk): {
                     "resourceId": str(resource.pk),
-                    "ontologyProperty": "",
-                    "inverseOntologyProperty": "",
+                    "relationship": "",
+                    "inverseRelationship": "",
                 },
             },
             sortorder=0,

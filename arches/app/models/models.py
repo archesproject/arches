@@ -22,10 +22,17 @@ from django.utils import translation
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 
+from arches.app.utils.deprecation import deprecated
 from arches.app.const import ExtensionType
 from arches.app.models.fields.i18n import I18n_TextField, I18n_JSONField
+from arches.app.models.fields.database_managed_fields import (
+    DatabaseManagedFieldsModelMixin,
+    DatabaseTimestampField,
+    NonPrimaryIdentityField,
+)
 from arches.app.models.mixins import SaveSupportsBlindOverwriteMixin
 from arches.app.models.query_expressions import UUID4
+from arches.app.models.querysets.graph import GraphModelQuerySet
 from arches.app.models.utils import (
     add_to_update_fields,
     format_file_into_sql,
@@ -209,6 +216,12 @@ class Concept(SaveSupportsBlindOverwriteMixin, models.Model):
     class Meta:
         managed = True
         db_table = "concepts"
+        permissions = (
+            (
+                "manage_rdm",
+                "Can manage the Reference Data Manager and controlled lists",
+            ),
+        )
 
 
 class DDataType(models.Model):
@@ -482,6 +495,8 @@ class FunctionXGraph(SaveSupportsBlindOverwriteMixin, models.Model):
 
 
 class GraphModel(SaveSupportsBlindOverwriteMixin, models.Model):
+    objects = GraphModelQuerySet.as_manager()
+
     graphid = models.UUIDField(primary_key=True, default=uuid.uuid4, db_default=UUID4())
     name = I18n_TextField(blank=True, null=True)
     description = I18n_TextField(blank=True, null=True)
@@ -764,6 +779,7 @@ class GraphModel(SaveSupportsBlindOverwriteMixin, models.Model):
     class Meta:
         managed = True
         db_table = "graphs"
+        permissions = (("manage_graphs", "Can use the Arches Designer"),)
 
         constraints = [
             # Can't use nulls_distinct=False yet (Postgres 15+ feature)
@@ -1451,10 +1467,15 @@ class ResourceXResource(SaveSupportsBlindOverwriteMixin, models.Model):
         db_table = "resource_x_resource"
 
 
-class ResourceInstance(SaveSupportsBlindOverwriteMixin, models.Model):
+class ResourceInstance(
+    DatabaseManagedFieldsModelMixin, SaveSupportsBlindOverwriteMixin, models.Model
+):
     resourceinstanceid = models.UUIDField(
         primary_key=True, blank=True, default=uuid.uuid4, db_default=UUID4()
     )
+    # Declared after the primary key: positional construction, e.g.
+    # Resource(resourceinstanceid), assigns arguments in field order.
+    id = NonPrimaryIdentityField(sequence_name="resource_instances_id_seq")
     graph = models.ForeignKey(
         GraphModel, blank=True, db_column="graphid", on_delete=models.CASCADE
     )
@@ -1468,7 +1489,7 @@ class ResourceInstance(SaveSupportsBlindOverwriteMixin, models.Model):
     name = I18n_TextField(blank=True, null=True, editable=False)
     descriptors = models.JSONField(blank=True, null=True, editable=False)
     legacyid = models.TextField(blank=True, unique=True, null=True, editable=False)
-    createdtime = models.DateTimeField(auto_now_add=True)
+    createdtime = DatabaseTimestampField()
     resource_instance_lifecycle_state = models.ForeignKey(
         blank=True,
         on_delete=models.PROTECT,
@@ -1486,11 +1507,18 @@ class ResourceInstance(SaveSupportsBlindOverwriteMixin, models.Model):
     principaluser = models.ForeignKey(
         User, on_delete=models.SET_NULL, blank=True, null=True, editable=False
     )
+    last_updated = DatabaseTimestampField()
 
     class Meta:
         managed = True
         db_table = "resource_instances"
-        permissions = (("no_access_to_resourceinstance", "No Access"),)
+        permissions = (
+            ("no_access_to_resourceinstance", "No Access"),
+            ("edit_resources", "Can use the resource editor"),
+            ("export_resources", "Can export search results"),
+            ("edit_system_settings", "Can edit system settings"),
+            ("review_resources", "Can review provisional edits"),
+        )
 
     def __str__(self):
         return f"{self.graph.name}: {self.name} ({self.pk})"
@@ -1554,6 +1582,7 @@ class ResourceInstance(SaveSupportsBlindOverwriteMixin, models.Model):
 
         kwargs = add_to_update_fields(kwargs, "resource_instance_lifecycle_state")
         kwargs = add_to_update_fields(kwargs, "graph_publication")
+        kwargs = add_to_update_fields(kwargs, "last_updated")
         super(ResourceInstance, self).save(**kwargs)
 
         if should_update_resource_instance_lifecycle_state:
@@ -1886,7 +1915,9 @@ class SearchExportHistory(SaveSupportsBlindOverwriteMixin, models.Model):
         db_table = "search_export_history"
 
 
-class TileModel(SaveSupportsBlindOverwriteMixin, models.Model):  # Tile
+class TileModel(
+    DatabaseManagedFieldsModelMixin, SaveSupportsBlindOverwriteMixin, models.Model
+):  # Tile
     """
     the data JSONField has this schema:
 
@@ -1952,6 +1983,9 @@ class TileModel(SaveSupportsBlindOverwriteMixin, models.Model):  # Tile
     tileid = models.UUIDField(
         primary_key=True, blank=True, default=uuid.uuid4, db_default=UUID4()
     )
+    # Declared after the primary key: positional construction, e.g.
+    # Resource(resourceinstanceid), assigns arguments in field order.
+    id = NonPrimaryIdentityField(sequence_name="tiles_id_seq")
     resourceinstance = models.ForeignKey(
         ResourceInstance, db_column="resourceinstanceid", on_delete=models.CASCADE
     )
@@ -1977,6 +2011,8 @@ class TileModel(SaveSupportsBlindOverwriteMixin, models.Model):  # Tile
     )
     sortorder = models.IntegerField(blank=True, null=True, default=0)
     provisionaledits = JSONField(blank=True, null=True, db_column="provisionaledits")
+    createdtime = DatabaseTimestampField()
+    last_updated = DatabaseTimestampField()
 
     class Meta:
         managed = True
@@ -2026,6 +2062,7 @@ class TileModel(SaveSupportsBlindOverwriteMixin, models.Model):  # Tile
         if not self.tileid:
             self.tileid = uuid.uuid4()
             kwargs = add_to_update_fields(kwargs, "tileid")
+        kwargs = add_to_update_fields(kwargs, "last_updated")
 
         # Query for this first instead of during a transaction rollback.
         nodegroup_alias = self.find_nodegroup_alias()
@@ -2136,11 +2173,13 @@ class FileValue(SaveSupportsBlindOverwriteMixin, models.Model):
         managed = False
         db_table = "values"
 
+    @deprecated
     def geturl(self):
         if self.value is not None:
             return self.value.url
         return ""
 
+    @deprecated
     def getname(self):
         if self.value is not None:
             return self.value.name
@@ -2700,6 +2739,12 @@ class SpatialView(models.Model):
     class Meta:
         managed = True
         db_table = "spatial_views"
+        permissions = (
+            (
+                "manage_application",
+                "Can administer map layers, spatial views and user preferences",
+            ),
+        )
         triggers = [
             pgtrigger.Trigger(
                 name="arches_update_spatial_views",

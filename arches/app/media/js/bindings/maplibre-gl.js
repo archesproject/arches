@@ -61,7 +61,7 @@ const initialize = function(element, valueAccessor, maplibregl) {
     });
 
     // prevents drag events from bubbling
-    $(element).mousedown(function(event) {
+    $(element).on('mousedown', function(event) {
         event.stopPropagation();
     });
 

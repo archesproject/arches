@@ -11,7 +11,8 @@ from django.contrib.postgres.fields import RangeOperators
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
-from django.db.models import Deferrable, Q
+from django.db.models import Deferrable, F, Q
+from django.db.models.functions import MD5
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 
@@ -376,7 +377,9 @@ class ListItem(models.Model):
         }
         return tile_value
 
-    def build_select_option(self):
+    def build_select_option(self, children_by_parent_id=None):
+        """Pass children_by_parent_id (items with prefetched labels, keyed by
+        parent_id) to build the tree without per-item queries."""
         labels = getattr(self, "list_item_labels", self.list_item_values.labels())
         best_label = self.find_best_label_from_set(labels)
         data = {
@@ -386,8 +389,12 @@ class ListItem(models.Model):
             "display_value": best_label,
             "sortorder": self.sortorder,
         }
+        if children_by_parent_id is None:
+            children = self.children.all()
+        else:
+            children = children_by_parent_id.get(self.pk, [])
         data["children"] = [
-            child.build_select_option() for child in self.children.all()
+            child.build_select_option(children_by_parent_id) for child in children
         ]
         return data
 
@@ -544,7 +551,11 @@ class ListItemValue(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["list_item", "value", "valuetype", "language"],
+                F("list_item"),
+                # Hash long notes to stay within PostgreSQL's B-tree entry limit.
+                MD5("value"),
+                F("valuetype"),
+                F("language"),
                 name="unique_item_value_valuetype_language",
                 violation_error_message=_(
                     "The same item value cannot be stored twice in the same language."
