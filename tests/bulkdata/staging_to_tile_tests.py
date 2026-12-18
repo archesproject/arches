@@ -13,6 +13,7 @@ from arches.app.etl_modules.staging_to_tile import (
 )
 from arches.app.models.models import (
     EditLog,
+    File,
     LoadEvent,
     LoadStaging,
     ResourceInstance,
@@ -186,6 +187,27 @@ class StagingToTileTests(ArchesTestCase):
         self._staging_record(tileid=tile_id, passes_validation=False)
         self._run()
         self.assertFalse(TileModel.objects.filter(tileid=tile_id).exists())
+
+    def test_records_of_removed_nodegroups_are_skipped(self):
+        file = File.objects.create(path="test.txt")
+        kept_tile_id = uuid.uuid4()
+        removed_tile_id = uuid.uuid4()
+        self._staging_record(tileid=kept_tile_id)
+        self._staging_record(
+            tileid=removed_tile_id,
+            nodegroup_id=None,
+            value={
+                str(uuid.uuid4()): {
+                    "value": [{"file_id": str(file.pk)}],
+                    "datatype": "file-list",
+                }
+            },
+        )
+        self._run()
+        self.assertTrue(TileModel.objects.filter(tileid=kept_tile_id).exists())
+        self.assertFalse(TileModel.objects.filter(tileid=removed_tile_id).exists())
+        file.refresh_from_db()
+        self.assertIsNone(file.tile_id)
 
     def test_tile_created_for_insert_operation(self):
         tile_id = uuid.uuid4()
