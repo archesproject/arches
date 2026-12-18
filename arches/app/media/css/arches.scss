@@ -3679,6 +3679,77 @@ div.dropdown-menu.open {
   z-index: 1000;
 }
 
+.graph-publish-modal {
+    display: flex;
+    flex-direction: column;
+    width: 64rem;
+    max-width: 90vw;
+}
+
+.graph-publish-modal-header {
+    padding-block-end: 1.4rem;
+    border-block-end: 1px solid #ddd;
+}
+
+.graph-publish-modal-title {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.graph-publish-modal-subtitle {
+    margin-block: 0.4rem 0;
+    color: #666;
+}
+
+.graph-publish-modal-intro {
+    margin-block: 1rem 0;
+}
+
+.graph-publish-modal-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding-block: 1.4rem;
+    border-block-end: 1px solid #ddd;
+}
+
+.graph-publish-modal-section-title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 600;
+}
+
+.graph-publish-modal-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin: 0;
+    font-weight: normal;
+    cursor: pointer;
+}
+
+.graph-publish-modal-option input {
+    margin-block-start: 0.3rem;
+}
+
+.graph-publish-modal-rules {
+    margin-block: 0.4rem 0;
+    padding-inline-start: 2rem;
+}
+
+.graph-publish-modal-hint {
+    margin: 0;
+    color: #666;
+}
+
+.graph-publish-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    padding-block-start: 1.4rem;
+}
+
 .loading-mask {
     position: fixed;
     background-color: #fafafa;
