@@ -125,22 +125,15 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
         restricted_ids = [res["_id"] for res in results["hits"]["hits"]]
         return restricted_ids
 
-    def get_permitted_resourceinstance_ids(
+    def get_granted_resourceinstance_ids(
         self,
         user: User,
         permission: str = "models.view_resourceinstance",
     ) -> QuerySet:
         """
-        Returns a single-column queryset of the resourceinstanceids `user` may
-        access via `permission`, either through an explicit user/group
-        permission or by being the principal user. A superuser may access
-        every resource.
+        Returns a single-column queryset of the resourceinstanceids `user` is
+        explicitly granted `permission` on, through a user or group permission.
         """
-        if user.is_superuser:
-            return ResourceInstance.objects.values("resourceinstanceid")
-        if user.is_anonymous:
-            return ResourceInstance.objects.none().values("resourceinstanceid")
-
         content_type = ContentType.objects.get_for_model(ResourceInstance)
         permission_ids = list(
             Permission.objects.filter(
@@ -161,7 +154,6 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
             content_type=content_type,
             permission_id__in=permission_ids,
         )
-        owned = ResourceInstance.objects.filter(principaluser_id=user.id)
 
         return (
             user_grants.annotate(
@@ -171,8 +163,28 @@ class ArchesDefaultDenyPermissionFramework(ArchesPermissionBase):
             group_grants.annotate(
                 resourceinstanceid=Cast("object_pk", UUIDField())
             ).values("resourceinstanceid"),
-            owned.values("resourceinstanceid"),
-            all=True,
+            all=False,
+        )
+
+    def get_permitted_resourceinstance_ids(
+        self,
+        user: User,
+        permission: str = "models.view_resourceinstance",
+    ) -> QuerySet:
+        """
+        Returns a single-column queryset of the resourceinstanceids `user` may
+        access via `permission`, either through an explicit user/group
+        permission or by being the principal user. A superuser may access
+        every resource.
+        """
+        if user.is_superuser:
+            return ResourceInstance.objects.values("resourceinstanceid")
+        if user.is_anonymous:
+            return ResourceInstance.objects.none().values("resourceinstanceid")
+
+        owned = ResourceInstance.objects.filter(principaluser_id=user.id)
+        return self.get_granted_resourceinstance_ids(user, permission).union(
+            owned.values("resourceinstanceid"), all=False
         )
 
     def _get_allowed_instances_from_db(
