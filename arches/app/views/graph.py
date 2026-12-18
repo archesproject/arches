@@ -796,22 +796,22 @@ class GraphPublicationView(View):
             return key
 
         top_keys_to_counts = Counter(get_top_key(key) for key in changed_nodes)
-        labels = []
+        branches = []
+        nodes = []
         for key in sorted(
             top_keys_to_counts, key=lambda key: changed_nodes[key]["path"]
         ):
             path = " > ".join(changed_nodes[key]["path"])
-            descendant_count = top_keys_to_counts[key] - 1
-            labels.append(
-                ngettext(
-                    "{path} (+{count} node)",
-                    "{path} (+{count} nodes)",
-                    descendant_count,
-                ).format(path=path, count=descendant_count)
-                if descendant_count
-                else path
-            )
-        return labels
+            node_count = top_keys_to_counts[key]
+            if node_count > 1:
+                branches.append(
+                    ngettext(
+                        "{path} ({count} node)", "{path} ({count} nodes)", node_count
+                    ).format(path=path, count=node_count)
+                )
+            else:
+                nodes.append(path)
+        return {"branches": branches, "nodes": nodes}
 
     def post(self, request, graphid):
         graph = Graph.objects.get(pk=graphid)

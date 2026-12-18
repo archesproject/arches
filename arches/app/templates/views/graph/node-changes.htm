@@ -1,24 +1,40 @@
 {% load i18n %}
-<!-- ko if: $data.removed.length || $data.added.length -->
+<!-- ko if: $data.removed.branches.length || $data.removed.nodes.length || $data.added.branches.length || $data.added.nodes.length -->
 <div style="display: flex; flex-direction: column; gap: 1rem;">
-    <!-- ko if: $data.removed.length -->
+    <!-- ko if: $data.removed.branches.length -->
     <div>
-        <i class="fa fa-minus-circle text-danger" aria-hidden="true"></i> {% trans "Removes these nodes" %}
-        <ul style="margin: 0.4rem 0 0; padding-inline-start: 2.4rem;" data-bind="foreach: $data.removed">
+        <i class="fa fa-minus-circle text-danger" aria-hidden="true"></i> {% trans "Removes these branches" %}
+        <ul style="margin: 0.4rem 0 0; padding-inline-start: 2.4rem;" data-bind="foreach: $data.removed.branches">
             <li data-bind="text: $data"></li>
         </ul>
     </div>
     <!-- /ko -->
-    <!-- ko if: $data.added.length -->
+    <!-- ko if: $data.removed.nodes.length -->
+    <div>
+        <i class="fa fa-minus-circle text-danger" aria-hidden="true"></i> {% trans "Removes these nodes" %}
+        <ul style="margin: 0.4rem 0 0; padding-inline-start: 2.4rem;" data-bind="foreach: $data.removed.nodes">
+            <li data-bind="text: $data"></li>
+        </ul>
+    </div>
+    <!-- /ko -->
+    <!-- ko if: $data.added.branches.length -->
+    <div>
+        <i class="fa fa-plus-circle text-success" aria-hidden="true"></i> {% trans "Adds these branches" %}
+        <ul style="margin: 0.4rem 0 0; padding-inline-start: 2.4rem;" data-bind="foreach: $data.added.branches">
+            <li data-bind="text: $data"></li>
+        </ul>
+    </div>
+    <!-- /ko -->
+    <!-- ko if: $data.added.nodes.length -->
     <div>
         <i class="fa fa-plus-circle text-success" aria-hidden="true"></i> {% trans "Adds these nodes" %}
-        <ul style="margin: 0.4rem 0 0; padding-inline-start: 2.4rem;" data-bind="foreach: $data.added">
+        <ul style="margin: 0.4rem 0 0; padding-inline-start: 2.4rem;" data-bind="foreach: $data.added.nodes">
             <li data-bind="text: $data"></li>
         </ul>
     </div>
     <!-- /ko -->
 </div>
 <!-- /ko -->
-<!-- ko ifnot: $data.removed.length || $data.added.length -->
+<!-- ko ifnot: $data.removed.branches.length || $data.removed.nodes.length || $data.added.branches.length || $data.added.nodes.length -->
 <div>{% trans "No nodes are added or removed." %}</div>
 <!-- /ko -->

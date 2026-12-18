@@ -307,8 +307,12 @@ class ModelHistoryViewTests(TestCase):
             url, {"publication_id": str(self.graph.publication_id)}
         )
 
-        self.assertEqual(draft_response.json(), {"removed": [], "added": []})
-        self.assertEqual(version_response.json(), {"removed": [], "added": []})
+        no_changes = {
+            "removed": {"branches": [], "nodes": []},
+            "added": {"branches": [], "nodes": []},
+        }
+        self.assertEqual(draft_response.json(), no_changes)
+        self.assertEqual(version_response.json(), no_changes)
 
 
 class NodeChangesTests(SimpleTestCase):
@@ -370,5 +374,7 @@ class NodeChangesTests(SimpleTestCase):
             {key: node for key, node in draft_nodes.items() if key not in live_nodes}
         )
 
-        self.assertEqual(removed, ["Name > Note", "Production (+3 nodes)"])
-        self.assertEqual(added, ["Acquisition (+2 nodes)"])
+        self.assertEqual(
+            removed, {"branches": ["Production (4 nodes)"], "nodes": ["Name > Note"]}
+        )
+        self.assertEqual(added, {"branches": ["Acquisition (3 nodes)"], "nodes": []})
