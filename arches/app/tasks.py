@@ -8,7 +8,7 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.core import management
 from django.core.exceptions import ObjectDoesNotExist
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import F, Q
 from django.http import HttpRequest
 from django.utils import timezone
@@ -768,28 +768,14 @@ def update_resource_instance_data_based_on_graph_diff(
             ).exists():
                 initial_graphs[None] = updated_graph
 
-            # delete tiles whose nodegroups are not in the updated graph
             updated_nodegroup_ids = {
                 nodegroup["nodegroupid"] for nodegroup in updated_graph["nodegroups"]
             }
-            models.TileModel.objects.filter(
-                resourceinstance__in=outdated_resource_instances
-            ).exclude(nodegroup_id__in=updated_nodegroup_ids).delete()
-
-            # delete tiles whose parent tile's nodegroup_id does not match the expected parent nodegroup_id
-            models.TileModel.objects.filter(
-                parenttile__isnull=False,
-                resourceinstance__in=outdated_resource_instances,
-            ).filter(
-                ~Q(parenttile__nodegroup_id=F("nodegroup__parentnodegroup_id"))
-            ).delete()
-
             updated_node_ids_to_default_values = {
                 node["nodeid"]: (node.get("config") or {}).get("defaultValue")
                 for node in updated_graph["nodes"]
             }
 
-            # add/remove nodes and change default values
             for initial_publication_id, initial_graph in initial_graphs.items():
                 resource_instances = models.ResourceInstance.objects.filter(
                     graph_id=updated_graph["graphid"],
@@ -800,8 +786,6 @@ def update_resource_instance_data_based_on_graph_diff(
                     node["nodeid"]: (node.get("config") or {}).get("defaultValue")
                     for node in initial_graph["nodes"]
                 }
-
-                # delete relationships and geometries of nodes that moved to a different nodegroup
                 initial_node_ids_to_nodegroup_ids = {
                     node["nodeid"]: node["nodegroup_id"]
                     for node in initial_graph["nodes"]
@@ -813,61 +797,80 @@ def update_resource_instance_data_based_on_graph_diff(
                     and node["nodegroup_id"]
                     != initial_node_ids_to_nodegroup_ids[node["nodeid"]]
                 ]
-                for dependent_model in (
-                    models.ResourceXResource,
-                    models.GeoJSONGeometry,
-                ):
-                    dependent_model.objects.filter(
-                        node_id__in=moved_node_ids,
-                        tile__resourceinstance__in=resource_instances,
+
+                with transaction.atomic():
+                    # delete tiles whose nodegroups are not in the updated graph
+                    models.TileModel.objects.filter(
+                        resourceinstance__in=resource_instances
+                    ).exclude(nodegroup_id__in=updated_nodegroup_ids).delete()
+
+                    # delete tiles whose parent tile's nodegroup_id does not match the expected parent nodegroup_id
+                    models.TileModel.objects.filter(
+                        parenttile__isnull=False,
+                        resourceinstance__in=resource_instances,
+                    ).filter(
+                        ~Q(parenttile__nodegroup_id=F("nodegroup__parentnodegroup_id"))
                     ).delete()
 
-                for tile in models.TileModel.objects.filter(
-                    resourceinstance__in=resource_instances
-                ).iterator():
-                    original_data = dict(tile.data)
-                    original_provisional_edits = copy.deepcopy(tile.provisionaledits)
-                    updated_node_ids = [
-                        node["nodeid"]
-                        for node in updated_graph["nodes"]
-                        if node["nodegroup_id"] == str(tile.nodegroup_id)
-                        and node["datatype"] != "semantic"
-                    ]
+                    # delete relationships and geometries of nodes that moved to a different nodegroup
+                    for dependent_model in (
+                        models.ResourceXResource,
+                        models.GeoJSONGeometry,
+                    ):
+                        dependent_model.objects.filter(
+                            node_id__in=moved_node_ids,
+                            tile__resourceinstance__in=resource_instances,
+                        ).delete()
 
-                    # delete nodes not in updated graph
-                    for node_id in list(tile.data.keys()):
-                        if node_id not in updated_node_ids:
-                            del tile.data[node_id]
-                    for provisional_edit in (tile.provisionaledits or {}).values():
-                        provisional_edit["value"] = {
-                            node_id: value
-                            for node_id, value in provisional_edit["value"].items()
-                            if node_id in updated_node_ids
-                        }
-
-                    # add nodes that only exist in updated graph
-                    # or update nodes default value if changed
-                    for node_id in updated_node_ids:
-                        initial_default_value = initial_node_ids_to_default_values.get(
-                            node_id
+                    # add/remove nodes and change default values
+                    for tile in models.TileModel.objects.filter(
+                        resourceinstance__in=resource_instances
+                    ).iterator():
+                        original_data = dict(tile.data)
+                        original_provisional_edits = copy.deepcopy(
+                            tile.provisionaledits
                         )
+                        updated_node_ids = [
+                            node["nodeid"]
+                            for node in updated_graph["nodes"]
+                            if node["nodegroup_id"] == str(tile.nodegroup_id)
+                            and node["datatype"] != "semantic"
+                        ]
 
-                        if (
-                            node_id not in tile.data.keys()
-                            or tile.data[node_id] == initial_default_value
-                        ):
-                            tile.data[node_id] = updated_node_ids_to_default_values.get(
-                                node_id
+                        # delete nodes not in updated graph
+                        for node_id in list(tile.data.keys()):
+                            if node_id not in updated_node_ids:
+                                del tile.data[node_id]
+                        for provisional_edit in (tile.provisionaledits or {}).values():
+                            provisional_edit["value"] = {
+                                node_id: value
+                                for node_id, value in provisional_edit["value"].items()
+                                if node_id in updated_node_ids
+                            }
+
+                        # add nodes that only exist in updated graph
+                        # or update nodes default value if changed
+                        for node_id in updated_node_ids:
+                            initial_default_value = (
+                                initial_node_ids_to_default_values.get(node_id)
                             )
 
-                    if (
-                        tile.data != original_data
-                        or tile.provisionaledits != original_provisional_edits
-                    ):
-                        tile.save()
+                            if (
+                                node_id not in tile.data.keys()
+                                or tile.data[node_id] == initial_default_value
+                            ):
+                                tile.data[node_id] = (
+                                    updated_node_ids_to_default_values.get(node_id)
+                                )
 
-                # update resource_instance publication_id
-                resource_instances.update(graph_publication_id=publication_id)
+                        if (
+                            tile.data != original_data
+                            or tile.provisionaledits != original_provisional_edits
+                        ):
+                            tile.save()
+
+                    # update resource_instance publication_id
+                    resource_instances.update(graph_publication_id=publication_id)
         finally:
             with connection.cursor() as cursor:
                 cursor.execute(

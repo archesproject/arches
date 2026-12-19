@@ -672,6 +672,38 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
             {str(self.string_node_id): "PROVISIONAL"},
         )
 
+    @patch("arches.app.tasks.notify_completion")
+    def test_a_failed_update_leaves_its_resources_untouched(self, mock_notify):
+        resource_instance = models.ResourceInstance.objects.create(
+            graph=self.test_graph
+        )
+        original_publication_id = resource_instance.graph_publication_id
+        orphaned_tile = models.TileModel.objects.create(
+            resourceinstance=resource_instance,
+            nodegroup=models.NodeGroup.objects.create(),
+            data={},
+            sortorder=0,
+        )
+        models.TileModel.objects.create(
+            resourceinstance=resource_instance,
+            nodegroup_id=models.Node.objects.get(pk=self.concept_node_id).nodegroup_id,
+            data={str(uuid.uuid4()): "DUMMY DATA"},
+            sortorder=0,
+        )
+        self.test_graph.publish()
+
+        with patch.object(models.TileModel, "save", side_effect=Exception):
+            update_resource_instance_data_based_on_graph_diff(
+                publication_id=self.test_graph.publication_id,
+                user_id=self.user.pk,
+            )
+
+        resource_instance.refresh_from_db()
+        self.assertEqual(
+            resource_instance.graph_publication_id, original_publication_id
+        )
+        self.assertTrue(models.TileModel.objects.filter(pk=orphaned_tile.pk).exists())
+
 
 class ExportExcelDataTaskTests(ArchesTestCase):
     @classmethod
