@@ -1,10 +1,3 @@
-"""Squashes the core migrations added for the Arches 8.2 release.
-
-The replaced migration files have been removed. `replaces` must stay: it lets
-databases that already applied all of them mark this one as applied, and
-remaps dependencies on the old names (e.g. from other packages) to this one.
-"""
-
 import json
 import logging
 import re
@@ -1402,25 +1395,6 @@ def remove_empty_node_default_values(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
-    replaces = [
-        ("models", "12548_remove_whitespace_from_db_function"),
-        ("models", "12587_move_default_value_to_node_config"),
-        ("models", "12778_add_loadstaging_index"),
-        ("models", "12779_add_multicard_resource_descriptor"),
-        ("models", "12913_migrate_to_maplibre"),
-        ("models", "12913_remove_geocoders"),
-        ("models", "13001_spatialview_dbroles"),
-        ("models", "12773_fix_relational_view_node_naming"),
-        ("models", "12946_refresh_transaction_resource_relationships"),
-        ("models", "12946_arches_json_importer"),
-        ("models", "12903_relationship_source_node_config"),
-        ("models", "12751_widget_uneditable_config"),
-        ("models", "13002_tile_and_resource_row_metadata"),
-        ("models", "13064_reference_datatype_relational_views"),
-        ("models", "13155_role_permissions"),
-        ("models", "12587_remove_empty_node_default_values"),
-    ]
 
     dependencies = [
         ("models", "12586_tile_cardinality_check"),
