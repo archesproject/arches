@@ -670,6 +670,65 @@ class LabelBasedGraph_FromResourceTests(TestCase):
             },
         )
 
+    def test_does_not_load_parent_tiles(
+        self, mock_Node, mock_NodeGroup, mock_PublishedGraph
+    ):
+        mock_PublishedGraph.objects.get.return_value.serialized_graph = {
+            "nodes": JSONDeserializer().deserialize(
+                JSONSerializer().serialize([self.string_node, self.grouping_node])
+            ),
+            "edges": [
+                {
+                    "domainnode_id": str(self.grouping_node.pk),
+                    "rangenode_id": str(self.string_node.pk),
+                }
+            ],
+        }
+        mock_NodeGroup.objects.filter.return_value.values.return_value = [
+            {"nodegroupid": self.grouping_tile.nodegroup_id, "cardinality": "n"},
+            {"nodegroupid": self.string_tile.nodegroup_id, "cardinality": "n"},
+        ]
+
+        grouping_tiles = [
+            models.TileModel(data={}, nodegroup_id=str(self.grouping_node.pk))
+            for _ in range(2)
+        ]
+        self.test_resource.tiles.extend(grouping_tiles)
+        child_tiles = [
+            models.TileModel(
+                data={
+                    str(self.string_node.pk): {
+                        "en": {"value": f"value_{i}", "direction": "ltr"}
+                    }
+                },
+                nodegroup_id=str(self.string_node.pk),
+                parenttile_id=grouping_tiles[i % 2].pk,
+            )
+            for i in range(10)
+        ]
+        self.test_resource.tiles.extend(child_tiles)
+
+        with mock.patch.object(
+            models.TileModel, "parenttile", new_callable=mock.PropertyMock
+        ) as mock_parenttile:
+            label_based_graph = LabelBasedGraph.from_resource(
+                resource=self.test_resource, compact=False, hide_empty_nodes=False
+            )
+
+        mock_parenttile.assert_not_called()
+        self.assertEqual(
+            [
+                [child[TILE_ID_KEY] for child in grouping[self.string_node.name]]
+                for grouping in label_based_graph[self.RESOURCE_KEY][
+                    self.grouping_node.name
+                ]
+            ],
+            [
+                [str(tile.pk) for tile in child_tiles[0::2]],
+                [str(tile.pk) for tile in child_tiles[1::2]],
+            ],
+        )
+
     def test_finds_tiles_without_comparing_every_pair_of_tiles(
         self, mock_Node, mock_NodeGroup, mock_PublishedGraph
     ):

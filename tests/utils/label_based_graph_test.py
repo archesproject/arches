@@ -11,6 +11,7 @@ from arches.app.models.resource import Resource
 from arches.app.utils.label_based_graph import (
     LabelBasedGraph,
     LabelBasedNode,
+    NodeTileIndex,
     NODE_ID_KEY,
     TILE_ID_KEY,
     VALUE_KEY,
@@ -210,6 +211,70 @@ class LabelBasedGraphTests(TestCase):
                 tile=mock.Mock(nodegroup_id=1), node_ids_to_tiles_reference=mock.Mock()
             )
             mock__build_graph.assert_called_once()
+
+
+class NodeTileIndexTests(TestCase):
+    def setUp(self):
+        self.node_id = "node_id"
+        self.parent_tile = models.TileModel(data={})
+        self.child_tile = models.TileModel(data={}, parenttile=self.parent_tile)
+        self.other_tile = models.TileModel(data={})
+
+    def test_returns_input_tile_when_no_tile_holds_node(self):
+        index = NodeTileIndex({})
+
+        self.assertEqual(
+            index.get_tile_and_child_tiles(self.node_id, self.parent_tile),
+            [self.parent_tile],
+        )
+
+    def test_returns_tile_and_child_tiles_in_original_order(self):
+        index = NodeTileIndex(
+            {self.node_id: [self.child_tile, self.other_tile, self.parent_tile]}
+        )
+
+        self.assertEqual(
+            index.get_tile_and_child_tiles(self.node_id, self.parent_tile),
+            [self.child_tile, self.parent_tile],
+        )
+
+    def test_returns_no_tiles_when_input_tile_is_not_indexed(self):
+        index = NodeTileIndex({self.node_id: [self.other_tile]})
+
+        self.assertEqual(
+            index.get_tile_and_child_tiles(self.node_id, self.parent_tile), []
+        )
+
+    def test_compares_unsaved_input_tile_by_identity(self):
+        unsaved_tile = models.TileModel(tileid=None, data={})
+        unsaved_child_tile = models.TileModel(data={}, parenttile=unsaved_tile)
+        other_unsaved_tile = models.TileModel(tileid=None, data={})
+        index = NodeTileIndex(
+            {self.node_id: [other_unsaved_tile, unsaved_tile, unsaved_child_tile]}
+        )
+
+        self.assertEqual(
+            index.get_tile_and_child_tiles(self.node_id, unsaved_tile),
+            [unsaved_tile, unsaved_child_tile],
+        )
+
+    def test_matches_string_parent_tile_id_to_uuid_tile_id(self):
+        child_tile = models.TileModel(data={}, parenttile_id=str(self.parent_tile.pk))
+        index = NodeTileIndex({self.node_id: [self.parent_tile, child_tile]})
+
+        self.assertEqual(
+            index.get_tile_and_child_tiles(self.node_id, self.parent_tile),
+            [self.parent_tile, child_tile],
+        )
+
+    def test_matches_uuid_parent_tile_id_to_string_tile_id(self):
+        parent_tile = models.TileModel(tileid=str(self.parent_tile.pk), data={})
+        index = NodeTileIndex({self.node_id: [parent_tile, self.child_tile]})
+
+        self.assertEqual(
+            index.get_tile_and_child_tiles(self.node_id, parent_tile),
+            [parent_tile, self.child_tile],
+        )
 
 
 @mock.patch("arches.app.utils.label_based_graph.models.NodeGroup")
@@ -572,6 +637,58 @@ class LabelBasedGraph_FromResourceTests(TestCase):
                 self.grouping_node.name: [
                     {self.string_node.name: ["first_a", "first_b"]},
                     {self.string_node.name: ["second_a"]},
+                ]
+            },
+        )
+
+    def test_does_not_load_parent_tiles(self, mock_Node, mock_NodeGroup):
+        nodes_by_id = {
+            str(self.grouping_node.pk): self.grouping_node,
+            str(self.string_node.pk): self.string_node,
+        }
+        mock_Node.objects.get.side_effect = lambda pk: nodes_by_id[str(pk)]
+        mock_NodeGroup.objects.filter.return_value.values.return_value = [
+            {"nodegroupid": self.grouping_tile.nodegroup_id, "cardinality": "n"},
+            {"nodegroupid": self.string_tile.nodegroup_id, "cardinality": "n"},
+        ]
+
+        self.grouping_node.get_direct_child_nodes = mock.Mock(
+            return_value=[self.string_node]
+        )
+        self.string_node.get_direct_child_nodes = mock.Mock(return_value=[])
+
+        grouping_tiles = [
+            models.TileModel(data={}, nodegroup_id=str(self.grouping_node.pk))
+            for _ in range(2)
+        ]
+        self.test_resource.tiles.extend(grouping_tiles)
+        for i in range(10):
+            self.test_resource.tiles.append(
+                models.TileModel(
+                    data={
+                        str(self.string_node.pk): {
+                            "en": {"value": f"value_{i}", "direction": "ltr"}
+                        }
+                    },
+                    nodegroup_id=str(self.string_node.pk),
+                    parenttile_id=grouping_tiles[i % 2].pk,
+                )
+            )
+
+        with mock.patch.object(
+            models.TileModel, "parenttile", new_callable=mock.PropertyMock
+        ) as mock_parenttile:
+            label_based_graph = LabelBasedGraph.from_resource(
+                resource=self.test_resource, compact=True, hide_empty_nodes=False
+            )
+
+        mock_parenttile.assert_not_called()
+        self.assertEqual(
+            label_based_graph,
+            {
+                self.grouping_node.name: [
+                    {self.string_node.name: [f"value_{i}" for i in range(0, 10, 2)]},
+                    {self.string_node.name: [f"value_{i}" for i in range(1, 10, 2)]},
                 ]
             },
         )

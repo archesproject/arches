@@ -429,15 +429,12 @@ class LabelBasedGraph(object):
         datatype_factory,
         node_ids_to_serialized_nodes,
         edge_domain_node_ids_to_range_nodes,
-        node_tile_index=None,
+        node_tile_index,
     ):
-        if node_tile_index is None:
-            node_tile_index = NodeTileIndex(node_ids_to_tiles_reference)
-
         for associated_tile in node_tile_index.get_tile_and_child_tiles(
             input_node["nodeid"], input_tile
         ):
-            parent_tile = associated_tile.parenttile
+            parent_tile_id = associated_tile.parenttile_id
 
             if (
                 cls.is_valid_semantic_node(
@@ -464,7 +461,7 @@ class LabelBasedGraph(object):
                 )
 
                 if not parent_tree:  # if top node and
-                    if not parent_tile:  # if not top node in separate card
+                    if not parent_tile_id:  # if not top node in separate card
                         parent_tree = label_based_node
                 else:
                     parent_tree.child_nodes.append(label_based_node)
