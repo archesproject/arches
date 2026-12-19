@@ -11,9 +11,7 @@ from tests.base_test import ArchesTestCase
 # these tests can be run from the command line via
 # python manage.py test tests.models.remove_empty_node_default_values_tests --settings="tests.test_settings"
 
-migration = importlib.import_module(
-    "arches.app.models.migrations.12587_remove_empty_node_default_values"
-)
+migration = importlib.import_module("arches.app.models.migrations.8_2_0_migrations")
 
 
 class RemoveEmptyNodeDefaultValuesTests(ArchesTestCase):
