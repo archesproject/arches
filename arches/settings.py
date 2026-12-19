@@ -310,7 +310,7 @@ LANGUAGES = [
     # ("de", _("German")),
     ("en", _noop("English")),
     # ("en-gb", _("British English")),
-    ("es", _noop("Spanish")),
+    # ("es", _noop("Spanish")),
     # ("ar", _("Arabic")),
 ]
 
