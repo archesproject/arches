@@ -2,6 +2,7 @@ import json
 import logging
 from http import HTTPStatus
 
+from django.db import connections
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.contrib.auth.models import Group, User
@@ -63,6 +64,20 @@ class GraphPublicationViewTests(TestCase):
         mock_update.assert_called_once()
         mock_publish.assert_called_once_with(notes="Some notes", user=self.user)
         mock_update_resource_instance_data.assert_not_called()
+
+    def test_update_resources_is_refused_while_an_update_runs(self):
+        worker_connection = connections.create_connection("default")
+        with worker_connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_lock(hashtext(%s))", [str(self.graph.pk)]
+            )
+
+        response = self.client.post(
+            reverse("update_resource_instance_data", args=[self.graph.pk])
+        )
+        worker_connection.close()
+
+        self.assertEqual(response.status_code, HTTPStatus.CONFLICT)
 
     @patch("arches.app.views.graph.logger")
     @patch("arches.app.views.graph.Graph.objects.get")
@@ -251,6 +266,22 @@ class ModelHistoryViewTests(TestCase):
             models.GraphXPublishedGraph.objects.filter(
                 pk=self.graph.publication_id
             ).exists()
+        )
+
+    def test_history_shows_an_update_in_progress_while_one_runs(self):
+        url = reverse("model_history", args=[self.graph.pk])
+        worker_connection = connections.create_connection("default")
+        with worker_connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_lock(hashtext(%s))", [str(self.graph.pk)]
+            )
+
+        self.assertTrue(
+            self.client.get(url).context["resource_instance_data_update_in_progress"]
+        )
+        worker_connection.close()
+        self.assertFalse(
+            self.client.get(url).context["resource_instance_data_update_in_progress"]
         )
 
     def test_restore_keeps_live_settings_without_rewriting_other_languages(self):

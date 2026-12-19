@@ -123,10 +123,12 @@ function showUpdateResourceDataAlert() {
         arches.translations.confirmGraphResourceDataUpdate['text'],
         function(){/* cancel */},
         function(){
+            viewModel.loading(true);
             $.ajax({
                 type: "POST",
                 url: arches.urls.update_resource_instance_data(viewModel.graphid()),
                 success: function(response) {
+                    viewModel.loading(false);
                     viewModel.alert(new AlertViewModel(
                         'ep-alert-blue',
                         response['title'],
@@ -136,6 +138,7 @@ function showUpdateResourceDataAlert() {
                     ));
                 },
                 error: function(response) {
+                    viewModel.loading(false);
                     viewModel.alert(new JsonErrorAlertViewModel(
                         'ep-alert-red',
                         response.responseJSON,

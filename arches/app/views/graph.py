@@ -45,6 +45,7 @@ from arches.app.utils import task_management
 from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializer
 from arches.app.utils.response import JSONResponse, JSONErrorResponse
 from arches.app.utils.update_resource_instance_data_based_on_graph_diff import (
+    resource_instance_data_update_in_progress,
     update_resource_instance_data_based_on_graph_diff,
 )
 from arches.app.models import models
@@ -942,6 +943,14 @@ class GraphPublicationView(View):
                 )
 
         elif self.action == "update_resource_instance_data":
+            if resource_instance_data_update_in_progress(source_graph.pk):
+                return JSONErrorResponse(
+                    _("Update already in progress"),
+                    _(
+                        "These resources are already being updated. You will be notified when it is done."
+                    ),
+                    status=HTTPStatus.CONFLICT,
+                )
             try:
                 update_resource_instance_data_based_on_graph_diff(
                     publication_id=source_graph.publication_id,
@@ -1075,6 +1084,9 @@ class ModelHistoryView(GraphBaseView):
                 graph_id=graphid, graph_publication__isnull=True
             ).count(),
             newer_resource_instance_count=newer_resource_instance_count,
+            resource_instance_data_update_in_progress=resource_instance_data_update_in_progress(
+                graphid
+            ),
         )
         context["nav"]["title"] = self.graph.name
         context["nav"]["help"] = {

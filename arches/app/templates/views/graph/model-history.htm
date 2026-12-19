@@ -30,6 +30,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
     <button
         class="btn btn-sm btn-warning btn-labeled fa fa-refresh"
         data-bind="click: showUpdateResourceDataAlert"
+        {% if resource_instance_data_update_in_progress %}disabled{% endif %}
     >
         <span>{% trans "Update Resources" %}</span>
     </button>
@@ -76,6 +77,11 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
                     {{ outdated_resource_instance_count }} resources are not on the current version of this Graph and cannot be edited until they are updated.
                 {% endblocktrans %}
             </p>
+            {% if resource_instance_data_update_in_progress %}
+            <p style="margin: 0.5rem 0 0; font-weight: 600;">
+                {% trans "An update of these resources is in progress. You will be notified when it is done." %}
+            </p>
+            {% endif %}
             {% if newer_resource_instance_count %}
             <p style="margin: 0.5rem 0 0; font-weight: 600;">
                 {% blocktrans count newer_resource_instance_count as newer_resource_instance_count %}

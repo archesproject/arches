@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import connection, transaction
 
 import arches.app.utils.task_management as task_management
 import arches.app.tasks as tasks
@@ -15,3 +15,12 @@ def update_resource_instance_data_based_on_graph_diff(
         )
     else:
         raise task_management.CeleryNotAvailableError()
+
+
+def resource_instance_data_update_in_progress(graph_id):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(hashtext(%s))", [str(graph_id)])
+        if cursor.fetchone()[0]:
+            cursor.execute("SELECT pg_advisory_unlock(hashtext(%s))", [str(graph_id)])
+            return False
+    return True

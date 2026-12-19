@@ -1,9 +1,11 @@
 import uuid
 
+from django.db import connections
 from django.test import TestCase
 from unittest.mock import patch
 from django.contrib.auth.models import User
 from arches.app.utils.update_resource_instance_data_based_on_graph_diff import (
+    resource_instance_data_update_in_progress,
     update_resource_instance_data_based_on_graph_diff,
 )
 
@@ -44,3 +46,13 @@ class UpdateResourceInstanceDataBasedOnGraphDiffTest(TestCase):
             "Celery is not available. Please check your configuration.",
         )
         mock_check_celery.assert_called_once()
+
+    def test_update_in_progress_while_another_connection_holds_the_graph_lock(self):
+        graph_id = uuid.uuid4()
+        worker_connection = connections.create_connection("default")
+        with worker_connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_lock(hashtext(%s))", [str(graph_id)])
+
+        self.assertTrue(resource_instance_data_update_in_progress(graph_id))
+        worker_connection.close()
+        self.assertFalse(resource_instance_data_update_in_progress(graph_id))
