@@ -345,12 +345,15 @@ class NodeChangesTests(SimpleTestCase):
                     ("root", "Root", None, None),
                     ("a", "Name", "a", "root"),
                     ("a2", "Note", "a", "a"),
+                    ("e", "Name Type", "e", "a"),
+                    ("e1", "Language", "e", "e"),
+                    ("e2", "Script", "e", "e"),
                     ("b", "Production", "b", "root"),
                     ("b1", "Date", "b", "b"),
                     ("c", "Event", "c", "b"),
                     ("c1", "Place", "c", "c"),
                 ],
-                [("a", None), ("b", None), ("c", "b")],
+                [("a", None), ("e", "a"), ("b", None), ("c", "b")],
             )
         )
         draft_nodes = GraphPublicationView.get_nodes_by_key(
@@ -375,6 +378,10 @@ class NodeChangesTests(SimpleTestCase):
         )
 
         self.assertEqual(
-            removed, {"branches": ["Production (4 nodes)"], "nodes": ["Name > Note"]}
+            removed,
+            {
+                "branches": ["Name Type (3 nodes), under Name", "Production (4 nodes)"],
+                "nodes": ["Note, under Name"],
+            },
         )
         self.assertEqual(added, {"branches": ["Acquisition (3 nodes)"], "nodes": []})

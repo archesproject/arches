@@ -801,16 +801,20 @@ class GraphPublicationView(View):
         for key in sorted(
             top_keys_to_counts, key=lambda key: changed_nodes[key]["path"]
         ):
-            path = " > ".join(changed_nodes[key]["path"])
+            *ancestor_names, label = changed_nodes[key]["path"]
             node_count = top_keys_to_counts[key]
             if node_count > 1:
-                branches.append(
-                    ngettext(
-                        "{path} ({count} node)", "{path} ({count} nodes)", node_count
-                    ).format(path=path, count=node_count)
+                label = ngettext(
+                    "{name} ({count} node)", "{name} ({count} nodes)", node_count
+                ).format(name=label, count=node_count)
+            if ancestor_names:
+                label = _("{name}, under {location}").format(
+                    name=label, location=" > ".join(ancestor_names)
                 )
+            if node_count > 1:
+                branches.append(label)
             else:
-                nodes.append(path)
+                nodes.append(label)
         return {"branches": branches, "nodes": nodes}
 
     def post(self, request, graphid):
