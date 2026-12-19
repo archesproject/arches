@@ -4802,7 +4802,7 @@ msgstr "کەوانەکان"
 #: extensions/vue_components/templates/index.htm:83
 #, python-format
 msgid "Arches | %(version)s"
-msgstr "کەوانەکان | %(وەشان)ەکان"
+msgstr "کەوانەکان | %(version)s"
 
 #: app/templates/index.htm:103
 #: extensions/controlled_lists/templates/index.htm:88
@@ -4912,7 +4912,7 @@ msgstr ""
 #: extensions/vue_components/templates/index.htm:189
 #, python-format
 msgid "Arches %(version)s"
-msgstr "کەوانەکان %(وەشان)s"
+msgstr "کەوانەکان %(version)s"
 
 #: app/templates/index.htm:214 app/templates/index.htm:226
 #: app/templates/index.htm:238
@@ -8332,7 +8332,7 @@ msgstr "یەکسانبوونی وەرزەکان"
 #: app/templates/javascript.htm:784
 #, python-brace-format
 msgid "${total} date values"
-msgstr "${کۆی گشتی} بەهاکانی بەروار"
+msgstr "${total} بەهاکانی بەروار"
 
 #: app/templates/javascript.htm:785
 msgid "Select Widgets"
