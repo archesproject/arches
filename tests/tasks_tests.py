@@ -673,6 +673,39 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
         )
 
     @patch("arches.app.tasks.notify_completion")
+    def test_stops_when_the_graph_has_a_newer_version(self, mock_notify):
+        removed_node_id = str(uuid.uuid4())
+        resource_instance = models.ResourceInstance.objects.create(
+            graph=self.test_graph
+        )
+        original_publication_id = resource_instance.graph_publication_id
+        tile = models.TileModel.objects.create(
+            resourceinstance=resource_instance,
+            nodegroup_id=models.Node.objects.get(pk=self.concept_node_id).nodegroup_id,
+            data={str(self.string_node_id): None, removed_node_id: "DUMMY DATA"},
+            sortorder=0,
+        )
+        self.test_graph.publish()
+        replaced_publication_id = self.test_graph.publication_id
+        self.test_graph.publish()
+
+        update_resource_instance_data_based_on_graph_diff(
+            publication_id=replaced_publication_id,
+            user_id=self.user.pk,
+        )
+
+        resource_instance.refresh_from_db()
+        tile.refresh_from_db()
+        self.assertEqual(
+            resource_instance.graph_publication_id, original_publication_id
+        )
+        self.assertIn(removed_node_id, tile.data)
+        self.assertEqual(
+            mock_notify.call_args[0][0],
+            "Resource data was not updated because the graph has a newer version. Update the resources from Model History.",
+        )
+
+    @patch("arches.app.tasks.notify_completion")
     def test_a_failed_update_leaves_its_resources_untouched(self, mock_notify):
         resource_instance = models.ResourceInstance.objects.create(
             graph=self.test_graph

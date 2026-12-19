@@ -65,6 +65,25 @@ class GraphPublicationViewTests(TestCase):
         mock_publish.assert_called_once_with(notes="Some notes", user=self.user)
         mock_update_resource_instance_data.assert_not_called()
 
+    @patch(
+        "arches.app.utils.task_management.check_if_celery_available", return_value=True
+    )
+    @patch(
+        "arches.app.tasks.update_resource_instance_data_based_on_graph_diff.apply_async"
+    )
+    def test_update_resources_queues_the_task_for_the_live_version(
+        self, mock_apply_async, mock_check_celery
+    ):
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("update_resource_instance_data", args=[self.graph.pk])
+            )
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        mock_apply_async.assert_called_once_with(
+            (self.graph.publication_id, self.user.pk, None)
+        )
+
     def test_update_resources_is_refused_while_an_update_runs(self):
         worker_connection = connections.create_connection("default")
         with worker_connection.cursor() as cursor:
@@ -78,6 +97,18 @@ class GraphPublicationViewTests(TestCase):
         worker_connection.close()
 
         self.assertEqual(response.status_code, HTTPStatus.CONFLICT)
+
+    @patch(
+        "arches.app.utils.task_management.check_if_celery_available",
+        return_value=False,
+    )
+    def test_update_resources_without_celery(self, mock_check_celery):
+        response = self.client.post(
+            reverse("update_resource_instance_data", args=[self.graph.pk])
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.INTERNAL_SERVER_ERROR)
+        self.assertEqual(response.json()["title"], "Celery Not Available")
 
     @patch("arches.app.views.graph.logger")
     @patch("arches.app.views.graph.Graph.objects.get")
@@ -268,6 +299,23 @@ class ModelHistoryViewTests(TestCase):
             ).exists()
         )
 
+    def test_deleting_a_version_resources_are_saved_under_is_refused(self):
+        graph = Graph.objects.create_graph(is_resource=True)
+        older_publication_id = graph.publication_id
+        models.ResourceInstance.objects.create(graph_id=graph.pk)
+        Graph.objects.get(pk=graph.pk).publish()
+
+        response = self.client.delete(
+            reverse("delete_published_graph", args=[graph.pk]),
+            json.dumps(str(older_publication_id)),
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, HTTPStatus.CONFLICT)
+        self.assertTrue(
+            models.GraphXPublishedGraph.objects.filter(pk=older_publication_id).exists()
+        )
+
     def test_history_shows_an_update_in_progress_while_one_runs(self):
         url = reverse("model_history", args=[self.graph.pk])
         worker_connection = connections.create_connection("default")
@@ -316,18 +364,24 @@ class ModelHistoryViewTests(TestCase):
         )
         self.assertEqual(german_snapshot.serialized_graph["slug"], "renamed_graph")
 
-    def test_history_counts_resources_saved_under_a_newer_version(self):
+    def test_history_counts_out_of_date_resources(self):
         graph = Graph.objects.create_graph(is_resource=True)
         older_publication_id = graph.publication_id
         Graph.objects.get(pk=graph.pk).publish()
         models.ResourceInstance.objects.create(graph_id=graph.pk)
+        unstamped_resource_instance = models.ResourceInstance.objects.create(
+            graph_id=graph.pk
+        )
+        models.ResourceInstance.objects.filter(
+            pk=unstamped_resource_instance.pk
+        ).update(graph_publication=None)
         models.GraphModel.objects.filter(pk=graph.pk).update(
             publication_id=older_publication_id
         )
 
         response = self.client.get(reverse("model_history", args=[graph.pk]))
 
-        self.assertEqual(response.context["outdated_resource_instance_count"], 1)
+        self.assertEqual(response.context["outdated_resource_instance_count"], 2)
         self.assertEqual(response.context["newer_resource_instance_count"], 1)
 
     def test_node_changes_for_the_draft_and_for_a_version(self):
