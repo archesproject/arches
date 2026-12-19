@@ -653,6 +653,7 @@ class ListOptionsView(APIBase):
     def get(self, request):
         node_alias = request.GET.get("node_alias")
         graph_slug = request.GET.get("graph_slug")
+        include_notes = str_to_bool(request.GET.get("include_notes", "false"))
 
         controlled_list_id = (
             NodeProxy.objects.filter(
@@ -665,11 +666,13 @@ class ListOptionsView(APIBase):
         list_items = ListItem.objects.filter(
             list_id=controlled_list_id
         ).with_list_item_labels()
+        if include_notes:
+            list_items = list_items.with_list_item_notes()
         children_by_parent_id = defaultdict(list)
         for item in list_items:
             children_by_parent_id[item.parent_id].append(item)
         serialized = [
-            item.build_select_option(children_by_parent_id)
+            item.build_select_option(children_by_parent_id, include_notes)
             for item in children_by_parent_id[None]
         ]
         return JSONResponse(serialized)

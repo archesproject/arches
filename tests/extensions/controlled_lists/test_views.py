@@ -1134,3 +1134,34 @@ class ListTests(TestCase):
             ["label1-pref", "label2-pref", "label3-pref", "label4-pref"],
         )
         self.assertEqual(options[0]["children"][0]["children"], [])
+
+    def test_list_options_include_notes(self):
+        self.node_using_list2.refresh_from_db()
+        self.graph.refresh_from_db()
+        ListItemValue.objects.create(
+            value="note0",
+            language=self.first_language,
+            valuetype=DValueType.objects.get(valuetype="scopeNote"),
+            list_item=self.parent,
+        )
+        self.client.force_login(self.admin)
+        query_string = (
+            f"graph_slug={self.graph.slug}&node_alias={self.node_using_list2.alias}"
+        )
+
+        response = self.client.get(
+            reverse("controlled_list_options"), QUERY_STRING=query_string
+        )
+        self.assertNotIn("note_values", json.loads(response.content)[0])
+
+        # 1: session, 2: user, 3: list items, 4: prefetch labels, 5: prefetch notes
+        with self.assertNumQueries(5):
+            response = self.client.get(
+                reverse("controlled_list_options"),
+                QUERY_STRING=f"{query_string}&include_notes=true",
+            )
+        options = json.loads(response.content)
+        self.assertEqual(
+            [note["value"] for note in options[0]["note_values"]], ["note0"]
+        )
+        self.assertEqual(options[0]["children"][0]["note_values"], [])
