@@ -123,12 +123,13 @@ class NodeTileIndex(object):
         if index is None:
             index = {}
             for position, tile in enumerate(tiles):
+                # Ids may be UUIDs or strings, so compare them as strings.
                 for key in {tile.pk, tile.parenttile_id}:
                     if key is not None:
-                        index.setdefault(key, []).append(position)
+                        index.setdefault(str(key), []).append(position)
             self._indexes[node_id] = index
 
-        positions = index.get(input_tile.pk)
+        positions = index.get(str(input_tile.pk))
         if positions is None:
             return []
         return [tiles[position] for position in positions]
@@ -364,15 +365,9 @@ class LabelBasedGraph(object):
         nodegroup_cardinality_reference,
         node_cache,
         datatype_factory,
-        child_nodes_cache=None,
-        node_tile_index=None,
+        child_nodes_cache,
+        node_tile_index,
     ):
-        if child_nodes_cache is None:
-            child_nodes_cache = {}
-
-        if node_tile_index is None:
-            node_tile_index = NodeTileIndex(node_ids_to_tiles_reference)
-
         def get_direct_child_nodes(node):
             child_nodes = child_nodes_cache.get(node.pk)
             if child_nodes is None:
@@ -413,7 +408,7 @@ class LabelBasedGraph(object):
         for associated_tile in node_tile_index.get_tile_and_child_tiles(
             str(input_node.pk), input_tile
         ):
-            parent_tile = associated_tile.parenttile
+            parent_tile_id = associated_tile.parenttile_id
 
             if (
                 is_valid_semantic_node(input_node, associated_tile)
@@ -434,7 +429,7 @@ class LabelBasedGraph(object):
                 )
 
                 if not parent_tree:  # if top node and
-                    if not parent_tile:  # if not top node in separate card
+                    if not parent_tile_id:  # if not top node in separate card
                         parent_tree = label_based_node
                 else:
                     parent_tree.child_nodes.append(label_based_node)
