@@ -347,6 +347,25 @@ class ResourceTests(ArchesTestCase):
         all_datatypes_resource.save(index=False)
         return all_datatypes_resource
 
+    def test_bulk_save_stamps_publication_and_lifecycle_state(self):
+        resource = Resource(graph_id=self.search_model_graphid)
+        resource.tiles.append(
+            Tile(
+                data={self.search_model_name_nodeid: {"en": {"value": "Bulk Name"}}},
+                nodegroup_id=self.search_model_name_nodeid,
+                resourceinstance=resource,
+            )
+        )
+
+        Resource.bulk_save([resource])
+
+        saved_resource = models.ResourceInstance.objects.get(pk=resource.pk)
+        self.assertEqual(
+            saved_resource.graph_publication_id,
+            Graph.objects.get(pk=self.search_model_graphid).publication_id,
+        )
+        self.assertIsNotNone(saved_resource.resource_instance_lifecycle_state_id)
+
     def test_update_resource_instance_lifecycle_state_success(self):
         self.test_resource.graph.resource_instance_lifecycle = self.lifecycle
         self.test_resource.graph.save()

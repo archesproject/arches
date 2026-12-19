@@ -362,6 +362,10 @@ class Resource(models.ResourceInstance):
         for resource in resources:
             resource.tiles = resource.get_flattened_tiles()
             resource.graph_publication_id = resource.graph.publication_id
+            if not resource.resource_instance_lifecycle_state_id:
+                resource.resource_instance_lifecycle_state = (
+                    resource.get_initial_resource_instance_lifecycle_state()
+                )
             tiles.extend(resource.tiles)
 
         # need to save the models first before getting the documents for index
