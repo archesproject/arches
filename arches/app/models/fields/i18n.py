@@ -341,14 +341,21 @@ class I18n_JSON:
                     else:
                         sql = f"jsonb_set({sql}, array['{prop}'], '{escaped_value}')"
 
-            # If all of root keys of the json object we're saving are the same as what is
-            # currently in that json value stored in the db then all we do is update those
-            # specific values using the jsonb_set method from above
-            # If on the other hand the root keys are different, then we assume that we can
-            # just completely overwrite the saved object with our new json object
+            # If all of root keys of the json object we're saving are already in the
+            # json value stored in the db then all we do is update those specific values
+            # using the jsonb_set method from above, and drop any stored root keys that
+            # the new value no longer has (the other languages of the remaining i18n
+            # properties are kept). If on the other hand we're adding new root keys,
+            # then we assume that we can just completely overwrite the saved object
+            # with our new json object
+            stored_sql = self.attname or "'{}'::jsonb"
+            keys_sql = f"ARRAY{list(self.raw_value.keys())}::text[]"
             sql = f"""
-                CASE WHEN {self.attname or "'{}'::jsonb"} ?& ARRAY{list(self.raw_value.keys())}
-                THEN {sql}
+                CASE WHEN {stored_sql} ?& {keys_sql}
+                THEN ({sql}) - ARRAY(
+                    SELECT jsonb_object_keys({stored_sql})
+                    EXCEPT SELECT unnest({keys_sql})
+                )
                 ELSE %s
                 END
             """
