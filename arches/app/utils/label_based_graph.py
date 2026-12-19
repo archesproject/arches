@@ -123,7 +123,6 @@ class NodeTileIndex(object):
         if index is None:
             index = {}
             for position, tile in enumerate(tiles):
-                # Ids may be UUIDs or strings, so compare them as strings.
                 for key in {tile.pk, tile.parenttile_id}:
                     if key is not None:
                         index.setdefault(str(key), []).append(position)
