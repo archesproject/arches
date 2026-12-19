@@ -12,12 +12,20 @@ export async function fetchControlledListOptions(
     graphSlug: string,
     nodeAlias: string,
     languageCode?: string,
+    includeNotes = false,
 ): Promise<ReferenceSelectTreeNode[]> {
+    const queryParameters: Record<string, string> = {
+        graph_slug: graphSlug,
+        node_alias: nodeAlias,
+    };
+    if (includeNotes) {
+        queryParameters.include_notes = "true";
+    }
     const response = await fetch(
         generateArchesURL(
             "arches:controlled_list_options",
             {},
-            { graph_slug: graphSlug, node_alias: nodeAlias },
+            queryParameters,
             languageCode,
         ),
     );

@@ -1,5 +1,7 @@
+import io
 import json
 import uuid
+import zipfile
 import os, sys
 from http import HTTPStatus
 
@@ -924,6 +926,44 @@ class ListTests(TestCase):
 
     # ListExportView additional tests
 
+    def test_export_skos_separate_files_returns_zip_with_one_file_per_list(self):
+        duplicate_named_list = List.objects.create(name="list1")
+        # Lists are exported in (name, pk) order, so the later pk is renamed.
+        renamed_list_pk = max(self.list1.pk, duplicate_named_list.pk)
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("controlled_list_export"),
+            {
+                "list_ids": [
+                    str(self.list1.pk),
+                    str(self.list2.pk),
+                    str(duplicate_named_list.pk),
+                ],
+                "separate_files": True,
+            },
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+        self.assertEqual(response["Content-Type"], "application/zip")
+        with zipfile.ZipFile(io.BytesIO(response.content)) as exported_zip:
+            filenames = exported_zip.namelist()
+            self.assertIn(b"<skos:ConceptScheme", exported_zip.read(filenames[0]))
+        self.assertEqual(len(filenames), 3)
+        self.assertEqual(
+            filenames, ["list1.xml", f"list1_{renamed_list_pk}.xml", "list2.xml"]
+        )
+
+    def test_export_skos_separate_files_with_one_list_returns_xml(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(
+            reverse("controlled_list_export"),
+            {"list_ids": [str(self.list1.pk)], "separate_files": True},
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, HTTPStatus.OK, response.content)
+        self.assertEqual(response["Content-Type"], "application/xml")
+        self.assertIn('filename="list1.xml"', response["Content-Disposition"])
+
     def test_export_skos_empty_list_ids(self):
         self.client.force_login(self.admin)
         with self.assertLogs("django.request", level="WARNING"):
@@ -1094,3 +1134,34 @@ class ListTests(TestCase):
             ["label1-pref", "label2-pref", "label3-pref", "label4-pref"],
         )
         self.assertEqual(options[0]["children"][0]["children"], [])
+
+    def test_list_options_include_notes(self):
+        self.node_using_list2.refresh_from_db()
+        self.graph.refresh_from_db()
+        ListItemValue.objects.create(
+            value="note0",
+            language=self.first_language,
+            valuetype=DValueType.objects.get(valuetype="scopeNote"),
+            list_item=self.parent,
+        )
+        self.client.force_login(self.admin)
+        query_string = (
+            f"graph_slug={self.graph.slug}&node_alias={self.node_using_list2.alias}"
+        )
+
+        response = self.client.get(
+            reverse("controlled_list_options"), QUERY_STRING=query_string
+        )
+        self.assertNotIn("note_values", json.loads(response.content)[0])
+
+        # 1: session, 2: user, 3: list items, 4: prefetch labels, 5: prefetch notes
+        with self.assertNumQueries(5):
+            response = self.client.get(
+                reverse("controlled_list_options"),
+                QUERY_STRING=f"{query_string}&include_notes=true",
+            )
+        options = json.loads(response.content)
+        self.assertEqual(
+            [note["value"] for note in options[0]["note_values"]], ["note0"]
+        )
+        self.assertEqual(options[0]["children"][0]["note_values"], [])

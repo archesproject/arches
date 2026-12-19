@@ -316,6 +316,7 @@ class ReferenceDataTypeTests(TestCase):
                 "children",
                 "sortorder",
                 "uri",
+                "guide",
             },
         )
 

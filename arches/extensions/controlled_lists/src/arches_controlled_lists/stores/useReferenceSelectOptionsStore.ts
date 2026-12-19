@@ -15,11 +15,7 @@ export const useReferenceSelectOptionsStore = defineStore(
     "arches_controlled_lists:referenceSelectOptions",
     () => {
         const currentLanguageCache = useLanguageScopedCache(
-            () =>
-                new Map<
-                    string,
-                    Map<string, Promise<ReferenceSelectTreeNode[]>>
-                >(),
+            () => new Map<string, Promise<ReferenceSelectTreeNode[]>>(),
         );
         const itemDetailFetches = new Map<
             string,
@@ -29,23 +25,22 @@ export const useReferenceSelectOptionsStore = defineStore(
         function fetchWidgetOptions(
             graphSlug: string,
             nodeAlias: string,
+            includeNotes = false,
         ): Promise<ReferenceSelectTreeNode[]> {
+            const key = `${graphSlug}:${nodeAlias}:${includeNotes}`;
             const { languageCode, cache } = currentLanguageCache();
-            if (!cache.has(graphSlug)) {
-                cache.set(graphSlug, new Map());
-            }
-            const nodeAliasCache = cache.get(graphSlug)!;
-            if (!nodeAliasCache.has(nodeAlias)) {
-                nodeAliasCache.set(
-                    nodeAlias,
+            if (!cache.has(key)) {
+                cache.set(
+                    key,
                     fetchControlledListOptions(
                         graphSlug,
                         nodeAlias,
                         languageCode,
+                        includeNotes,
                     ),
                 );
             }
-            return nodeAliasCache.get(nodeAlias)!;
+            return cache.get(key)!;
         }
 
         function fetchItemDetails(
