@@ -28,7 +28,7 @@ def staging_to_tile(load_id, max_workers=4):
 
     logger.debug("Loading staging records for load_id=%s", load_id)
     valid_staged_tiles = LoadStaging.objects.filter(
-        load_event_id=load_id, passes_validation=True
+        load_event_id=load_id, passes_validation=True, nodegroup__isnull=False
     ).order_by("nodegroup_depth")
 
     # Lightweight pass: only the three fields needed for metadata — avoids
@@ -240,8 +240,7 @@ def staging_to_tile(load_id, max_workers=4):
 
     logger.debug("Tile processing complete, entering post processing")
     _post_process_staging(
-        LoadStaging.objects.filter(load_event_id=load_id).iterator(chunk_size=2000),
-        max_workers=max_workers,
+        valid_staged_tiles.iterator(chunk_size=2000), max_workers=max_workers
     )
 
     LoadEvent.objects.filter(loadid=load_id).update(

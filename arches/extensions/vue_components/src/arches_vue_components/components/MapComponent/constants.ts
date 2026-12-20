@@ -30,6 +30,7 @@ export const EMPTY_FEATURE_COLLECTION: FeatureCollection = {
 export const FEET = "feet";
 export const FIT_TO_FEATURES_MAX_ZOOM = 17;
 export const FIT_TO_FEATURES_PADDING = 80;
+export const FULL_TURN_DEGREES = 360;
 export const GEOMETRY_TYPE_LINESTRING = "LineString";
 export const GEOMETRY_TYPE_POINT = "Point";
 export const GEOMETRY_TYPE_POLYGON = "Polygon";
@@ -58,6 +59,7 @@ export const FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID =
 export const COORDINATE_PREVIEW_SOURCE_ID = "map-component-coordinate-preview";
 export const COMPONENT_LAYER_ID_PREFIX = "map-component-";
 export const WGS84_SRID = "4326";
+export const EXPAND_MAP_ACTION_ID = "expand-map";
 
 export const DRAW_MODE_BY_GEOMETRY_TYPE: Record<string, DrawMode> = {
     [GEOMETRY_TYPE_POINT]: POINT,
@@ -91,3 +93,7 @@ export const DEFAULT_MAP_SETTINGS: MapSettings = {
 export const panelHeaderActionsKey: InjectionKey<
     Readonly<ShallowRef<HTMLDivElement | null>>
 > = Symbol("panelHeaderActions");
+
+export const mapExpandTargetKey: InjectionKey<
+    Readonly<ShallowRef<HTMLElement | null>>
+> = Symbol("mapExpandTarget");

@@ -122,6 +122,27 @@ class GeoJsonDataTypeTest(ArchesTestCase):
         for feature_id in ids[1:]:
             uuid.UUID(feature_id)
 
+    def test_check_geojson_value_keeps_properties_on_split_parts(self):
+        geom_datatype = DataTypeFactory().get_instance("geojson-feature-collection")
+        properties = {"buffer_distance": 50, "buffer_units": "kilometers"}
+        geojson = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": properties,
+                    "geometry": {"type": "MultiPoint", "coordinates": [[0, 0], [1, 1]]},
+                }
+            ],
+        }
+
+        result = geom_datatype.check_geojson_value(geojson)
+
+        self.assertEqual(
+            [feature["properties"] for feature in result["features"]],
+            [properties, properties],
+        )
+
     def test_check_geom_property_cleaning(self):
         geom_datatype = DataTypeFactory().get_instance("geojson-feature-collection")
         document = {"geometries": [], "points": []}

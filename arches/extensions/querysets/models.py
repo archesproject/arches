@@ -5,11 +5,7 @@ from types import SimpleNamespace
 from typing import Mapping
 
 from django.conf import settings
-from django.core.exceptions import (
-    MultipleObjectsReturned,
-    ObjectDoesNotExist,
-    ValidationError,
-)
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext as _
 
@@ -94,7 +90,7 @@ class AliasedDataMixin:
             models.Model.refresh_from_db(self, using, fields, from_queryset)
             # Retrieve aliased data from the queryset cache.
             self.aliased_data = from_queryset[0].aliased_data
-            self._tile_trees = from_queryset[0]._tile_trees
+            self._tile_trees = getattr(from_queryset[0], "_tile_trees", [])
         else:
             # Django 4: good-enough riff on refresh_from_db(), but not bulletproof.
             db_instance = from_queryset.get()
@@ -103,7 +99,7 @@ class AliasedDataMixin:
             self.aliased_data = db_instance.aliased_data
             if isinstance(self, TileModel) and self.parenttile_id:
                 self.parenttile = TileModel.objects.get(pk=self.parenttile_id)
-            self._tile_trees = from_queryset[0]._tile_trees
+            self._tile_trees = getattr(db_instance, "_tile_trees", [])
 
 
 class ResourceTileTree(ResourceInstance, AliasedDataMixin):
@@ -862,7 +858,7 @@ class TileTree(TileModel, AliasedDataMixin):
             parenttile=parent_tile,
             data={
                 str(node.pk): cls.get_default_value(node)
-                for node in nodegroup.node_set.prefetch_related("cardxnodexwidget_set")
+                for node in nodegroup.node_set.all()
                 if node.datatype != "semantic"
             },
         )
@@ -925,15 +921,8 @@ class TileTree(TileModel, AliasedDataMixin):
 
     @staticmethod
     def get_default_value(node):
-        datatype_factory = DataTypeFactory()
-        # TODO: When ingesting this into core, make this a method on the node.
-        try:
-            widget_config = node.cardxnodexwidget_set.all()[0].config
-            localized_config = widget_config.serialize()
-        except (IndexError, ObjectDoesNotExist, MultipleObjectsReturned):
-            d_data_type = datatype_factory.datatypes[node.datatype]
-            default_widget = d_data_type.defaultwidget
-            localized_config = default_widget.defaultconfig
+        # Default values are kept in the node's config, not its widget's.
+        localized_config = node.config.serialize() if node.config else {}
         default_value = localized_config.get("defaultValue")
         return TileTree.get_cleaned_default_value(node, default_value)
 

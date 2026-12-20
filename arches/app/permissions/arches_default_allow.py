@@ -191,23 +191,6 @@ class ArchesDefaultAllowPermissionFramework(ArchesPermissionBase):
 
         return (self.__class__.is_exclusive, allowed_instances)
 
-    def filter_resource_queryset(
-        self,
-        user: User,
-        queryset,
-        resourceinstance_field: str = "resourceinstanceid",
-        permission: str = "models.view_resourceinstance",
-    ):
-        if (
-            settings.PERMISSION_FRAMEWORK
-            == "arches_default_allow.ArchesDefaultAllowPermissionFramework"
-        ):
-            raise Exception(f"""
-                The default allow permission framework does not support this method. Use the default deny. 
-                Note that with default deny, you can mimic default allow by granting permissions by resource model. 
-                For details see: https://arches.readthedocs.io/en/stable/administering/managing-permissions/#default-resource-model-permissions-with-default-deny
-                """)
-
     def get_restricted_instances(
         self,
         user: User,
@@ -308,7 +291,7 @@ class ArchesDefaultAllowPermissionFramework(ArchesPermissionBase):
             result["resource"] = resource
 
             if str(resource.pk) == settings.SYSTEM_SETTINGS_RESOURCE_ID:
-                if not self.user_in_group_by_name(user, ["System Administrator"]):
+                if not user.has_perm("models.edit_system_settings"):
                     result["permitted"] = False
                     return result
 

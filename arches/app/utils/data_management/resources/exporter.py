@@ -33,12 +33,18 @@ class ResourceExporter(object):
         )
 
     def export(
-        self, graph_id=None, resourceinstanceids=None, languages: str = None, user=None
+        self,
+        graph_id=None,
+        resourceinstanceids=None,
+        languages: str = None,
+        user=None,
+        export_concepts_as=None,
     ):
         resources = self.writer.write_resources(
             graph_id=graph_id,
             resourceinstanceids=resourceinstanceids,
             languages=languages,
             user=user,
+            export_concepts_as=export_concepts_as,
         )
         return resources

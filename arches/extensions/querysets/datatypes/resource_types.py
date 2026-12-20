@@ -123,59 +123,67 @@ class ResourceInstanceDataType(datatypes.ResourceInstanceDataType):
             "Falling back to per-resource queries for %s uncached related resources",
             len(uncached_values),
         )
-        # No bulk cache — fall back to per-resource relation queries. If the
-        # source resource itself could not be resolved (e.g. its tile only
-        # carries a resourceinstance_id), skip straight to the per-target-id
-        # fallback below instead of dereferencing a None resource.
-        if resource is None:
-            relations = None
         # arches_version==9.0.0
-        elif arches_version >= Version("8.0"):
-            relations = resource.from_resxres.all()
+        if arches_version >= Version("8.0"):
+            to_resource_field = "to_resource"
         else:
-            relations = resource.resxres_resource_instance_ids_from.all()
+            to_resource_field = "resourceinstanceidto"
+
+        target_resource_ids = [
+            uuid.UUID(inner_val["resourceId"]) for inner_val in uncached_values
+        ]
+
+        # No bulk cache — fall back to relation queries. Only load the source
+        # resource's relations to these targets: loading all of them for every
+        # value made building a resource with many relations quadratic.
+        relations_by_target = {}
+        if resource is None:
+            # The source resource could not be resolved (e.g. its tile only
+            # carries a resourceinstance_id): use the per-target fallback below.
+            use_target_fallback = True
+        else:
+            # arches_version==9.0.0
+            if arches_version >= Version("8.0"):
+                resource_relations = resource.from_resxres
+            else:
+                resource_relations = resource.resxres_resource_instance_ids_from
+            for relation in resource_relations.filter(
+                **{f"{to_resource_field}_id__in": target_resource_ids}
+            ).select_related(to_resource_field):
+                relations_by_target.setdefault(
+                    getattr(relation, f"{to_resource_field}_id"), relation
+                )
+            # As before, only fall back to relations from any resource when the
+            # source resource has no relations at all.
+            use_target_fallback = (
+                not relations_by_target and not resource_relations.exists()
+            )
 
         def handle_missing_data(to_resource_id):
             msg = f"Missing ResourceXResource target: {to_resource_id}"
             logger.warning(msg)
 
-        for inner_val in uncached_values:
-            if not inner_val:
-                continue
-            target_resource_id = uuid.UUID(inner_val["resourceId"])
-            if not relations:
-                # arches_version==9.0.0
-                if arches_version >= Version("8.0"):
-                    relations = models.ResourceXResource.objects.filter(
-                        to_resource_id=target_resource_id
-                    ).select_related("to_resource")
-                else:
-                    relations = models.ResourceXResource.objects.filter(
-                        resourceinstanceidto_id=target_resource_id
-                    ).select_related("resourceinstanceidto")
-
-            for relation in relations:
-                to_resource_id = (
-                    relation.resourceinstanceidto_id
-                    # arches_version==9.0.0
-                    if arches_version < Version("8.0")
-                    else relation.to_resource_id
+        for target_resource_id in target_resource_ids:
+            if use_target_fallback:
+                relation = (
+                    models.ResourceXResource.objects.filter(
+                        **{f"{to_resource_field}_id": target_resource_id}
+                    )
+                    .select_related(to_resource_field)
+                    .first()
                 )
-                if to_resource_id == target_resource_id:
-                    try:
-                        to_resource = (
-                            relation.resourceinstanceidto
-                            # arches_version==9.0.0
-                            if arches_version < Version("8.0")
-                            else relation.to_resource
-                        )
-                        if to_resource is None:
-                            raise models.ResourceInstance.DoesNotExist
-                    except models.ResourceInstance.DoesNotExist:
-                        handle_missing_data(to_resource_id)
-                        break
-                    related_resources.append(to_resource)
-                    break
+            else:
+                relation = relations_by_target.get(target_resource_id)
+            if relation is None:
+                continue
+            try:
+                to_resource = getattr(relation, to_resource_field)
+                if to_resource is None:
+                    raise models.ResourceInstance.DoesNotExist
+            except models.ResourceInstance.DoesNotExist:
+                handle_missing_data(target_resource_id)
+                continue
+            related_resources.append(to_resource)
 
         return related_resources
 

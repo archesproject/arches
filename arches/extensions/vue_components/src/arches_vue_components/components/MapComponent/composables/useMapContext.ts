@@ -9,7 +9,6 @@ import {
     watch,
 } from "vue";
 
-import geojsonExtent from "@mapbox/geojson-extent";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
@@ -26,6 +25,7 @@ import { useMapControls } from "@/arches_vue_components/components/MapComponent/
 import { useOverlayLayers } from "@/arches_vue_components/components/MapComponent/composables/useOverlayLayers.ts";
 import { GEOCODER_ATTRIBUTION } from "@/arches_vue_components/components/MapComponent/utils/geocoder-api.ts";
 import { registerCoordinateSystems } from "@/arches_vue_components/components/MapComponent/utils/coordinate-systems.ts";
+import { getContinuousBounds } from "@/arches_vue_components/components/MapComponent/utils/antimeridian.ts";
 
 import type { InjectionKey, MaybeRefOrGetter, Ref } from "vue";
 import type { FeatureCollection } from "geojson";
@@ -36,6 +36,7 @@ import type { UseFeaturePopupReturn } from "@/arches_vue_components/components/M
 import type {
     Basemap,
     CoordinateSystem,
+    GeocoderControls,
     MapContext,
     MapLayer,
     MapSettings,
@@ -123,8 +124,12 @@ export function resolveDefaultOverlayLayers(
 }
 
 export interface UseMapContextReturn
-    extends Pick<UseFeaturePopupReturn, "popupContainer" | "popupFeatures"> {
+    extends Pick<
+        UseFeaturePopupReturn,
+        "popupContainer" | "popupFeatures" | "popupFeatureIndex"
+    > {
     context: MapContext;
+    geocoderControls: GeocoderControls;
 }
 
 export function useMapContext(
@@ -142,13 +147,16 @@ export function useMapContext(
         resolveOverlayLayers?: (
             candidateOverlayLayers: MapLayer[],
         ) => MapLayer[];
+        resolveMapSources?: (candidateMapSources: MapSource[]) => MapSource[];
         maxFeatures?: number;
         isReadOnly?: boolean;
+        openPopupsInsideDrawnShapes?: boolean;
         settings?: Partial<MapSettings>;
     },
     emit: MapComponentEmit,
     mapContainer: Readonly<Ref<HTMLDivElement | null>>,
     fullscreenContainer: Readonly<Ref<HTMLElement | null>>,
+    floatingPanelElement: MaybeRefOrGetter<HTMLElement | undefined>,
 ): UseMapContextReturn {
     const map = shallowRef<MaplibreMap | null>(null);
     const isLoading = ref(false);
@@ -165,13 +173,18 @@ export function useMapContext(
         ),
     });
 
-    let defaultBounds: [number, number, number, number] | null = null;
+    let defaultBounds: [[number, number], [number, number]] | null = null;
 
     const allowedGeometryTypes = computed(
         () => props.allowedGeometryTypes ?? null,
     );
 
-    const drawnFeatureControls = useDrawnFeatures(map, props, emit);
+    const drawnFeatureControls = useDrawnFeatures(
+        map,
+        props,
+        emit,
+        floatingPanelElement,
+    );
     const {
         overlayOpacities,
         overlayLayerIds,
@@ -181,18 +194,24 @@ export function useMapContext(
     } = useOverlayLayers(map, overlays, mapSources);
     const {
         popupFeatures,
+        popupFeatureIndex,
+        popupFeature,
         popupContainer,
         showFeatureHighlight,
         clearFeatureHighlight,
         closeFeaturePopup,
+        isClickableOverlayFeatureAt,
     } = useFeaturePopup(
         map,
         overlayLayerIds,
         drawnFeatureControls.isActivelyDrawingOrEditing,
-        drawnFeatureControls.isDrawnFeatureOnTop,
+        (point) =>
+            !props.isReadOnly &&
+            drawnFeatureControls.isFeatureClickBlockedByDrawing(point),
+        drawnFeatureControls.deselectDrawnFeatureIfSelected,
     );
     useBasemapStyle(map, basemaps);
-    useMapControls(map, settings, fullscreenContainer);
+    const geocoderControls = useMapControls(map, settings, fullscreenContainer);
 
     watch(isLoading, (newValue) => {
         emit("update:isLoading", newValue);
@@ -226,7 +245,7 @@ export function useMapContext(
         });
 
         map.value.once(STYLE_LOAD_EVENT, () => {
-            drawnFeatureControls.setupDraw();
+            drawnFeatureControls.setupDraw(isClickableOverlayFeatureAt);
             fitToValue();
 
             emit("ready");
@@ -251,14 +270,7 @@ export function useMapContext(
         if (!defaultBounds) {
             return;
         }
-        const [west, south, east, north] = defaultBounds;
-        map.value!.fitBounds(
-            [
-                [west, south],
-                [east, north],
-            ],
-            { padding: 20, animate: false },
-        );
+        map.value!.fitBounds(defaultBounds, { padding: 20, animate: false });
     }
 
     function fitToValue(): void {
@@ -291,10 +303,13 @@ export function useMapContext(
                     source: raw.source,
                 }),
             );
-            mapSources.value = [
+            const candidateMapSources = [
                 ...((mapData?.map_sources ?? []) as MapSource[]),
                 ...resourceSources,
             ];
+            mapSources.value =
+                props.resolveMapSources?.(candidateMapSources) ??
+                candidateMapSources;
 
             coordinateSystems.value = (mapData?.preferred_coordinate_systems ??
                 []) as CoordinateSystem[];
@@ -330,7 +345,9 @@ export function useMapContext(
             )(candidateOverlayLayers);
 
             if (mapData?.default_bounds) {
-                defaultBounds = geojsonExtent(mapData.default_bounds);
+                defaultBounds = getContinuousBounds(
+                    (mapData.default_bounds as FeatureCollection).features,
+                );
             }
         } catch (error) {
             console.error("Error loading map data:", error);
@@ -365,12 +382,21 @@ export function useMapContext(
         addFeatures: drawnFeatureControls.addFeatures,
         updateDrawnFeature: drawnFeatureControls.updateDrawnFeature,
         fitToFeatures: drawnFeatureControls.fitToFeatures,
+        isFeatureClickBlockedByDrawing:
+            drawnFeatureControls.isFeatureClickBlockedByDrawing,
         moveOverlay,
         setOverlayOpacity,
         showFeatureHighlight,
         clearFeatureHighlight,
         closeFeaturePopup,
+        popupFeature,
     };
 
-    return { context, popupContainer, popupFeatures };
+    return {
+        context,
+        popupContainer,
+        popupFeatures,
+        popupFeatureIndex,
+        geocoderControls,
+    };
 }

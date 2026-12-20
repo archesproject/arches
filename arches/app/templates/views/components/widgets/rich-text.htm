@@ -68,9 +68,11 @@
                 data-bind="component: {
                     name: 'views/components/rich-text-editor',
                     params: {
+                        language: currentLanguage(),
                         value: currentText,
                         direction: currentDirection,
                         placeholder: currentPlaceholder,
+                        label: label,
                         disabled: disabled
                     }
                 }"
@@ -89,8 +91,10 @@
     data-bind="component: {
         name: 'views/components/rich-text-editor',
         params: {
+            language: currentLanguage(),
             value: currentPlaceholder,
             direction: currentDirection,
+            label: $root.translations.placeholder,
             disabled: disabled
         }
     }"

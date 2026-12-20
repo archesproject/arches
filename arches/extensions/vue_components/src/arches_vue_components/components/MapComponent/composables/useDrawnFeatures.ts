@@ -1,7 +1,7 @@
-import { ref, shallowRef, toValue } from "vue";
+import { nextTick, ref, shallowRef, toValue } from "vue";
 
 import MapboxDraw from "@mapbox/mapbox-gl-draw";
-import geojsonExtent from "@mapbox/geojson-extent";
+import { LngLat } from "maplibre-gl";
 
 import { useToast } from "openvue/usetoast";
 import { useGettext } from "vue3-gettext";
@@ -24,20 +24,28 @@ import {
     DRAW_UPDATE_EVENT,
     EMPTY_FEATURE_COLLECTION,
     FIT_TO_FEATURES_MAX_ZOOM,
-    FIT_TO_FEATURES_PADDING,
+    FULL_TURN_DEGREES,
     GEOMETRY_TYPE_POINT,
     METERS,
     SIMPLE_SELECT,
     STATIC,
 } from "@/arches_vue_components/components/MapComponent/constants.ts";
+import {
+    getContinuousBounds,
+    toContinuousFeatures,
+    toRfc7946Feature,
+} from "@/arches_vue_components/components/MapComponent/utils/antimeridian.ts";
 import { onDrawEvent } from "@/arches_vue_components/components/MapComponent/utils/draw-events.ts";
+import { getFitToFeaturesPadding } from "@/arches_vue_components/components/MapComponent/utils/fit-to-features-padding.ts";
 
 import type { MaybeRefOrGetter, Ref, ShallowRef } from "vue";
 import type { Feature, FeatureCollection } from "geojson";
 import type {
     GeoJSONSource,
     Map as MaplibreMap,
+    MapGeoJSONFeature,
     MapMouseEvent,
+    MapTouchEvent,
 } from "maplibre-gl";
 
 import type { DrawEvent } from "@/arches_vue_components/components/MapComponent/utils/draw-events.ts";
@@ -46,6 +54,19 @@ import type {
     DrawMode,
     MapContext,
 } from "@/arches_vue_components/components/MapComponent/types.ts";
+
+type DrawPointerEvent = MapMouseEvent | MapTouchEvent;
+type DrawPointerHandler = (
+    this: unknown,
+    state: unknown,
+    event: DrawPointerEvent,
+) => void;
+interface DrawingMode {
+    onSetup: (this: unknown, options: unknown) => unknown;
+    onClick: DrawPointerHandler;
+    onTap: DrawPointerHandler;
+    onMouseMove: DrawPointerHandler;
+}
 
 const STATIC_MODE = {
     onSetup(this: { setActionableState: () => void }): Record<string, never> {
@@ -79,11 +100,14 @@ export interface UseDrawnFeaturesReturn
         | "addFeatures"
         | "updateDrawnFeature"
         | "fitToFeatures"
+        | "isFeatureClickBlockedByDrawing"
     > {
-    setupDraw: () => void;
+    setupDraw: (
+        isClickableOverlayFeatureAt: (point: MapMouseEvent["point"]) => boolean,
+    ) => void;
     addBufferLayer: () => void;
     isActivelyDrawingOrEditing: () => boolean;
-    isDrawnFeatureOnTop: (point: MapMouseEvent["point"]) => boolean;
+    deselectDrawnFeatureIfSelected: () => void;
     replaceDrawnFeatures: (featureCollection: FeatureCollection | null) => void;
 }
 
@@ -93,8 +117,10 @@ export function useDrawnFeatures(
         value: MaybeRefOrGetter<FeatureCollection | null>;
         maxFeatures?: number;
         isReadOnly?: boolean;
+        openPopupsInsideDrawnShapes?: boolean;
     },
     emit: MapComponentEmit,
+    floatingPanelElement: MaybeRefOrGetter<HTMLElement | undefined>,
 ): UseDrawnFeaturesReturn {
     const toast = useToast();
     const { $gettext } = useGettext();
@@ -114,6 +140,9 @@ export function useDrawnFeatures(
     // longer the latest, so it must not clobber the buffer layer or re-emit
     // its now-outdated feature collection.
     let latestUpdateDrawnFeaturesToken = 0;
+    let cameraWrapOffset = 0;
+    let drawingStartWrapOffset = 0;
+    let previousCenterLongitude = 0;
 
     function isActivelyDrawingOrEditing(): boolean {
         return (
@@ -123,14 +152,71 @@ export function useDrawnFeatures(
         );
     }
 
-    function isDrawnFeatureOnTop(point: MapMouseEvent["point"]): boolean {
+    function isFeatureClickBlockedByDrawing(
+        point: MapMouseEvent["point"],
+    ): boolean {
+        if (isActivelyDrawingOrEditing()) {
+            return true;
+        }
+
         const topFeature = map.value!.queryRenderedFeatures(point)[0];
+        if (
+            props.openPopupsInsideDrawnShapes &&
+            topFeature?.layer.type === "fill"
+        ) {
+            return false;
+        }
         return topFeature?.layer.id.startsWith(DRAW_LAYER_ID_PREFIX);
     }
 
-    function setupDraw(): void {
+    function setupDraw(
+        isClickableOverlayFeatureAt: (point: MapMouseEvent["point"]) => boolean,
+    ): void {
+        const defaultSimpleSelectMode = MapboxDraw.modes[SIMPLE_SELECT];
+        let simpleSelectMode = defaultSimpleSelectMode;
+        if (props.openPopupsInsideDrawnShapes) {
+            simpleSelectMode = {
+                ...defaultSimpleSelectMode,
+                clickOnFeature(
+                    this: {
+                        clickAnywhere: (
+                            state: unknown,
+                            event: MapMouseEvent,
+                        ) => void;
+                    },
+                    state: unknown,
+                    event: MapMouseEvent & {
+                        featureTarget: MapGeoJSONFeature;
+                    },
+                ): void {
+                    if (
+                        event.featureTarget.layer.type === "fill" &&
+                        isClickableOverlayFeatureAt(event.point)
+                    ) {
+                        this.clickAnywhere(state, event);
+                        return;
+                    }
+                    defaultSimpleSelectMode.clickOnFeature.call(
+                        this,
+                        state,
+                        event,
+                    );
+                },
+            };
+        }
+
         draw = new MapboxDraw({
-            modes: { ...MapboxDraw.modes, [STATIC]: STATIC_MODE },
+            modes: {
+                ...MapboxDraw.modes,
+                [SIMPLE_SELECT]: simpleSelectMode,
+                [STATIC]: STATIC_MODE,
+                [DRAW_POLYGON]: withDrawingFrame(
+                    MapboxDraw.modes[DRAW_POLYGON],
+                ),
+                [DRAW_LINE_STRING]: withDrawingFrame(
+                    MapboxDraw.modes[DRAW_LINE_STRING],
+                ),
+            },
             defaultMode: props.isReadOnly ? STATIC : SIMPLE_SELECT,
             displayControlsDefault: false,
             controls: {
@@ -143,9 +229,14 @@ export function useDrawnFeatures(
 
         map.value!.addControl(draw);
 
+        previousCenterLongitude = map.value!.getCenter().lng;
+        map.value!.on("move", trackCameraWrap);
+
         const featureCollection = toValue(props.value);
         if (featureCollection?.features?.length) {
-            for (const feature of featureCollection.features) {
+            for (const feature of toContinuousFeatures(
+                featureCollection.features,
+            )) {
                 draw.add(feature);
             }
 
@@ -185,7 +276,63 @@ export function useDrawnFeatures(
     function replaceDrawnFeatures(
         featureCollection: FeatureCollection | null,
     ): void {
-        draw?.set(featureCollection ?? EMPTY_FEATURE_COLLECTION);
+        if (!featureCollection) {
+            draw?.set(EMPTY_FEATURE_COLLECTION);
+            return;
+        }
+        draw?.set({
+            ...featureCollection,
+            features: toContinuousFeatures(featureCollection.features),
+        });
+    }
+
+    function trackCameraWrap(): void {
+        const centerLongitude = map.value!.getCenter().lng;
+        const longitudeStep = centerLongitude - previousCenterLongitude;
+        if (Math.abs(longitudeStep) > FULL_TURN_DEGREES / 2) {
+            cameraWrapOffset -=
+                FULL_TURN_DEGREES *
+                Math.round(longitudeStep / FULL_TURN_DEGREES);
+        }
+        previousCenterLongitude = centerLongitude;
+    }
+
+    function toDrawingFrame(event: DrawPointerEvent): DrawPointerEvent {
+        const longitudeOffset = cameraWrapOffset - drawingStartWrapOffset;
+        if (longitudeOffset === 0) {
+            return event;
+        }
+        return Object.create(event, {
+            lngLat: {
+                value: new LngLat(
+                    event.lngLat.lng + longitudeOffset,
+                    event.lngLat.lat,
+                ),
+            },
+        });
+    }
+
+    function withDrawingFrame(drawingMode: DrawingMode): DrawingMode {
+        return {
+            ...drawingMode,
+            onSetup(options) {
+                drawingStartWrapOffset = cameraWrapOffset;
+                return drawingMode.onSetup.call(this, options);
+            },
+            onClick(state, event) {
+                drawingMode.onClick.call(this, state, toDrawingFrame(event));
+            },
+            onTap(state, event) {
+                drawingMode.onTap.call(this, state, toDrawingFrame(event));
+            },
+            onMouseMove(state, event) {
+                drawingMode.onMouseMove.call(
+                    this,
+                    state,
+                    toDrawingFrame(event),
+                );
+            },
+        };
     }
 
     function addBufferLayer(): void {
@@ -281,7 +428,10 @@ export function useDrawnFeatures(
         }
 
         if (shouldEmitValueChange) {
-            emit("update:value", drawnFeatureCollection);
+            emit("update:value", {
+                ...drawnFeatureCollection,
+                features: drawnFeatureCollection.features.map(toRfc7946Feature),
+            });
         }
     }
 
@@ -317,9 +467,19 @@ export function useDrawnFeatures(
         draw?.changeMode(SIMPLE_SELECT);
     }
 
+    function deselectDrawnFeatureIfSelected(): void {
+        if (
+            draw?.getMode() === SIMPLE_SELECT &&
+            draw.getSelectedIds().length > 0
+        ) {
+            deselectDrawnFeature();
+        }
+    }
+
     function editDrawnFeature(feature: Feature): void {
         const featureId = String(feature.id);
         selectedDrawnFeature.value = feature;
+        map.value!.getCanvas().style.cursor = "";
 
         if (feature.geometry.type === GEOMETRY_TYPE_POINT) {
             draw.changeMode(SIMPLE_SELECT, { featureIds: [featureId] });
@@ -386,7 +546,7 @@ export function useDrawnFeatures(
             return false;
         }
 
-        for (const feature of features) {
+        for (const feature of toContinuousFeatures(features)) {
             draw.add(feature);
         }
 
@@ -399,29 +559,23 @@ export function useDrawnFeatures(
         updateDrawnFeatures({ shouldFitBounds: true });
     }
 
-    function fitToFeatures(
+    async function fitToFeatures(
         features: Feature[],
         { animate = true }: { animate?: boolean } = {},
-    ): void {
+    ): Promise<void> {
         if (!features.length) {
             return;
         }
 
-        const [west, south, east, north] = geojsonExtent({
-            type: "FeatureCollection",
-            features,
+        await nextTick();
+        map.value!.fitBounds(getContinuousBounds(features), {
+            padding: getFitToFeaturesPadding(
+                map.value!.getContainer().getBoundingClientRect(),
+                toValue(floatingPanelElement)?.getBoundingClientRect(),
+            ),
+            maxZoom: FIT_TO_FEATURES_MAX_ZOOM,
+            animate,
         });
-        map.value!.fitBounds(
-            [
-                [west, south],
-                [east, north],
-            ],
-            {
-                padding: FIT_TO_FEATURES_PADDING,
-                maxZoom: FIT_TO_FEATURES_MAX_ZOOM,
-                animate,
-            },
-        );
     }
 
     return {
@@ -431,7 +585,8 @@ export function useDrawnFeatures(
         setupDraw,
         addBufferLayer,
         isActivelyDrawingOrEditing,
-        isDrawnFeatureOnTop,
+        isFeatureClickBlockedByDrawing,
+        deselectDrawnFeatureIfSelected,
         replaceDrawnFeatures,
         setDrawMode,
         selectDrawnFeature,

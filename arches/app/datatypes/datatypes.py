@@ -1,5 +1,6 @@
 import ast
 import copy
+import csv
 import decimal
 import json
 import logging
@@ -28,6 +29,7 @@ from rdflib import ConjunctiveGraph as Graph
 from rdflib.namespace import DC, DCTERMS, RDF, RDFS, XSD
 
 from arches.app.const import ExtensionType
+from arches.app.datatypes.abstract.external_domain import BaseExternalDomainDataType
 from arches.app.datatypes.base import BaseDataType
 from arches.app.datatypes.core.util import get_value_from_jsonld
 from arches.app.models import models
@@ -58,7 +60,11 @@ from arches.app.utils.permission_backend import user_is_resource_reviewer
 from arches.app.utils.resource_relationship_utils import (
     get_resource_relationship_type_label,
 )
-from arches.app.utils.string_utils import str_to_bool, deserialize_json_like_string
+from arches.app.utils.string_utils import (
+    deserialize_json_like_string,
+    join_as_csv,
+    str_to_bool,
+)
 
 # do not delete, used by module importer
 from .core import *
@@ -1780,6 +1786,9 @@ class FileListDataType(BaseDataType):
 
 
 class BaseDomainDataType(BaseDataType):
+    # Domain options have no uris, so fall back to ids
+    export_value_types = {"uuids": "id", "uris": "id"}
+
     def __init__(self, model=None):
         super(BaseDomainDataType, self).__init__(model=model)
         self.value_lookup = {}
@@ -1801,6 +1810,22 @@ class BaseDomainDataType(BaseDataType):
                 )
             )
         )
+
+    def get_option_export_label(self, nodeid, option_id):
+        """
+        Returns the localized option text, or the option id if the node no
+        longer has that option, so one outdated value can't fail an export
+        """
+        node = models.Node.objects.get(nodeid=nodeid)
+        option_text = self.get_option_text(node, option_id)
+        if not option_text:
+            logger.warning(
+                _("No domain option found for option id {0} in node {1}").format(
+                    option_id, nodeid
+                )
+            )
+            return option_id
+        return get_localized_value(option_text)
 
     def get_option_id_from_text(self, value):
         # this could be better written with most of the logic in SQL tbh
@@ -1935,17 +1960,9 @@ class DomainDataType(BaseDomainDataType):
                 or kwargs["concept_export_value_type"] == ""
                 or kwargs["concept_export_value_type"] == "label"
             ):
-                ret = self.get_localized_option_text(
-                    models.Node.objects.get(nodeid=kwargs["node"]), value
-                )
+                ret = self.get_option_export_label(kwargs["node"], value)
             elif kwargs["concept_export_value_type"] == "both":
-                ret = (
-                    value
-                    + "|"
-                    + self.get_localized_option_text(
-                        models.Node.objects.get(nodeid=kwargs["node"]), value
-                    )
-                )
+                ret = value + "|" + self.get_option_export_label(kwargs["node"], value)
             elif kwargs["concept_export_value_type"] == "id":
                 ret = value
             return ret
@@ -2056,7 +2073,7 @@ class DomainListDataType(BaseDomainDataType):
         result = []
         if value is not None:
             if not isinstance(value, list):
-                value = value.split(",")
+                value = next(csv.reader([value]), [])
             for v in value:
                 try:
                     stripped = v.strip()
@@ -2142,22 +2159,14 @@ class DomainListDataType(BaseDomainDataType):
                     or kwargs["concept_export_value_type"] == ""
                     or kwargs["concept_export_value_type"] == "label"
                 ):
-                    new_values.append(
-                        self.get_localized_option_text(
-                            models.Node.objects.get(nodeid=kwargs["node"]), val
-                        )
-                    )
+                    new_values.append(self.get_option_export_label(kwargs["node"], val))
                 elif kwargs["concept_export_value_type"] == "both":
                     new_values.append(
-                        val
-                        + "|"
-                        + self.get_localized_option_text(
-                            models.Node.objects.get(nodeid=kwargs["node"]), val
-                        )
+                        val + "|" + self.get_option_export_label(kwargs["node"], val)
                     )
                 elif kwargs["concept_export_value_type"] == "id":
                     new_values.append(val)
-            return ",".join(new_values)
+            return join_as_csv(new_values)
 
     def append_search_filters(self, value, node, query, request):
         try:
@@ -2745,82 +2754,22 @@ class AnnotationDataType(BaseDataType):
         return mapping
 
 
-class LanguageDataType(BaseDataType):
-    def __init__(self, model=None):
-        super(LanguageDataType, self).__init__(model=model)
-        self.language_lookup = {}  # {code or name: Language model}
+class LanguageDataType(BaseExternalDomainDataType):
+    def get_options_queryset(self):
+        return models.Language.objects.all()
 
-    def validate(
-        self,
-        value,
-        row_number=None,
-        source="",
-        node=None,
-        nodeid=None,
-        strict=False,
-        **kwargs,
-    ):
-        errors = []
-        if value is not None:
-            found_language = self.lookup_language(value)
-            if not found_language:
-                message = _(
-                    "The language '{0}' is not a valid language code or name.".format(
-                        value
-                    )
-                )
-                title = _("Invalid Language Datatype")
-                error_message = self.create_error_message(
-                    value, source, row_number, message, title
-                )
-                errors.append(error_message)
-        return errors
+    def get_option_id(self, language):
+        return language.code
 
-    def transform_value_for_tile(self, value, **kwargs):
-        if value is not None:
-            found_language = self.lookup_language(value)
-            if found_language:
-                return found_language.code
-        return None
+    def get_option_display(self, language):
+        return language.name
 
-    # TODO: add RDF export method that uses this value as language tag for literals
-    # likely a tile method
-    # def transform_export_values(self, value, *args, **kwargs):
-    #     return super().transform_export_values(value, *args, **kwargs)
+    def get_invalid_message(self, value):
+        message = _(
+            "The language '{0}' is not a valid language code or name.".format(value)
+        )
+        title = _("Invalid Language Datatype")
+        return message, title
 
     def lookup_language(self, value) -> models.Language | None:
-        if type(value) == list and len(value) > 0:
-            value = value[0]  # Arches with i18n may send list of values
-        if not value:
-            return None
-        if value in self.language_lookup:
-            return self.language_lookup[value]
-        language = models.Language.objects.filter(Q(code=value) | Q(name=value)).first()
-        if language:
-            self.language_lookup[language.code] = language
-            self.language_lookup[language.name] = language
-            return language
-        return None
-
-    def get_display_value(self, tile, node, **kwargs):
-        data = self.get_tile_data(tile)
-        if data:
-            language = self.lookup_language(data[str(node.nodeid)])
-            if language:
-                return language.name
-        return ""
-
-    def append_search_filters(self, value, node, query, request):
-        try:
-            operation = value["op"]
-            if operation == "null" or operation == "not_null":
-                self.append_null_search_filters(value, node, query, request)
-            elif value["val"] != "":
-                field = f"tiles.data.{str(node.pk)}"
-                match_query = Term(field=field, term=value["val"])
-                if "!" not in operation:
-                    query.must(match_query)
-                else:
-                    query.must_not(match_query)
-        except KeyError:
-            pass
+        return self.lookup_record(value)

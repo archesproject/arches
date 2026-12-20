@@ -28,6 +28,7 @@ from arches.app.search.elasticsearch_dsl_builder import (
 )
 from arches.app.utils.betterJSONSerializer import JSONSerializer
 from arches.app.utils.date_utils import ExtendedDateFormat
+from arches.app.utils.string_utils import join_as_csv
 
 archesproject = Namespace(settings.ARCHES_NAMESPACE_FOR_DATA_EXPORT)
 cidoc_nm = Namespace("http://www.cidoc-crm.org/cidoc-crm/")
@@ -36,6 +37,9 @@ logger = logging.getLogger(__name__)
 
 
 class BaseConceptDataType(BaseDataType):
+    # Concepts have no uris, so fall back to ids
+    export_value_types = {"uuids": "id", "uris": "id"}
+
     def __init__(self, model=None):
         super(BaseConceptDataType, self).__init__(model=model)
         self.value_lookup = {}
@@ -459,7 +463,7 @@ class ConceptListDataType(BaseConceptDataType):
                 )
                 new_values.append(new_val)
 
-            return ",".join(new_values)
+            return join_as_csv(new_values)
 
     def get_display_value(self, tile, node, **kwargs):
         new_values = []

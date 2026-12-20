@@ -58,14 +58,17 @@ const toolbarItems = {
 * @param {ko.observable<string>} params.value - the HTML being edited
 * @param {ko.observable<string>} [params.direction] - 'ltr' or 'rtl'; defaults to the active language's direction
 * @param {string} [params.placeholder] - shown when the editor is empty
+* @param {string} [params.label] - the accessible name of the editing area
 * @param {ko.observable<boolean>} [params.disabled] - when true, the editor is read-only and the toolbar is inert
 */
 export default ko.components.register('views/components/rich-text-editor', {
     viewModel: function(params) {
+        const label = ko.unwrap(params.label);
         const editor = new Editor({
             element: null,
             content: ko.unwrap(params.value) || '',
             editable: !ko.unwrap(params.disabled),
+            editorProps: { attributes: label ? { 'aria-label': label } : {} },
             extensions: [
                 StarterKit.configure({
                     link: { openOnClick: false, HTMLAttributes: { target: null, rel: null } },
@@ -102,9 +105,6 @@ export default ko.components.register('views/components/rich-text-editor', {
         }
 
         const isItemDisabled = (item) => {
-            if (item.isDisabled) {
-                return item.isDisabled(editor);
-            }
             if (item.command) {
                 return !item.command(editor.can().chain()).run();
             }
@@ -117,12 +117,14 @@ export default ko.components.register('views/components/rich-text-editor', {
             isActive: item.isActive?.(editor) ?? false,
         }]));
 
+        const isEmpty = () => editor.isEmpty && editor.state.doc.firstChild.isTextblock;
+
         // updated after every change to the editor's content or selection
         this.state = ko.observable(getState());
-        this.isEmpty = ko.observable(editor.isEmpty);
+        this.isEmpty = ko.observable(isEmpty());
         editor.on('transaction', () => {
             this.state(getState());
-            this.isEmpty(editor.isEmpty);
+            this.isEmpty(isEmpty());
         });
 
         this.run = name => () => {
