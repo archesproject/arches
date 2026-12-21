@@ -412,7 +412,8 @@ class LanguageDataTypeTests(ArchesTestCase):
             self.assertEqual(self.language.get_display_value(tile, node), "")
 
     def test_tile_transform(self):
-        with self.assertNumQueries(1):
+        # One query builds the index, and the unknown "jc" rebuilds it once
+        with self.assertNumQueries(2):
             tile_value = self.language.transform_value_for_tile("en")
             self.assertEqual(tile_value, "en")
 
@@ -421,3 +422,10 @@ class LanguageDataTypeTests(ArchesTestCase):
 
             tile_value_from_name = self.language.transform_value_for_tile("English")
             self.assertEqual(tile_value_from_name, "en")
+
+    def test_language_added_after_the_index_was_built_is_found(self):
+        self.assertIsNone(self.language.transform_value_for_tile("ga"))
+        Language.objects.create(code="ga", name="Irish", default_direction="ltr")
+
+        self.assertEqual(self.language.transform_value_for_tile("ga"), "ga")
+        self.assertEqual(self.language.validate("Irish"), [])
