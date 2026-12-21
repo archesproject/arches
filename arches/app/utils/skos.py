@@ -24,6 +24,7 @@ from django.db import transaction, IntegrityError
 from django.db.models import Q
 from django.utils import translation
 from django.utils.http import urlencode
+from django.utils.translation import gettext as _
 from rdflib import Literal, Namespace, RDF, URIRef
 from rdflib.namespace import SKOS, DCTERMS
 from rdflib.graph import Graph
@@ -61,7 +62,9 @@ class SKOSReader(object):
             rdf = rdf_graph.parse(source=path_to_file, format=format)
             self.path_to_file = str(path_to_file)
         except:
-            raise Exception("Error occurred while parsing the file %s" % path_to_file)
+            raise Exception(
+                _("Error occurred while parsing the file %s") % path_to_file
+            )
         return rdf
 
     def save_concepts_from_skos(
@@ -176,12 +179,16 @@ class SKOSReader(object):
                                 baseuuid, object
                             )
                             raise Exception(
-                                f'The Concept Scheme defines a "narrower" relation to a concept instead of using "hasTopConcept".  First concept with incorrect relation: {object}'
+                                _(
+                                    'The Concept Scheme defines a "narrower" relation to a concept instead of using "hasTopConcept".  First concept with incorrect relation: {object}'
+                                ).format(object=object)
                             )
 
                 if len(self.relations) == 0:
                     raise Exception(
-                        "The SKOS file doesn't appear to have any Top Concepts defined."
+                        _(
+                            "The SKOS file doesn't appear to have any Top Concepts defined."
+                        )
                     )
 
                 concept_scheme.addvalue(
@@ -436,7 +443,7 @@ class SKOSReader(object):
 
             return scheme_node
         else:
-            raise Exception("graph argument should be of type rdflib.graph.Graph")
+            raise Exception(_("graph argument should be of type rdflib.graph.Graph"))
 
     def unwrapJsonLiteral(self, jsonObj):
         ret = {"value_id": "", "value": jsonObj}
@@ -645,7 +652,9 @@ class SKOSWriter(object):
                 concept_graph.traverse(build_skos)
             else:
                 raise Exception(
-                    "Only ConceptSchemes and Collections can be written to SKOS RDF files."
+                    _(
+                        "Only ConceptSchemes and Collections can be written to SKOS RDF files."
+                    )
                 )
 
         return rdf_graph.serialize(format=format)

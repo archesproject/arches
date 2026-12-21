@@ -20,6 +20,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 from typing import Any, Optional
 from django.core.management.base import BaseCommand
+from django.utils.translation import gettext as _
 from arches.app.models.resource import Resource
 from arches.app.models.system_settings import settings
 from arches.app.search.elasticsearch_dsl_builder import Query, Term
@@ -38,7 +39,7 @@ class Command(BaseCommand):
 
     def handle(self, *args: Any, **options: Any) -> Optional[str]:
         if not settings.ELASTICSEARCH_ENABLED:
-            self.stdout.write("Elasticsearch is disabled; nothing to index.")
+            self.stdout.write(_("Elasticsearch is disabled; nothing to index."))
             return
 
         bulk_index_queue = BulkIndexQueue.objects.all()
@@ -72,6 +73,6 @@ class Command(BaseCommand):
             bulk_index_queue.filter(resourceinstanceid__in=delete_ids).delete()
 
         index_database_util.index_resources_using_singleprocessing(
-            resources, title="Processing Indexing Queue"
+            resources, title=_("Processing Indexing Queue")
         )
         bulk_index_queue.delete()

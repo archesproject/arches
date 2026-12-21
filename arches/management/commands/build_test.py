@@ -22,6 +22,7 @@ import subprocess
 import os
 from django.core.management.base import BaseCommand, CommandError
 from django.core import management
+from django.utils.translation import gettext as _
 from arches.app.models.system_settings import settings
 
 
@@ -36,7 +37,7 @@ class Command(BaseCommand):
             dest="operation",
             default="build",
             choices=["build"],
-            help="Operation Type; build=Alias for `npm run build_test`",
+            help=_("Operation Type; build=Alias for `npm run build_test`"),
         )
 
         parser.add_argument(
@@ -44,12 +45,12 @@ class Command(BaseCommand):
             "--reinstall_node_modules",
             action="store_true",
             dest="reinstall_node_modules",
-            help="Reinstall node_modules",
+            help=_("Reinstall node_modules"),
         )
 
     def handle(self, *args, **options):
 
-        print("operation: " + options["operation"])
+        print(_("operation: {operation}").format(operation=options["operation"]))
         if options["operation"] == "build":
             if settings.STATIC_ROOT != "":
                 if options["reinstall_node_modules"] == True:

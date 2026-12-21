@@ -134,9 +134,9 @@ class ManifestManagerView(View):
                     in canvases_in_use
                 ]
                 raise ManifestValidationError(
-                    "The following canvases cannot be deleted because they have resource annotations: {}".format(
-                        ", ".join(canvas_labels_in_use)
-                    )
+                    _(
+                        "The following canvases cannot be deleted because they have resource annotations: {}"
+                    ).format(", ".join(canvas_labels_in_use))
                 )
             manifest.manifest["sequences"][0]["canvases"] = [
                 canvas

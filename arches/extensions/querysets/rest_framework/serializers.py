@@ -449,7 +449,9 @@ class TileAliasedDataSerializer(serializers.ModelSerializer, NodeFetcherMixin):
                 break
         else:
             raise Node.DoesNotExist(
-                f"Node with alias {field_name} not found in graph {self.graph_slug}"
+                _("Node with alias {field} not found in graph {graph}").format(
+                    field=field_name, graph=self.graph_slug
+                )
             )
 
         # arches_version==9.0.0: cached_viewable_nodegroups -> viewable_nodegroups

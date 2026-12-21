@@ -87,7 +87,7 @@
                         <a href="javascript:void(0);"><i class="arches-CRUD-delete fa fa-times-circle" title="{% trans "Delete this label?" %}" data-id="{{value.id}}" data-action="delete-value" data-message="{{value.value}}" data-category="{{value.category}}"></i></a>
                     {% endif %}
                     <a href="javascript:void(0);" class="arches-CRUD-child edit-value" title="{% trans "Edit this label" %}" data-action="edit" data-target="#labelmodal" data-id="{{value.id}}" data-datatype="{{value.datatype}}" data-type="{{value.type}}" data-category="{{value.category}}" data-value="{{value.value}}" data-language="{{value.language}}">{{value.value}} </a>
-                    <span class="text-muted"> ({% if value.type == 'prefLabel' %}preferred, {% endif %}{{value.language}})</span>
+                    <span class="text-muted"> {% if value.type == 'prefLabel' %}{% blocktrans with language=value.language %}(preferred, {{ language }}){% endblocktrans %}{% else %}({{value.language}}){% endif %}</span>
                 </dd>
             {% endfor %}
 

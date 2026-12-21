@@ -524,16 +524,22 @@ class JsonLdReader(Reader):
 
             # Possibly bail very early
             if jsonld_document["@type"][0] != self.graphtree["class"]:
-                raise ValueError("Instance does not have same top level class as model")
+                raise ValueError(
+                    _("Instance does not have same top level class as model")
+                )
 
             if self.use_ids:
                 resourceinstanceid = self.get_resource_id(jsonld_document["@id"])
                 if resourceinstanceid is None:
                     self.logger.error(
-                        "The @id of the resource was not supplied, was null or URI was not correctly formatted"
+                        _(
+                            "The @id of the resource was not supplied, was null or URI was not correctly formatted"
+                        )
                     )
                     raise Exception(
-                        "The @id of the resource was not supplied, was null or URI was not correctly formatted"
+                        _(
+                            "The @id of the resource was not supplied, was null or URI was not correctly formatted"
+                        )
                     )
                 self.logger.debug(
                     "Using resource instance ID found: {0}".format(resourceinstanceid)
@@ -616,22 +622,26 @@ class JsonLdReader(Reader):
                 for jsonld_node in self.jsonld_doc_node_to_tile_lookup.values():
                     if len(set(jsonld_node["tiles"]) - set(tiles_to_remove)) > 1:
                         raise ValueError(
-                            f"""Even after considering child branches, at least one of the 
-                            incoming json-ld nodes still matches more than one branch 
-                            in the graph: {jsonld_node}"""
+                            _(
+                                "Even after considering child branches, at least one of the \n"
+                                "                            incoming json-ld nodes still matches more than one branch \n"
+                                "                            in the graph: {node}"
+                            ).format(node=jsonld_node)
                         )
 
             except Exception as e:
-                err_msg_fail = (
-                    f"FAILED to completely load resource with id: {self.resource.pk}\n"
-                )
+                err_msg_fail = _(
+                    "FAILED to completely load resource with id: {id}\n"
+                ).format(id=self.resource.pk)
                 self.logger.debug(err_msg_fail)
                 print(err_msg_fail)
                 if self.verbosity > 1:
                     for line in self.print_buf:
                         # print(line) # uncomment this line to print errors directly to the screen
                         self.logger.debug(line)
-                    err_msg_fail_detail = f"DETAILED ERROR MESSAGE\n{str(e)}"
+                    err_msg_fail_detail = _("DETAILED ERROR MESSAGE\n{error}").format(
+                        error=e
+                    )
                     self.logger.debug(err_msg_fail_detail)
                     print(err_msg_fail_detail)
                 if not self.ignore_errors:
@@ -743,7 +753,9 @@ class JsonLdReader(Reader):
                             vi["@type"] = clss
                         except:
                             raise ValueErrorWithNodeInfo(
-                                f"Multiple possible branches and no @type given: {vi}",
+                                _(
+                                    "Multiple possible branches and no @type given: {value}"
+                                ).format(value=vi),
                                 value=uri,
                                 datatype=tree_node["datatype_type"],
                                 node_id=tree_node["node_id"],
@@ -781,7 +793,9 @@ class JsonLdReader(Reader):
 
             if key not in tree_node["children"]:
                 raise ValueErrorWithNodeInfo(
-                    f"property/class combination does not exist in model: {k} {clss}\nWhile processing: {vi}",
+                    _(
+                        "property/class combination does not exist in model: {property} {class_name}\nWhile processing: {value}"
+                    ).format(property=k, class_name=clss, value=vi),
                     value=value or uri,
                     datatype=tree_node["datatype_type"],
                     node_id=tree_node["node_id"],
@@ -897,7 +911,9 @@ class JsonLdReader(Reader):
             if not possible:
                 # self.printline(f"Tried: {options}")
                 raise ValueErrorWithNodeInfo(
-                    f"Data does not match any actual node, despite prop/class combination {k} {clss}:\n{vi}",
+                    _(
+                        "Data does not match any actual node, despite prop/class combination {property} {class_name}:\n{value}"
+                    ).format(property=k, class_name=clss, value=vi),
                     value=value or uri,
                     datatype=options[-1]["datatype"].datatype_name,
                     node_id=options[-1]["node_id"],
@@ -921,7 +937,9 @@ class JsonLdReader(Reader):
                         pass
                 if not possible2:
                     raise ValueErrorWithNodeInfo(
-                        "Considering branches, data does not match any node, despite a prop/class combination",
+                        _(
+                            "Considering branches, data does not match any node, despite a prop/class combination"
+                        ),
                         value=value or uri,
                         datatype=possible[-1]["datatype"].datatype_name,
                         node_id=possible[-1]["node_id"] if options else None,
@@ -1007,7 +1025,9 @@ class JsonLdReader(Reader):
                                 vi["@type"] = clss
                             except:
                                 raise ValueError(
-                                    f"Multiple possible branches and no @type given: {vi}"
+                                    _(
+                                        "Multiple possible branches and no @type given: {value}"
+                                    ).format(value=vi)
                                 )
 
                     value = None
@@ -1146,7 +1166,9 @@ class JsonLdReader(Reader):
                                 pass
                             else:
                                 raise ValueError(
-                                    f"Attempt to add a value to cardinality 1, non-list node {k} {clss}:\n {vi}"
+                                    _(
+                                        "Attempt to add a value to cardinality 1, non-list node {node} {class_name}:\n {value}"
+                                    ).format(node=k, class_name=clss, value=vi)
                                 )
                         else:
                             bnode["data"].append(branch[1])

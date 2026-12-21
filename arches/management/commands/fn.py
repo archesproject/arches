@@ -23,6 +23,7 @@ from arches.management.commands import utils
 from arches.app.models import models
 from django.core.management.base import BaseCommand, CommandError
 from django.db.utils import IntegrityError
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -40,7 +41,7 @@ class Command(BaseCommand):
             action="store",
             dest="fn_source",
             default="",
-            help="Function file to be loaded",
+            help=_("Function file to be loaded"),
         )
 
         parser.add_argument(
@@ -49,7 +50,7 @@ class Command(BaseCommand):
             action="store",
             dest="fn_name",
             default="",
-            help="The name of the function to unregister",
+            help=_("The name of the function to unregister"),
         )
 
     def handle(self, *args, **options):
@@ -81,7 +82,9 @@ class Command(BaseCommand):
         except:
             details["functionid"] = str(uuid.uuid4())
             print(
-                "Registering function with functionid: {}".format(details["functionid"])
+                _("Registering function with functionid: {}").format(
+                    details["functionid"]
+                )
             )
 
         fn = models.Function(

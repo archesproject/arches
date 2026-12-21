@@ -1,3 +1,5 @@
+from django.utils.translation import gettext as _
+
 from arches.management.commands.widget import Command as WidgetCommand
 from arches.extensions.vue_components.utils.widget_synchronizer import (
     WidgetSynchronizer,
@@ -14,7 +16,7 @@ class Command(WidgetCommand):
             action="store",
             dest="widget_name",
             default="",
-            help="The name of the widget",
+            help=_("The name of the widget"),
         )
 
         parser.add_argument(
@@ -23,7 +25,7 @@ class Command(WidgetCommand):
             action="store",
             dest="component_path",
             default="",
-            help="The path of the Vue component to be used in the mapping",
+            help=_("The path of the Vue component to be used in the mapping"),
         )
 
     def handle(self, *args, **options):
@@ -34,11 +36,13 @@ class Command(WidgetCommand):
             if missing_mappings:
                 self.stdout.write(
                     self.style.WARNING(
-                        f"Widgets without mappings: {', '.join(str(id) for id in missing_mappings)}"
+                        _("Widgets without mappings: {widgets}").format(
+                            widgets=", ".join(str(id) for id in missing_mappings)
+                        )
                     )
                 )
             else:
-                self.stdout.write(self.style.SUCCESS("All widgets have mappings."))
+                self.stdout.write(self.style.SUCCESS(_("All widgets have mappings.")))
 
         elif options["operation"] == "add_mapping":
             widget_name = options["widget_name"]
@@ -49,6 +53,10 @@ class Command(WidgetCommand):
             if mapping:
                 self.stdout.write(
                     self.style.SUCCESS(
-                        f"Created mapping for widget '{mapping.widget.name}' with component: '{mapping.component}'"
+                        _(
+                            "Created mapping for widget '{widget}' with component: '{component}'"
+                        ).format(
+                            widget=mapping.widget.name, component=mapping.component
+                        )
                     )
                 )

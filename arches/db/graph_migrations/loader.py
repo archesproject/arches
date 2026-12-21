@@ -9,6 +9,7 @@ from django.db.migrations.exceptions import (
     NodeNotFoundError,
 )
 from django.db.migrations.loader import MigrationLoader
+from django.utils.translation import gettext as _
 
 from arches.db.graph_migrations.graph import GraphMigrationGraph
 from arches.db.graph_migrations.recorder import GraphMigrationRecorder
@@ -65,7 +66,14 @@ class GraphMigrationLoader(MigrationLoader):
                     tries = ", ".join(f"{app}.{name}" for app, name in candidates)
                     missing_app_label, missing_name = node_not_found_error.node
                     raise NodeNotFoundError(
-                        f"Graph migration {node_not_found_error.origin} depends on nonexistent node ('{missing_app_label}', '{missing_name}'). Tried [{tries}].",
+                        _(
+                            "Graph migration {origin} depends on nonexistent node ('{app_label}', '{name}'). Tried [{tries}]."
+                        ).format(
+                            origin=node_not_found_error.origin,
+                            app_label=missing_app_label,
+                            name=missing_name,
+                            tries=tries,
+                        ),
                         node_not_found_error.node,
                     ) from node_not_found_error
             raise
@@ -82,5 +90,11 @@ class GraphMigrationLoader(MigrationLoader):
                     if self.all_replaced_applied(parent.key, applied):
                         continue
                     raise InconsistentMigrationHistory(
-                        f"Graph migration {migration[0]}.{migration[1]} is applied before its dependency {parent[0]}.{parent[1]} on database '{connection.alias}'."
+                        _(
+                            "Graph migration {migration} is applied before its dependency {parent} on database '{database}'."
+                        ).format(
+                            migration=f"{migration[0]}.{migration[1]}",
+                            parent=f"{parent[0]}.{parent[1]}",
+                            database=connection.alias,
+                        )
                     )

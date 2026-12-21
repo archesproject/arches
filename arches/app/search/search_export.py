@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 class SearchResultsExporter(object):
     def __init__(self, search_request=None):
         if search_request is None:
-            raise Exception("Need to pass in a search request")
+            raise Exception(_("Need to pass in a search request"))
         search_request.GET = search_request.GET.copy()
         search_request.GET["tiles"] = True
         search_request.GET["export"] = True
@@ -56,7 +56,7 @@ class SearchResultsExporter(object):
         self.compact = search_request.GET.get("compact", True)
         self.precision = int(search_request.GET.get("precision", 5))
         if self.format == "shp" and self.compact is not True:
-            raise Exception("Results must be compact to export to shapefile")
+            raise Exception(_("Results must be compact to export to shapefile"))
         self.search_request = search_request
         self.datatype_factory = DataTypeFactory()
         self.node_lookup = {}
@@ -261,10 +261,8 @@ class SearchResultsExporter(object):
                         header.pop("name")
                 if len(missing_field_names) > 0:
                     message = _(
-                        "Shapefile are fieldnames required for the following nodes: {0}".format(
-                            ", ".join(missing_field_names)
-                        )
-                    )
+                        "Shapefile are fieldnames required for the following nodes: {0}"
+                    ).format(", ".join(missing_field_names))
                     logger.error(message)
                     raise (Exception(message))
 

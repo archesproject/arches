@@ -16,7 +16,7 @@ const viewModel = BaseFilter.extend({
         options.name = 'Advanced Search Filter';
         BaseFilter.prototype.initialize.call(this, options);
         this.urls = arches.urls;
-        this.tagId = "Advanced Search";
+        this.tagId = arches.translations.advancedSearch;
         this.searchableGraphs = ko.observableArray();
         this.datatypelookup = {};
         this.facetFilterText = ko.observable('');
@@ -223,7 +223,7 @@ const viewModel = BaseFilter.extend({
             var facets = JSON.parse(query[componentName]);
 
             if (facets.length > 0) {
-                this.getFilterByType('term-filter-type').addTag("Advanced Search", this.name, ko.observable(false));    
+                this.getFilterByType('term-filter-type').addTag(this.tagId, this.name, ko.observable(false));
             }
             _.each(facets, function(facet) {
                 var nodeIds = _.filter(Object.keys(facet), function(key) {

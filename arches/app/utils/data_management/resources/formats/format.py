@@ -47,7 +47,7 @@ class ResourceImportReporter:
     def update_resources_saved(self, count=1):
         self.resources_saved += count
         print(
-            _("{0} of {1} resources saved".format(self.resources_saved, self.resources))
+            _("{0} of {1} resources saved").format(self.resources_saved, self.resources)
         )
 
     def update_tiles(self, count=1):
@@ -60,12 +60,14 @@ class ResourceImportReporter:
     def update_relations_saved(self, count=1):
         self.relations_saved += count
         print(
-            _("{0} of {1} relations saved".format(self.relations_saved, self.relations))
+            _("{0} of {1} relations saved").format(self.relations_saved, self.relations)
         )
 
     def report_results(self):
         if self.resources > 0:
-            result = "Resources for Import: {0}, Resources Saved: {1}, Tiles for Import: {2}, Tiles Saved: {3}, Relations for Import: {4}, Relations Saved: {5}"
+            result = _(
+                "Resources for Import: {0}, Resources Saved: {1}, Tiles for Import: {2}, Tiles Saved: {3}, Relations for Import: {4}, Relations Saved: {5}"
+            )
             print(
                 result.format(
                     self.resources,
@@ -105,7 +107,7 @@ class Reader(object):
         for relation_count, relation in enumerate(relations):
             relation_count = relation_count + 2
             if relation_count % 500 == 0:
-                print("{0} relations saved".format(str(relation_count)))
+                print(_("{0} relations saved").format(str(relation_count)))
 
             def validate_resourceinstanceid(resourceinstanceid, key):
                 # Test if resourceinstancefrom is a uuid it is for a resource or if it is not a uuid that get_resourceid_from_legacyid found a resourceid.
@@ -133,9 +135,9 @@ class Reader(object):
                     errors.append(
                         {
                             "type": "ERROR",
-                            "message": "Relation not created, either zero or multiple resources found with legacyid: {0}".format(
-                                relation[key]
-                            ),
+                            "message": _(
+                                "Relation not created, either zero or multiple resources found with legacyid: {0}"
+                            ).format(relation[key]),
                         }
                     )
                     if len(errors) > 0:

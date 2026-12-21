@@ -39,10 +39,8 @@ class ImportSingleCsv(BaseImportModule):
         except User.DoesNotExist:
             raise User.DoesNotExist(
                 _(
-                    "The userid {} does not exist. Probably DEFAULT_RESOURCE_IMPORT_USER is not configured correctly in settings.py.".format(
-                        self.userid
-                    )
-                )
+                    "The userid {} does not exist. Probably DEFAULT_RESOURCE_IMPORT_USER is not configured correctly in settings.py."
+                ).format(self.userid)
             )
         if not request and params:
             request = HttpRequest()

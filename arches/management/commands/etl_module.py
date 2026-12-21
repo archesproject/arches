@@ -18,6 +18,7 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 import uuid
 from django.core.management.base import BaseCommand
+from django.utils.translation import gettext as _
 from arches.app.models.models import ETLModule
 from arches.app.utils import module_importer
 
@@ -37,7 +38,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default="",
-            help="Extension file to be loaded",
+            help=_("Extension file to be loaded"),
         )
 
         parser.add_argument(
@@ -46,7 +47,7 @@ class Command(BaseCommand):
             action="store",
             dest="name",
             default="",
-            help="The name of the extension to unregister",
+            help=_("The name of the extension to unregister"),
         )
 
     def handle(self, *args, **options):

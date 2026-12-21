@@ -3,6 +3,7 @@
 import arches
 import argparse
 import codecs
+import gettext
 import os
 import sys
 import subprocess
@@ -16,11 +17,16 @@ from packaging.version import Version
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "arches.settings")
 here = os.path.abspath(os.path.dirname(__file__))
+_ = gettext.translation(
+    "django",
+    localedir=os.path.join(os.path.dirname(arches.__file__), "locale"),
+    fallback=True,
+).gettext
 COMMANDS = {}
 
 parser = argparse.ArgumentParser(
     prog="arches",
-    description="Manage Arches-based Applications",
+    description=_("Manage Arches-based Applications"),
     parents=[argparse.ArgumentParser(add_help=False)],
     formatter_class=argparse.ArgumentDefaultsHelpFormatter,
 )
@@ -32,29 +38,31 @@ parser.add_argument(
     default="1",
     type=int,
     choices=[0, 1, 2, 3],
-    help="Verbosity level; 0=minimal output, 1=normal output, 2=verbose output, 3=very verbose output",
+    help=_(
+        "Verbosity level; 0=minimal output, 1=normal output, 2=verbose output, 3=very verbose output"
+    ),
 )
 
-subparsers = parser.add_subparsers(title="available commands", dest="command")
+subparsers = parser.add_subparsers(title=_("available commands"), dest="command")
 subparsers.required = True
 
 parser_startproject = subparsers.add_parser(
     "startproject",
-    help="Create the scaffolding for a new Arches project",
+    help=_("Create the scaffolding for a new Arches project"),
     aliases=["startapp"],
 )
-parser_startproject.add_argument("name", type=str, help="name of your new project")
+parser_startproject.add_argument("name", type=str, help=_("name of your new project"))
 parser_startproject.add_argument(
     "-d",
     "--directory",
-    help="destination directory of your new project",
+    help=_("destination directory of your new project"),
     dest="directory",
     default=None,
 )
 parser_startproject.add_argument(
     "-t",
     "--template",
-    help="The path or URL to load the template from.",
+    help=_("The path or URL to load the template from."),
     type=str,
     default=os.path.join(
         os.path.dirname(arches.__file__), "install", "arches-templates"
@@ -64,7 +72,7 @@ parser_startproject.add_argument(
     "-e",
     "--extension",
     dest="extensions",
-    help="The file extension(s) to render (default: py).",
+    help=_("The file extension(s) to render (default: py)."),
     type=str,
     default=["py", "txt", "html", "js", "css", "log", "json", "gitignore"],
 )
@@ -72,7 +80,7 @@ parser_startproject.add_argument(
     "-n",
     "--name",
     dest="files",
-    help="name of your new arches project",
+    help=_("name of your new arches project"),
     type=str,
     default="",
 )
@@ -81,7 +89,7 @@ parser_startproject.add_argument(
     "-x",
     default=".git",  # defaulting to `.git` here so hidden directories such as `.github` will be copied over
     nargs="?",
-    help=(
+    help=_(
         "The directory name(s) to exclude, in addition to .git and "
         "__pycache__. Can be used multiple times."
     ),
@@ -92,17 +100,17 @@ parser_startproject.add_argument(
     "--yes",
     action="store_true",
     dest="yes",
-    help='used to force a yes answer to any user input "continue? y/n" prompt',
+    help=_('used to force a yes answer to any user input "continue? y/n" prompt'),
 )
 
 
 class ArchesProjectCommand(TemplateCommand):
-    help = (
+    help = _(
         "Creates a Django project directory structure for the given "
         "project or application name in the current directory or "
         "optionally in the given directory."
     )
-    missing_args_message = "You must provide a valid name."
+    missing_args_message = _("You must provide a valid name.")
 
     def handle(self, options):
         project_name, target = options.pop("name"), options.pop("directory")
@@ -187,15 +195,21 @@ def command_startproject(args):
     if not options["directory"] and directory_name_will_be_changed:
         if not options.get("yes"):
             response = input(
-                f"The project directory will be renamed from {name} to {project_name_kebab_case}.\n"
-                "If this is not desired, use the --directory option to create "
-                "a directory with the name you want.\n"
-                "Consider using a name distinct from your project name.\n"
-                "For more information, see https://github.com/archesproject/arches/issues/12028\n"
-                "Continue? (y/N):"
+                _(
+                    "The project directory will be renamed from {name} to {directory}.\n"
+                    "If this is not desired, use the --directory option to create "
+                    "a directory with the name you want.\n"
+                    "Consider using a name distinct from your project name.\n"
+                    "For more information, see {url}\n"
+                    "Continue? (y/N):"
+                ).format(
+                    name=name,
+                    directory=project_name_kebab_case,
+                    url="https://github.com/archesproject/arches/issues/12028",
+                )
             )
             if response.lower() not in ["y", "yes"]:
-                print("Operation cancelled.")
+                print(_("Operation cancelled."))
                 sys.exit(0)
         options["directory"] = project_name_kebab_case
 

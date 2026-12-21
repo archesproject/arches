@@ -7,6 +7,7 @@ import re
 
 from django.apps import apps
 from django.db.migrations.writer import MigrationWriter
+from django.utils.translation import gettext as _
 
 from arches.db.graph_migrations.loader import GRAPH_MIGRATIONS_MODULE_NAME
 
@@ -45,7 +46,9 @@ class GraphMigrationWriter(MigrationWriter):
         app_config = apps.get_app_config(self.migration.app_label)
         if not getattr(app_config, "is_arches_application", False):
             raise ValueError(
-                f"App '{self.migration.app_label}' is not an Arches application, "
-                "so it cannot hold graph migrations."
+                _(
+                    "App '{app_label}' is not an Arches application, "
+                    "so it cannot hold graph migrations."
+                ).format(app_label=self.migration.app_label)
             )
         return os.path.join(app_config.path, *GRAPH_MIGRATIONS_MODULE_NAME.split("."))

@@ -22,6 +22,7 @@ from arches.management.commands import utils
 from arches.app.models import models
 from django.core.management.base import BaseCommand, CommandError
 from django.db.utils import IntegrityError
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -39,7 +40,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default="",
-            help="Widget json file to be loaded",
+            help=_("Widget json file to be loaded"),
         )
 
         parser.add_argument(
@@ -48,7 +49,7 @@ class Command(BaseCommand):
             action="store",
             dest="name",
             default="",
-            help="The name of the widget to unregister",
+            help=_("The name of the widget to unregister"),
         )
 
     def handle(self, *args, **options):
@@ -81,7 +82,7 @@ class Command(BaseCommand):
         except:
             details["componentid"] = str(uuid.uuid4())
             print(
-                "Registering card component with componentid: {}".format(
+                _("Registering card component with componentid: {}").format(
                     details["componentid"]
                 )
             )
@@ -126,7 +127,7 @@ class Command(BaseCommand):
             if str(instances[0].componentid) != "f05e4d3a-53c1-11e8-b0ea-784f435179ea":
                 instances[0].delete()
             else:
-                print("You cannot unregister the default card component.")
+                print(_("You cannot unregister the default card component."))
         except Exception as e:
             print(e)
 
