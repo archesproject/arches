@@ -36,6 +36,7 @@ from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializ
 from arches.app.models.models import GraphXMapping
 from django.db import transaction
 from django.utils import translation
+from django.utils.translation import gettext as _
 from arches.app.models.system_settings import settings
 
 logger = logging.getLogger(__name__)
@@ -185,7 +186,9 @@ def import_graph(
                     for f in Ontology.objects.all().values("ontologyid")
                 ]:
                     errors.append(
-                        "The ontologyid of the graph you're trying to load does not exist in Arches."
+                        _(
+                            "The ontologyid of the graph you're trying to load does not exist in Arches."
+                        )
                     )
             else:
                 logger.warning(
@@ -213,7 +216,9 @@ def import_graph(
                     if resource["ontology_id"] is not None:
                         if node.ontologyclass not in ontology_classes:
                             errors.append(
-                                "The ontology class of this node does not exist in the indicated ontology scheme."
+                                _(
+                                    "The ontology class of this node does not exist in the indicated ontology scheme."
+                                )
                             )
 
                     # 8.x & 8.2 Compatibility. Allow 8.1 configured resource instance nodes.
@@ -249,13 +254,13 @@ def import_graph(
                         reporter.update_graphs_saved()
                     else:
                         overwrite_input = input(
-                            "Overwrite {0} (Y/N) ? ".format(graph.name)
+                            _("Overwrite {0} (Y/N) ? ").format(graph.name)
                         )
                         if overwrite_input.lower() in ("t", "true", "y", "yes"):
                             graph.save()
                         else:
                             raise GraphImportException(
-                                "{0} - already exists. Skipping import.".format(
+                                _("{0} - already exists. Skipping import.").format(
                                     graph.name
                                 )
                             )

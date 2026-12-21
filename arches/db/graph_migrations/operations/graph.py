@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.utils.translation import gettext as _, gettext_noop as _noop
 
 from arches.app.models import models
 from arches.app.models.graph import Graph
@@ -48,8 +49,9 @@ class CreateGraph(GraphOperation):
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         if self.has_resources(schema_editor.connection.alias):
             raise GraphMigrationError(
-                f"Graph {self.graphid} has resource instances. Deleting it would "
-                "delete them and their tiles."
+                _(
+                    "Graph {graph} has resource instances. Deleting it would delete them and their tiles."
+                ).format(graph=self.graphid)
             )
         self.qs(models.GraphModel, schema_editor).filter(pk=self.graphid).delete()
 
@@ -61,7 +63,9 @@ class CreateGraph(GraphOperation):
         )
 
     def describe(self):
-        return f"Create graph {self.fields.get('slug') or self.graphid}"
+        return _("Create graph {graph}").format(
+            graph=self.fields.get("slug") or self.graphid
+        )
 
     @property
     def migration_name_fragment(self):
@@ -71,7 +75,7 @@ class CreateGraph(GraphOperation):
 class AlterGraph(_AlterRowOperation):
     # A queryset update, not Graph.save(): validate() refuses a published slug change.
     model = models.GraphModel
-    verbose_name = "graph"
+    verbose_name = _noop("graph")
 
     def __init__(self, graphid, changes):
         super().__init__(graphid, graphid, changes)
@@ -134,8 +138,9 @@ class PublishGraph(GraphOperation):
     def database_backwards(self, app_label, schema_editor, from_state, to_state):
         if self.previous_publication_id is None:
             raise NotImplementedError(
-                f"PublishGraph for graph {self.graphid} has no previous "
-                "publication to restore."
+                _(
+                    "PublishGraph for graph {graph} has no previous publication to restore."
+                ).format(graph=self.graphid)
             )
         if self.updates_in_place:
             # The executor re-snapshots it once the reversed rows are back.
@@ -143,9 +148,10 @@ class PublishGraph(GraphOperation):
         publications = self.qs(models.GraphXPublishedGraph, schema_editor)
         if not publications.filter(pk=self.previous_publication_id).exists():
             raise GraphMigrationError(
-                f"Graph {self.graphid} cannot go back to publication "
-                f"{self.previous_publication_id}: this database never had it, "
-                "because the migration that created it was marked as applied with --fake here."
+                _(
+                    "Graph {graph} cannot go back to publication {publication}: this database never had it, "
+                    "because the migration that created it was marked as applied with --fake here."
+                ).format(graph=self.graphid, publication=self.previous_publication_id)
             )
         remaining = (
             self.qs(models.ResourceInstance, schema_editor)
@@ -154,9 +160,15 @@ class PublishGraph(GraphOperation):
         )
         if remaining:
             raise GraphMigrationError(
-                f"{remaining} resources of graph {self.graphid} are still on "
-                f"publication {self.publication_id}. Unapply the data migration "
-                "that follows this one as well, by targeting a migration before both."
+                _(
+                    "{remaining} resources of graph {graph} are still on "
+                    "publication {publication}. Unapply the data migration "
+                    "that follows this one as well, by targeting a migration before both."
+                ).format(
+                    remaining=remaining,
+                    graph=self.graphid,
+                    publication=self.publication_id,
+                )
             )
         # The graph references this publication, so it moves back before the delete.
         self.qs(models.GraphModel, schema_editor).filter(pk=self.graphid).update(
@@ -165,7 +177,9 @@ class PublishGraph(GraphOperation):
         publications.filter(pk=self.publication_id).delete()
 
     def describe(self):
-        return f"Publish graph {self.graphid} as {self.publication_id}"
+        return _("Publish graph {graph} as {publication}").format(
+            graph=self.graphid, publication=self.publication_id
+        )
 
     @property
     def migration_name_fragment(self):

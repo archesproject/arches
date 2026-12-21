@@ -520,10 +520,16 @@ class MigrateToReferenceDatatype(BaseBulkEditor):
                         error="UnresolvedLegacyValue",
                         source="migrate_to_reference_datatype",
                         value=", ".join(str(item) for item in missing_values),
-                        message=(
-                            f"Could not resolve legacy {origin} id(s) "
-                            f"{missing_values} on tile {tile.pk} for node "
-                            f"'{node.alias}' in list {list_id}."
+                        message=_(
+                            "Could not resolve legacy {origin} id(s) "
+                            "{missing_values} on tile {tile} for node "
+                            "'{node}' in list {list}."
+                        ).format(
+                            origin=origin,
+                            missing_values=missing_values,
+                            tile=tile.pk,
+                            node=node.alias,
+                            list=list_id,
                         ),
                         datatype="reference",
                     )

@@ -25,6 +25,7 @@ from arches.app.utils.i18n import (
 )
 from arches.app.models.system_settings import settings
 from django.core.management.base import BaseCommand
+from django.utils.translation import gettext as _
 
 logger = logging.getLogger(__name__)
 
@@ -40,10 +41,12 @@ class Command(BaseCommand):
             "operation",
             nargs="?",
             choices=["makemessages", "loadmessages", "synclanguages"],
-            help="Operation Type; "
-            + "'makemessages'=Creates PO file messages from database "
-            + "'loadmessages'=Reads PO file messages to the database "
-            + "'synclanguages'=Synchronizes languages in settings with the user languages and publications ",
+            help=_(
+                "Operation Type; "
+                "'makemessages'=Creates PO file messages from database "
+                "'loadmessages'=Reads PO file messages to the database "
+                "'synclanguages'=Synchronizes languages in settings with the user languages and publications "
+            ),
         )
         parser.add_argument(
             "-l", "--lang", action="store", dest="lang", default=None, help=""

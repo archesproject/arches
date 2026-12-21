@@ -42,7 +42,14 @@ class BaseExternalDomainDataType(BaseDataType):
             value = value[0]
         if not value:
             return None
-        return self._options_index.get(value)
+        record = self._options_index.get(value)
+        if record is None:
+            # Datatype instances last for the whole process, so an option added
+            # since the index was built, possibly by another process, is only
+            # found by rebuilding it.
+            self.__dict__.pop("_options_index", None)
+            record = self._options_index.get(value)
+        return record
 
     def validate(
         self,

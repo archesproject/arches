@@ -8,6 +8,7 @@ import openpyxl
 from django.db import transaction
 from django.db.models import Q
 from django.core.management.base import CommandError
+from django.utils.translation import gettext as _
 
 from arches.management.commands.packages import Command as PackagesCommand
 from arches.app.models import models
@@ -30,7 +31,9 @@ class Command(PackagesCommand):
             "--file_name",
             type=str,
             dest="file_name",
-            help="The name of the file to export to. Default is the first (or only) controlled list that is being exported",
+            help=_(
+                "The name of the file to export to. Default is the first (or only) controlled list that is being exported"
+            ),
         )
 
         parser.add_argument(
@@ -38,9 +41,11 @@ class Command(PackagesCommand):
             "--controlled_lists",
             type=str,
             dest="controlled_lists",
-            help="A comma-separated list of controlled list names to export. "
-            "If not provided, all controlled lists will be exported. "
-            "For SKOS/RDF-XML, use the -single_file flag to export all controlled lists to a single file.",
+            help=_(
+                "A comma-separated list of controlled list names to export. "
+                "If not provided, all controlled lists will be exported. "
+                "For SKOS/RDF-XML, use the -single_file flag to export all controlled lists to a single file."
+            ),
         )
 
     def handle(self, *args, **options):
@@ -64,8 +69,10 @@ class Command(PackagesCommand):
                 and len(parsed_lists) > 1
             ):
                 raise CommandError(
-                    "The file_name argument cannot be used when the single_file flag is set to false. \
+                    _(
+                        "The file_name argument cannot be used when the single_file flag is set to false. \
                     Please provide a file_name only when batch exporting controlled lists or a single list."
+                    )
                 )
 
             self.export_controlled_lists(
@@ -105,7 +112,7 @@ class Command(PackagesCommand):
 
     def load_concepts(self, package_dir, overwrite, stage, defer_indexing):
         super().load_concepts(package_dir, overwrite, stage, defer_indexing)
-        print("Importing controlled lists...")
+        print(_("Importing controlled lists..."))
         self._import_controlled_lists_from_dir(package_dir, overwrite or "overwrite")
 
     def import_controlled_lists(self, source, overwrite_options):
@@ -113,10 +120,12 @@ class Command(PackagesCommand):
             self._import_controlled_lists_from_dir(source, overwrite_options)
         elif os.path.isfile(source):
             self._import_controlled_list_from_file(source, overwrite_options)
-            print('Successfully imported "{0}"'.format(source))
+            print(_('Successfully imported "{0}"').format(source))
         else:
             self.stdout.write(
-                "The source file or directory does not exist. Please rerun this command with a valid source file or directory."
+                _(
+                    "The source file or directory does not exist. Please rerun this command with a valid source file or directory."
+                )
             )
             sys.exit()
 
@@ -181,11 +190,13 @@ class Command(PackagesCommand):
                         ):
                             instance.full_clean()
                     self.stdout.write(
-                        "Data imported successfully from {0}".format(source)
+                        _("Data imported successfully from {0}").format(source)
                     )
         else:
             self.stdout.write(
-                "The source file does not exist or is not the correct format. Please rerun this command with a valid source file."
+                _(
+                    "The source file does not exist or is not the correct format. Please rerun this command with a valid source file."
+                )
             )
 
     def import_sheet_to_model(self, sheet, model):
@@ -231,7 +242,9 @@ class Command(PackagesCommand):
                             setattr(instance, field_name, related_language)
                         except models.Language.DoesNotExist:
                             self.stderr.write(
-                                f"Language with code {value} does not exist. Please create this language before importing these data."
+                                _(
+                                    "Language with code {code} does not exist. Please create this language before importing these data."
+                                ).format(code=value)
                             )
                             sys.exit()
                     else:
@@ -276,7 +289,9 @@ class Command(PackagesCommand):
 
         if not_found:
             raise CommandError(
-                "The following controlled lists were not found: " + ", ".join(not_found)
+                _("The following controlled lists were not found: {lists}").format(
+                    lists=", ".join(not_found)
+                )
             )
 
         return resolved_lists
@@ -294,10 +309,16 @@ class Command(PackagesCommand):
 
             if data_dest != "" and data_dest != ".":
                 wb.save(os.path.join(data_dest, f"{file_name}.xlsx"))
-                self.stdout.write(f"Data exported successfully to {file_name}.xlsx")
+                self.stdout.write(
+                    _("Data exported successfully to {file}.xlsx").format(
+                        file=file_name
+                    )
+                )
             else:
                 self.stdout.write(
-                    "No destination directory specified. Please rerun this command with the '-d' parameter populated."
+                    _(
+                        "No destination directory specified. Please rerun this command with the '-d' parameter populated."
+                    )
                 )
 
         elif format == "skos-rdf":
@@ -333,7 +354,9 @@ class Command(PackagesCommand):
 
         else:
             self.stdout.write(
-                f"The specified format {format} is not supported. Please rerun this command with a supported format."
+                _(
+                    "The specified format {format} is not supported. Please rerun this command with a supported format."
+                ).format(format=format)
             )
 
     def _write_to_skos_file(
@@ -349,7 +372,9 @@ class Command(PackagesCommand):
                 os.path.join(data_dest, f"{file_name}.xml"), "w", encoding="utf-8"
             ) as file:
                 file.write(skos_file)
-            self.stdout.write(f"Data exported successfully to {file_name}.xml")
+            self.stdout.write(
+                _("Data exported successfully to {file}.xml").format(file=file_name)
+            )
 
     def _slugify(self, value):
         return value.lower().replace(" ", "_").replace("/", "_")

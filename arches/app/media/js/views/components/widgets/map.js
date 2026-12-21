@@ -27,12 +27,12 @@ var viewModel = function(params) {
             "value": ""
         },
         {
-            "name": "Drawn Location",
+            "name": arches.translations.drawnLocation,
             "defaultOptionid": 1,
             "value": "Drawn Location"
         },
         {
-            "name": "Current Device Location",
+            "name": arches.translations.currentDeviceLocation,
             "defaultOptionid": 2,
             "value": "Current Device Location"
         }

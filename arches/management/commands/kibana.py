@@ -24,6 +24,7 @@ import argparse
 import glob
 import os
 from django.core.management.base import BaseCommand
+from django.utils.translation import gettext as _, ngettext
 from arches.app.models.system_settings import settings
 
 
@@ -55,13 +56,16 @@ class Command(BaseCommand):
             "operation",
             nargs="?",
             choices=["add_space", "delete_space", "load"],
-            help="Operation Type;\n"
-            + BaseCommand().style.SUCCESS("add_space")
-            + " = Creates an Arches managed space in Kibana if no name is provided otherwise creates the space with the passed in name\n"
-            + BaseCommand().style.SUCCESS("delete_space")
-            + " = Deletes an Arches managed space in Kibana if no name is provided otherwise deletes the space with the passed in name\n"
-            + BaseCommand().style.SUCCESS("load")
-            + " = Loads Kibana objects/dashboards provided by .ndjson files into an existing or new space\n",
+            help=_(
+                "Operation Type;\n"
+                "{add_space} = Creates an Arches managed space in Kibana if no name is provided otherwise creates the space with the passed in name\n"
+                "{delete_space} = Deletes an Arches managed space in Kibana if no name is provided otherwise deletes the space with the passed in name\n"
+                "{load} = Loads Kibana objects/dashboards provided by .ndjson files into an existing or new space\n"
+            ).format(
+                add_space=BaseCommand().style.SUCCESS("add_space"),
+                delete_space=BaseCommand().style.SUCCESS("delete_space"),
+                load=BaseCommand().style.SUCCESS("load"),
+            ),
         )
 
         parser.add_argument(
@@ -70,7 +74,7 @@ class Command(BaseCommand):
             action="store",
             dest="name",
             default="",
-            help="Name of Kibana space.",
+            help=_("Name of Kibana space."),
         )
 
         parser.add_argument(
@@ -79,7 +83,7 @@ class Command(BaseCommand):
             action="store",
             dest="source_dir",
             default="",
-            help="Directory where Kibana .ndjson files are stored.",
+            help=_("Directory where Kibana .ndjson files are stored."),
         )
 
         parser.add_argument(
@@ -87,7 +91,7 @@ class Command(BaseCommand):
             "--overwrite",
             action="store_true",
             dest="overwrite",
-            help="Overwirte existing objects.",
+            help=_("Overwirte existing objects."),
         )
 
         parser.add_argument(
@@ -95,7 +99,9 @@ class Command(BaseCommand):
             "--yes",
             action="store_true",
             dest="yes",
-            help='Used to force a yes answer to any user input "continue? y/n" prompt',
+            help=_(
+                'Used to force a yes answer to any user input "continue? y/n" prompt'
+            ),
         )
 
     def handle(self, *args, **options):
@@ -124,14 +130,20 @@ class Command(BaseCommand):
             req = requests.post(url, data=values, headers=self.headers)
             if req.status_code == 200:
                 self.stdout.write(
-                    self.style.SUCCESS(f"Space '{name}' successfully created")
+                    self.style.SUCCESS(
+                        _("Space '{name}' successfully created").format(name=name)
+                    )
                 )
             else:
-                self.stdout.write(self.style.ERROR(f"ERROR - {req.json()['message']}"))
+                self.stdout.write(
+                    self.style.ERROR(
+                        _("ERROR - {message}").format(message=req.json()["message"])
+                    )
+                )
         except requests.exceptions.ConnectionError:
             self.stdout.write(
                 self.style.WARNING(
-                    f"Kibana is not running, the Kibana space wasn't created."
+                    _("Kibana is not running, the Kibana space wasn't created.")
                 )
             )
 
@@ -141,26 +153,34 @@ class Command(BaseCommand):
             url = f"{self.baseurl}/api/spaces/space/{name}"
             if force is False:
                 yes_no = input(
-                    f'Deleting the space "{name}" will permanently removes the space and all of its contents. You can\'t undo this action. Do you want to delete it? Y/N:  '
+                    _(
+                        'Deleting the space "{name}" will permanently removes the space and all of its contents. You can\'t undo this action. Do you want to delete it? Y/N:  '
+                    ).format(name=name)
                 )
             if force is True or yes_no.upper() == "Y":
                 req = requests.delete(url=url, headers=self.headers)
                 if req.status_code == 204:
                     self.stdout.write(
-                        self.style.SUCCESS(f"Space '{name}' successfully deleted")
+                        self.style.SUCCESS(
+                            _("Space '{name}' successfully deleted").format(name=name)
+                        )
                     )
                 elif req.status_code == 404:
                     self.stdout.write(
-                        self.style.ERROR(f"ERROR - space '{name}' not found")
+                        self.style.ERROR(
+                            _("ERROR - space '{name}' not found").format(name=name)
+                        )
                     )
                 else:
                     self.stdout.write(
-                        self.style.ERROR(f"ERROR - {req.json()['message']}")
+                        self.style.ERROR(
+                            _("ERROR - {message}").format(message=req.json()["message"])
+                        )
                     )
         except requests.exceptions.ConnectionError:
             self.stdout.write(
                 self.style.WARNING(
-                    f"Kibana is not running, the Kibana space wasn't deleted."
+                    _("Kibana is not running, the Kibana space wasn't deleted.")
                 )
             )
 
@@ -177,7 +197,9 @@ class Command(BaseCommand):
                     self.setup_kibana_space(space_name=name)
                 else:
                     yes_no = input(
-                        f'The Kibana space name specified "{name}" doesn\'t exist. Do you want to create it? Y/N:  '
+                        _(
+                            'The Kibana space name specified "{name}" doesn\'t exist. Do you want to create it? Y/N:  '
+                        ).format(name=name)
                     )
                     if yes_no.upper() == "Y":
                         self.setup_kibana_space(space_name=name)
@@ -188,7 +210,9 @@ class Command(BaseCommand):
                 if not in_project:
                     self.stdout.write(
                         self.style.ERROR(
-                            f"Please run this command from the directory where manage.py resides or supply a source file/directory"
+                            _(
+                                "Please run this command from the directory where manage.py resides or supply a source file/directory"
+                            )
                         )
                     )
                     return
@@ -202,7 +226,11 @@ class Command(BaseCommand):
                         index_files = [source]
                     else:
                         self.stdout.write(
-                            self.style.ERROR(f"Source file not found at: {source}")
+                            self.style.ERROR(
+                                _("Source file not found at: {source}").format(
+                                    source=source
+                                )
+                            )
                         )
                 else:
                     index_files = glob.glob(os.path.join(source, "*.ndjson"))
@@ -221,15 +249,26 @@ class Command(BaseCommand):
                     if req.status_code == 200:
                         if req.json()["success"]:
                             self.stdout.write(
-                                self.style.SUCCESS(f"Loaded: {index_file}")
+                                self.style.SUCCESS(
+                                    _("Loaded: {file}").format(file=index_file)
+                                )
                             )
                         else:
                             self.stdout.write(
-                                self.style.WARNING(f"Errors when loading: {index_file}")
+                                self.style.WARNING(
+                                    _("Errors when loading: {file}").format(
+                                        file=index_file
+                                    )
+                                )
                             )
+                            count = req.json()["successCount"]
                             self.stdout.write(
                                 self.style.SUCCESS(
-                                    f"{req.json()['successCount']} items loaded successfully"
+                                    ngettext(
+                                        "{count} item loaded successfully",
+                                        "{count} items loaded successfully",
+                                        count,
+                                    ).format(count=count)
                                 )
                             )
                             for error in req.json()["errors"]:
@@ -238,25 +277,39 @@ class Command(BaseCommand):
                                 )
                                 self.stdout.write(
                                     self.style.ERROR(
-                                        f"{error['error']['type']} - type: {error['type']} - name/id: {name}"
+                                        _(
+                                            "{error} - type: {type} - name/id: {name}"
+                                        ).format(
+                                            error=error["error"]["type"],
+                                            type=error["type"],
+                                            name=name,
+                                        )
                                     )
                                 )
                     elif req.status_code == 404:
                         self.stdout.write(
-                            self.style.ERROR(f"ERROR - space '{name}' not found")
+                            self.style.ERROR(
+                                _("ERROR - space '{name}' not found").format(name=name)
+                            )
                         )
                     else:
                         self.stdout.write(
-                            self.style.ERROR(f"ERROR - {req.json()['message']}")
+                            self.style.ERROR(
+                                _("ERROR - {message}").format(
+                                    message=req.json()["message"]
+                                )
+                            )
                         )
             else:
-                self.stdout.write(self.style.ERROR(f"No '.ndjson' files found!"))
+                self.stdout.write(self.style.ERROR(_("No '.ndjson' files found!")))
         except requests.exceptions.ConnectionError:
             self.stdout.write(
-                self.style.WARNING(f"Kibana is not running, no objects were loaded.")
+                self.style.WARNING(_("Kibana is not running, no objects were loaded."))
             )
             if force is False:
-                yes_no = input(f"Would you like to start Kibana and try again? Y/N:  ")
+                yes_no = input(
+                    _("Would you like to start Kibana and try again? Y/N:  ")
+                )
                 if yes_no.upper() == "Y":
                     self.upload_kibana_objects(
                         space_name=space_name,

@@ -1,4 +1,5 @@
 from django.db.models.lookups import Lookup, PatternLookup, Transform
+from django.utils.translation import gettext as _
 from psycopg import sql
 
 from arches.extensions.querysets.fields import (
@@ -16,7 +17,7 @@ class JSONPathFilter:
     def process_rhs(self, compiler, connection):
         rhs, params = super().process_rhs(compiler, connection)
         if '"' in params[0]:
-            raise ValueError("Double quotes are not allowed in JSONPath filters.")
+            raise ValueError(_("Double quotes are not allowed in JSONPath filters."))
         quoted = sql.Literal(params[0]).as_string()[1:-1]
         return quoted.replace("%", "%%"), ()
 

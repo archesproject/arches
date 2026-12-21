@@ -1,5 +1,6 @@
 import _ from 'underscore';
 import ko from 'knockout';
+import arches from 'arches';
 import MapboxDraw from '@mapbox/mapbox-gl-draw';
 
 
@@ -20,10 +21,10 @@ var MapFilterViewModel = function(params) {
     this.filter = params.filter || {};
     this.filter.inverted = ko.observable(false);
     this.bufferUnits = [{
-        name: 'meters',
+        name: arches.translations.bufferUnitMeters,
         val: 'm'
     },{
-        name: 'feet',
+        name: arches.translations.bufferUnitFeet,
         val: 'ft'
     }];
 
@@ -155,21 +156,21 @@ var MapFilterViewModel = function(params) {
 
     this.spatialFilterTypes = [{
         name: 'Point',
-        title: 'Draw a Marker',
+        title: arches.translations.drawAMarker,
         class: 'leaflet-draw-draw-marker',
         icon: 'ion-location',
         drawMode: 'draw_point',
         active: ko.observable(false)
     }, {
         name: 'Line',
-        title: 'Draw a Polyline',
+        title: arches.translations.drawAPolyline,
         icon: 'ion-steam',
         class: 'leaflet-draw-draw-polyline',
         drawMode: 'draw_line_string',
         active: ko.observable(false)
     }, {
         name: 'Polygon',
-        title: 'Draw a Polygon',
+        title: arches.translations.drawAPolygon,
         icon: 'fa fa-pencil-square-o',
         class: 'leaflet-draw-draw-polygon',
         drawMode: 'draw_polygon',

@@ -85,7 +85,7 @@ ko.bindingHandlers.colorPicker = {
         const swatch = document.createElement('input');
         swatch.type = 'color';
         swatch.value = initialColor.hex;
-        swatch.setAttribute('aria-label', element.getAttribute('placeholder') || 'Select a color');
+        swatch.setAttribute('aria-label', element.getAttribute('placeholder') || arches.translations.selectAColor);
 
         const inputGroup = element.closest('.input-group');
         const existingAddon = inputGroup && inputGroup.querySelector('.input-group-addon');
