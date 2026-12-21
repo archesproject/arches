@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Arches 8.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 15:49-0600\n"
+"POT-Creation-Date: 2026-12-21 16:40-0600\n"
 "PO-Revision-Date: 2026-08-29 02:31+0000\n"
 "Last-Translator: CataIvancov <cata@nusantaraheritage.org>\n"
 "Language-Team: Indonesian <https://hosted.weblate.org/projects/arches-8/"
@@ -12347,6 +12347,30 @@ msgstr "Sumber Daya Baru"
 msgid "Unnamed Resource"
 msgstr "Sumber Daya Tanpa Nama"
 
+#: app/views/api/external_domain.py:23
+#, fuzzy
+#| msgid "Node not found"
+msgid "Datatype not found"
+msgstr "Simpul tidak ditemukan"
+
+#: app/views/api/external_domain.py:26
+#, fuzzy
+#| msgid "Choose a data type"
+msgid "Could not load datatype"
+msgstr "Pilih tipe data"
+
+#: app/views/api/external_domain.py:29
+#, fuzzy
+#| msgid "File type not permitted"
+msgid "Datatype not supported"
+msgstr "Tipe berkas tidak diizinkan"
+
+#: app/views/api/external_domain.py:31 app/views/api/image.py:51
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied"
+msgstr "Izin Ditolak"
+
 #: app/views/api/graph.py:104
 msgid "Cannot get the active status of a draft."
 msgstr "Tidak dapat mengambil status aktif draf."
@@ -12411,12 +12435,6 @@ msgstr "Permintaan Tidak Valid"
 #| msgid "Tile not found."
 msgid "Tile not found"
 msgstr "Tile tidak ditemukan."
-
-#: app/views/api/image.py:51
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied"
-msgstr "Izin Ditolak"
 
 #: app/views/api/image.py:60
 #, fuzzy
@@ -14528,12 +14546,12 @@ msgstr ""
 msgid "Created mapping for widget '{widget}' with component: '{component}'"
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:28
+#: extensions/vue_components/utils/widget_synchronizer.py:34
 #, python-brace-format
 msgid "No widget found with the name '{widget_name}'."
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:35
+#: extensions/vue_components/utils/widget_synchronizer.py:41
 msgid "A component path must be provided to create a widget mapping."
 msgstr ""
 

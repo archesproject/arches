@@ -14,7 +14,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 15:49-0600\n"
+"POT-Creation-Date: 2026-12-21 16:40-0600\n"
 "PO-Revision-Date: 2021-12-03 22:37+0000\n"
 "Last-Translator: Alexei Peters <apeters@fargeo.com>, 2022\n"
 "Language-Team: Bulgarian (https://www.transifex.com/archesproject/teams/"
@@ -13260,6 +13260,30 @@ msgstr "Нов ресурс"
 msgid "Unnamed Resource"
 msgstr "Ресурс без име"
 
+#: app/views/api/external_domain.py:23
+#, fuzzy
+#| msgid "Tile not found."
+msgid "Datatype not found"
+msgstr "Плочката не е намерена."
+
+#: app/views/api/external_domain.py:26
+#, fuzzy
+#| msgid "Choose a data type"
+msgid "Could not load datatype"
+msgstr "Избор на тип данни"
+
+#: app/views/api/external_domain.py:29
+#, fuzzy
+#| msgid "File does not exist"
+msgid "Datatype not supported"
+msgstr "Файлът не съществува"
+
+#: app/views/api/external_domain.py:31 app/views/api/image.py:51
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied"
+msgstr "Разрешението е отказано"
+
 #: app/views/api/graph.py:104
 msgid "Cannot get the active status of a draft."
 msgstr ""
@@ -13326,12 +13350,6 @@ msgstr "Невалидно потребителско име и/или паро�
 #| msgid "Tile not found."
 msgid "Tile not found"
 msgstr "Плочката не е намерена."
-
-#: app/views/api/image.py:51
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied"
-msgstr "Разрешението е отказано"
 
 #: app/views/api/image.py:60
 #, fuzzy
@@ -15495,12 +15513,12 @@ msgstr ""
 msgid "Created mapping for widget '{widget}' with component: '{component}'"
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:28
+#: extensions/vue_components/utils/widget_synchronizer.py:34
 #, python-brace-format
 msgid "No widget found with the name '{widget_name}'."
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:35
+#: extensions/vue_components/utils/widget_synchronizer.py:41
 msgid "A component path must be provided to create a widget mapping."
 msgstr ""
 
