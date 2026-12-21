@@ -6,7 +6,7 @@ USER_WIDGET_ID = "d3a09f3e-5b1c-4a2d-8e6f-7c9b0a1d2e3f"
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("models", "13155_role_permissions"),
+        ("models", "12587_remove_empty_node_default_values"),
     ]
 
     def forward(apps, schema_editor):
