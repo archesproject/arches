@@ -530,7 +530,9 @@ def backfill_missing_widgets(nodes):
             source_identifier=None,
             publication__isnull=False,
         ):
-            graph.publish(notes="Backfilled missing card_x_node_x_widgets")
+            graph.update_published_graphs(
+                notes="Backfilled missing card_x_node_x_widgets"
+            )
 
     slug_map = dict(
         models.GraphModel.objects.filter(pk__in=changes).values_list("pk", "slug")
