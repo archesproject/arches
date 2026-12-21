@@ -3,7 +3,7 @@ import copy
 from arches.app.utils.decorators import deprecated
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models import models
-from arches.app.utils.label_based_graph import NodeTileIndex
+from arches.app.utils.label_based_graph import NodeTileLookup
 from django.utils import translation
 from types import SimpleNamespace
 
@@ -184,7 +184,7 @@ class LabelBasedGraph(object):
         hide_empty_nodes=False,
         serialized_graph=None,
         as_json=True,
-        node_tile_index=None,
+        node_tile_lookup=None,
     ):
         """
         Generates a label-based graph from a given tile
@@ -192,8 +192,8 @@ class LabelBasedGraph(object):
         if not datatype_factory:
             datatype_factory = DataTypeFactory()
 
-        if node_tile_index is None:
-            node_tile_index = NodeTileIndex(node_ids_to_tiles_reference)
+        if node_tile_lookup is None:
+            node_tile_lookup = NodeTileLookup(node_ids_to_tiles_reference)
 
         if not serialized_graph:
             graph = models.GraphModel.objects.get(
@@ -243,7 +243,7 @@ class LabelBasedGraph(object):
             datatype_factory=datatype_factory,
             node_ids_to_serialized_nodes=node_ids_to_serialized_nodes,
             edge_domain_node_ids_to_range_nodes=edge_domain_node_ids_to_range_nodes,
-            node_tile_index=node_tile_index,
+            node_tile_lookup=node_tile_lookup,
         )
 
         return (
@@ -280,9 +280,9 @@ class LabelBasedGraph(object):
             resource=resource
         )
 
-        # Index the tiles once, so that each tile's build looks up its own
+        # Group the tiles once, so that each tile's build looks up its own
         # and its child tiles instead of scanning all tiles of each node.
-        node_tile_index = NodeTileIndex(node_ids_to_tiles_reference)
+        node_tile_lookup = NodeTileLookup(node_ids_to_tiles_reference)
 
         user_language = translation.get_language()
         published_graph = models.PublishedGraph.objects.get(
@@ -331,7 +331,7 @@ class LabelBasedGraph(object):
                 hide_empty_nodes=hide_empty_nodes,
                 serialized_graph=serialized_graph,
                 as_json=False,
-                node_tile_index=node_tile_index,
+                node_tile_lookup=node_tile_lookup,
             )
 
             if label_based_graph:
@@ -429,9 +429,9 @@ class LabelBasedGraph(object):
         datatype_factory,
         node_ids_to_serialized_nodes,
         edge_domain_node_ids_to_range_nodes,
-        node_tile_index,
+        node_tile_lookup,
     ):
-        for associated_tile in node_tile_index.get_tile_and_child_tiles(
+        for associated_tile in node_tile_lookup.get_tile_and_child_tiles(
             input_node["nodeid"], input_tile
         ):
             parent_tile_id = associated_tile.parenttile_id
@@ -479,7 +479,7 @@ class LabelBasedGraph(object):
                         datatype_factory=datatype_factory,
                         node_ids_to_serialized_nodes=node_ids_to_serialized_nodes,
                         edge_domain_node_ids_to_range_nodes=edge_domain_node_ids_to_range_nodes,
-                        node_tile_index=node_tile_index,
+                        node_tile_lookup=node_tile_lookup,
                     )
 
         return parent_tree

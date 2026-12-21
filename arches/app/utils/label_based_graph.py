@@ -89,9 +89,9 @@ class LabelBasedNode(object):
         return {self.name: display_data}
 
 
-class NodeTileIndex(object):
+class NodeTileLookup(object):
     """
-    For each node, indexes the tiles that hold it by tile id and by parent
+    For each node, groups the tiles that hold it by tile id and by parent
     tile id, so that `_build_graph` can find the tiles that are a given tile
     or its child tiles without comparing the given tile to every tile that
     holds the node.
@@ -99,7 +99,7 @@ class NodeTileIndex(object):
 
     def __init__(self, node_ids_to_tiles_reference):
         self.node_ids_to_tiles_reference = node_ids_to_tiles_reference
-        self._indexes = {}
+        self._positions_by_node_id = {}
 
     def get_tile_and_child_tiles(self, node_id, input_tile):
         """
@@ -119,16 +119,16 @@ class NodeTileIndex(object):
                 if tile == input_tile or tile.parenttile == input_tile
             ]
 
-        index = self._indexes.get(node_id)
-        if index is None:
-            index = {}
+        positions_by_tile_id = self._positions_by_node_id.get(node_id)
+        if positions_by_tile_id is None:
+            positions_by_tile_id = {}
             for position, tile in enumerate(tiles):
                 for key in {tile.pk, tile.parenttile_id}:
                     if key is not None:
-                        index.setdefault(str(key), []).append(position)
-            self._indexes[node_id] = index
+                        positions_by_tile_id.setdefault(str(key), []).append(position)
+            self._positions_by_node_id[node_id] = positions_by_tile_id
 
-        positions = index.get(str(input_tile.pk))
+        positions = positions_by_tile_id.get(str(input_tile.pk))
         if positions is None:
             return []
         return [tiles[position] for position in positions]
@@ -180,7 +180,7 @@ class LabelBasedGraph(object):
         hide_empty_nodes=False,
         as_json=True,
         child_nodes_cache=None,
-        node_tile_index=None,
+        node_tile_lookup=None,
     ):
         """
         Generates a label-based graph from a given tile
@@ -194,8 +194,8 @@ class LabelBasedGraph(object):
         if child_nodes_cache is None:
             child_nodes_cache = {}
 
-        if node_tile_index is None:
-            node_tile_index = NodeTileIndex(node_ids_to_tiles_reference)
+        if node_tile_lookup is None:
+            node_tile_lookup = NodeTileLookup(node_ids_to_tiles_reference)
 
         nodegroup_id = tile.nodegroup_id
 
@@ -213,7 +213,7 @@ class LabelBasedGraph(object):
             node_cache=node_cache,
             datatype_factory=datatype_factory,
             child_nodes_cache=child_nodes_cache,
-            node_tile_index=node_tile_index,
+            node_tile_lookup=node_tile_lookup,
         )
 
         return (
@@ -260,9 +260,9 @@ class LabelBasedGraph(object):
             resource=resource
         )
 
-        # Index the tiles once, so that each tile's build looks up its own
+        # Group the tiles once, so that each tile's build looks up its own
         # and its child tiles instead of scanning all tiles of each node.
-        node_tile_index = NodeTileIndex(node_ids_to_tiles_reference)
+        node_tile_lookup = NodeTileLookup(node_ids_to_tiles_reference)
 
         root_label_based_node = LabelBasedNode(
             name=None, node_id=None, tile_id=None, value=None, cardinality=None
@@ -279,7 +279,7 @@ class LabelBasedGraph(object):
                 hide_empty_nodes=hide_empty_nodes,
                 as_json=False,
                 child_nodes_cache=child_nodes_cache,
-                node_tile_index=node_tile_index,
+                node_tile_lookup=node_tile_lookup,
             )
 
             if label_based_graph:
@@ -365,7 +365,7 @@ class LabelBasedGraph(object):
         node_cache,
         datatype_factory,
         child_nodes_cache,
-        node_tile_index,
+        node_tile_lookup,
     ):
         def get_direct_child_nodes(node):
             child_nodes = child_nodes_cache.get(node.pk)
@@ -404,7 +404,7 @@ class LabelBasedGraph(object):
 
                 return has_valid_child_semantic_node
 
-        for associated_tile in node_tile_index.get_tile_and_child_tiles(
+        for associated_tile in node_tile_lookup.get_tile_and_child_tiles(
             str(input_node.pk), input_tile
         ):
             parent_tile_id = associated_tile.parenttile_id
@@ -446,7 +446,7 @@ class LabelBasedGraph(object):
                         node_cache=node_cache,
                         datatype_factory=datatype_factory,
                         child_nodes_cache=child_nodes_cache,
-                        node_tile_index=node_tile_index,
+                        node_tile_lookup=node_tile_lookup,
                     )
 
         return parent_tree
