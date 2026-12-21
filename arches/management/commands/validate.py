@@ -120,7 +120,7 @@ class Command(BaseCommand):
             action="store_true",
             dest="export",
             default=False,
-            help=(
+            help=_(
                 "After fixing, export modified graphs as JSON. "
                 "Only applies when used with --fix or --fix-all."
             ),
@@ -130,7 +130,7 @@ class Command(BaseCommand):
             default=".",
             dest="export_dir",
             metavar="DIR",
-            help=(
+            help=_(
                 "Directory to export modified graphs to as JSON. "
                 "Defaults to the current working directory. "
                 "Only applies when used with --export and --fix or --fix-all."
