@@ -10,9 +10,11 @@ async function requestExternalDomainOptions(
     const response = await fetch(
         generateArchesURL("arches:api_external_domain_options", { datatype }),
     );
-    const parsed = await response.json();
-    if (!response.ok) throw new Error(parsed.message || response.statusText);
-    return parsed.options;
+    if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.message || response.statusText);
+    }
+    return (await response.json()).options;
 }
 
 export function fetchExternalDomainOptions(
