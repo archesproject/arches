@@ -64,115 +64,98 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
     "
 >
     <div class="modal-content-container">
-        <div style="display: flex; flex-direction: column;">
-            <div style="display: flex; padding-bottom: 10px; align-self: center;">
-                <h4>
-                    <span 
-                        data-bind="text: $data.graph.isresource() ? {% quoted_trans 'Resource Model:'%} : {% quoted_trans 'Branch:'%}"
-                    ></span>
+        <div class="graph-publish-modal">
+            <div class="graph-publish-modal-header">
+                <h4 class="graph-publish-modal-title">
+                    <!-- ko if: $data.shouldShowUpdatePublishedGraphsButton() -->
+                    {% trans "Update Published Graphs" %}
+                    <!-- /ko -->
+                    <!-- ko ifnot: $data.shouldShowUpdatePublishedGraphsButton() -->
+                    {% trans "Publish Draft" %}
+                    <!-- /ko -->
                 </h4>
-                <h4
-                    style="padding-left: 8px;"
-                    data-bind='text: $data.graph.name()'
-                ></h4>
+                <p class="graph-publish-modal-subtitle">
+                    <span data-bind="text: $data.graph.isresource() ? {% quoted_trans 'Resource Model:' %} : {% quoted_trans 'Branch:' %}"></span>
+                    <span data-bind="text: $data.graph.name()"></span>
+                </p>
+                <p class="graph-publish-modal-intro">
+                    <!-- ko if: $data.graph.source_identifier_id() -->
+                    {% trans "Saves this draft as the current version and adds it to Model History." %}
+                    <!-- /ko -->
+                    <!-- ko ifnot: $data.graph.source_identifier_id() -->
+                    {% trans "Saves the graph as it is and updates its current version in Model History." %}
+                    <!-- /ko -->
+                </p>
             </div>
 
-            <div>
-                <h5>
-                    <!-- ko if: $data.graph.isresource() && $data.graph.source_identifier_id() -->
-                    {% trans "This will save the Resource Model in its current state. It will also create a historical record of the Resource Model." %}
-                    <!-- /ko-->
-                    <!-- ko if: $data.graph.isresource() && !$data.graph.source_identifier_id() -->
-                    {% trans "This will save the Resource Model in its current state. It will update the related historical record to reflect these changes." %}
-                    <!-- /ko-->
-                    <!-- ko if: !$data.graph.isresource() && $data.graph.source_identifier_id() -->
-                    {% trans "This will save the Branch in its current state. It will also create a historical record of the Branch." %}
-                    <!-- /ko-->
-                    <!-- ko if: !$data.graph.isresource() && !$data.graph.source_identifier_id() -->
-                    {% trans "This will save the Branch in its current state. It will update the related historical record to reflect these changes." %}
-                    <!-- /ko-->
-                </h5>
-                
-                <!-- ko if: $data.graph.source_identifier_id() && $data.publicationResourceInstanceCount() -->
-                <h5 style="color: red;">
-                {% blocktrans count publication_resource_instance_count as publication_resource_instance_count %}
-                    Warning! There is {{ publication_resource_instance_count }} Resource Instance that will be affected by this change.
-                    {% plural %}
-                    Warning! There are {{ publication_resource_instance_count }} Resource Instances that will be affected by this change.
-                {% endblocktrans %}
-                </h5>
-                <!-- /ko -->
+            <!-- ko if: $data.graph.source_identifier_id() -->
+            <!-- ko with: $data.draftNodeChanges -->
+            <div class="graph-publish-modal-section">
+                <h5 class="graph-publish-modal-section-title">{% trans "Changes" %}</h5>
+                {% include 'views/graph/node-changes.htm' %}
             </div>
+            <!-- /ko -->
+            <!-- /ko -->
 
-            <div
-                style="
-                    width: 100%;
-                    padding-top: 5px;
-                "
-            >
-                <label 
-                    style="align-self: flex-start;"
-                    class="control-label" 
-                    for="publication_notes"
-                >
-                    {% trans "Notes:" %}
+            <!-- ko if: $data.shouldShowGraphPublishButtons() && $data.graph.source_identifier_id() && $data.publicationResourceInstanceCount() -->
+            <div class="graph-publish-modal-section">
+                <h5 class="graph-publish-modal-section-title">{% trans "Existing resources" %}</h5>
+                <label class="graph-publish-modal-option" for="update-resource-instance-data-checkbox">
+                    <input
+                        id="update-resource-instance-data-checkbox"
+                        type="checkbox"
+                        data-bind="checked: $data.shouldUpdateResourceInstanceData"
+                    />
+                    <span>
+                        <strong>
+                            {% blocktrans count publication_resource_instance_count as publication_resource_instance_count %}Update the {{ publication_resource_instance_count }} resource saved under the current version{% plural %}Update the {{ publication_resource_instance_count }} resources saved under the current version{% endblocktrans %}
+                        </strong>
+                        <ul class="graph-publish-modal-rules">
+                            <li>{% trans "Data in cards and fields this draft removes is deleted" %}</li>
+                            <li>{% trans "Fields it adds get their default value" %}</li>
+                            <li>{% trans "Values still on an old default get the new one" %}</li>
+                        </ul>
+                    </span>
                 </label>
-                <textarea 
+                <p class="graph-publish-modal-hint">
+                    {% trans "Runs in the background and can't be undone. If unchecked, they stay read-only until they're updated from Model History." %}
+                </p>
+            </div>
+            <!-- /ko -->
+
+            <div class="graph-publish-modal-section">
+                <label class="graph-publish-modal-section-title" for="publication_notes">{% trans "Notes" %}</label>
+                <textarea
+                    id="publication_notes"
                     data-bind="textInput: $data.graphPublicationNotes"
-                    style="margin-bottom: 12px; resize: vertical; min-height: 280px;"
-                    class="form-control textarea textarea-resizable" 
-                    rows="4" 
-                    type="text" 
+                    style="resize: vertical; min-height: 8rem;"
+                    class="form-control textarea textarea-resizable"
+                    rows="4"
                     name="publication_notes"
-                    placeholder="{% quoted_trans 'Add notes...'  %}"
+                    placeholder="{% trans 'Add notes...' %}"
                 ></textarea>
             </div>
-                    
+
             <!-- ko if: $data.shouldShowGraphPublishButtons() -->
-                <!-- ko if: ko.unwrap($data.graph.source_identifier_id) && $data.publicationResourceInstanceCount() -->
-                    <div style="display: flex;">
-                        <input 
-                            style="cursor: pointer; margin:0px;" 
-                            id="update-resource-instance-data-checkbox" 
-                            type="checkbox" 
-                            data-bind="checked: $data.shouldUpdateResourceInstanceData" 
-                        />
-
-                        <label for="update-resource-instance-data-checkbox">
-                            {% blocktrans %}
-                                <h5 style="margin: 10px;">
-                                    Checking this box will update all associated Resource Instance data automatically.
-                                    This action requires celery to be running in the background.
-                                    This action will follow the rules outlined <a href="">here.</a>
-                                    <span style="color: red;">This action cannot be undone.</span>
-                                </h5>
-                            {% endblocktrans %}
-                        </label>
-                    </div>
-                <!-- /ko -->
-
-                <!-- ko if: $data.shouldShowGraphPublishButtons() -->
-                <div style="align-self: flex-end; display: flex; padding-top: 10px;">
-                    <button 
-                        class="btn btn-sm btn-danger btn-labeled fa fa-times" 
-                        data-bind="visible: $data.shouldShowPublishModal, click: function() { $data.shouldShowPublishModal(false); }"
-                    >
-                        <span>{% trans "Cancel" %}</span>
-                    </button>
-
-                    <button 
-                        class="btn btn-sm btn-primary btn-labeled fa fa-check" 
-                        data-bind="click: $data.shouldShowUpdatePublishedGraphsButton() ? $data.updatePublishedGraphs : $data.publishGraph"
-                    >
-                        <!-- ko if: $data.shouldShowUpdatePublishedGraphsButton() -->
-                        <span>{% trans "Update Published Graphs" %}</span>
-                        <!-- /ko -->
-                        <!-- ko ifnot: $data.shouldShowUpdatePublishedGraphsButton() -->
-                        <span>{% trans "Publish" %}</span>
-                        <!-- /ko -->
-                    </button>
-                </div>
-                <!-- /ko -->
+            <div class="graph-publish-modal-actions">
+                <button
+                    class="btn btn-sm btn-danger btn-labeled fa fa-times"
+                    data-bind="click: function() { $data.shouldShowPublishModal(false); }"
+                >
+                    <span>{% trans "Cancel" %}</span>
+                </button>
+                <button
+                    class="btn btn-sm btn-primary btn-labeled fa fa-check"
+                    data-bind="click: $data.shouldShowUpdatePublishedGraphsButton() ? $data.updatePublishedGraphs : $data.publishGraph"
+                >
+                    <!-- ko if: $data.shouldShowUpdatePublishedGraphsButton() -->
+                    <span>{% trans "Update Published Graphs" %}</span>
+                    <!-- /ko -->
+                    <!-- ko ifnot: $data.shouldShowUpdatePublishedGraphsButton() -->
+                    <span>{% trans "Publish" %}</span>
+                    <!-- /ko -->
+                </button>
+            </div>
             <!-- /ko -->
         </div>
     </div>

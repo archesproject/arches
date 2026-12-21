@@ -82,6 +82,7 @@ class JSONSerializer(object):
         options.pop("fields", None)
         options.pop("exclude", None)
         options.pop("force_recalculation", False)
+        options.pop("use_raw_i18n_json", False)
         result = json.dumps(
             obj, cls=DjangoJSONEncoder, sort_keys=sort_keys, **options.copy()
         )

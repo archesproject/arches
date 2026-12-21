@@ -326,6 +326,16 @@ urlpatterns = [
         name="update_published_graphs",
     ),
     re_path(
+        r"^graph/(?P<graphid>%s)/node_changes$" % uuid_regex,
+        GraphPublicationView.as_view(action="node_changes"),
+        name="graph_node_changes",
+    ),
+    re_path(
+        r"^graph/(?P<graphid>%s)/update_resource_instance_data$" % uuid_regex,
+        GraphPublicationView.as_view(action="update_resource_instance_data"),
+        name="update_resource_instance_data",
+    ),
+    re_path(
         r"^graph/(?P<graphid>%s)/model_history$" % uuid_regex,
         ModelHistoryView.as_view(),
         name="model_history",

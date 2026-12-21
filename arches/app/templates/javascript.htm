@@ -30,13 +30,13 @@
             "title": "{% trans "Success!" %}",
             "text": "{% trans "The published graph has been successfully deleted." %}"
         }'
-        graph-publication-delete-failure='{
-            "title": "{% jsescaped_trans "Delete Version Failed..."%}",
-            "text": "{% jsescaped_trans "Sorry! The request failed. Please try again. Contact your system administrator if the problem persists." %}"
-        }'
         confirm-graph-publication-update='{
             "title": "{% trans "Update Graph to selected version?" %}",
-            "text": "{% trans "Updating this Graph to the selected published version will change the Graph throughout the application.  Are you sure you would like to proceed?" %}"
+            "text": "{% trans "This changes the Graph throughout the application, and resources on other versions stay read-only until updated. Are you sure you would like to proceed?" %}"
+        }'
+        confirm-graph-resource-data-update='{
+            "title": "{% trans "Update resources to the current version?" %}",
+            "text": "{% trans "Their data in cards and fields the current version does not have will be deleted, and the resource model needs a reindex afterwards so search results reflect the changes. Are you sure you would like to proceed?" %}"
         }'
         confirm-graph-publication-edit='{
             "title": "{% trans "Apply Edits to Published Graphs?" %}",
@@ -96,10 +96,6 @@
         graph-publication-update-success='{
             "title": "{% trans "Success!" %}",
             "text": "{% trans "The published graph has been successfully updated." %}"
-        }'
-        graph-publication-update-failure='{
-            "title": "{% jsescaped_trans "Restore Version Failed..."%}",
-            "text": "{% jsescaped_trans "Sorry! The request failed. Please try again. Contact your system administrator if the problem persists." %}"
         }'
         confirm-graph-revert='{
             "title": "{% trans "Revert Branch/Resource Model?" %}",

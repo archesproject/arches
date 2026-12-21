@@ -178,11 +178,8 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
             publication=self.test_graph.publication,
             language="en",
         )
-        serialized_graph = published_graph.serialized_graph
-
         update_resource_instance_data_based_on_graph_diff(
-            initial_graph=serialized_graph,
-            updated_graph=serialized_graph,
+            publication_id=published_graph.publication_id,
             user_id=self.user.pk,
         )
 
@@ -191,15 +188,14 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
         self.assertEqual(notified_user, self.user)
         self.assertTrue(
             msg.startswith(
-                "Business has been updated in concurrence with publishing the latest model."
+                "Resource data has been updated to the current version of the graph."
             ),
         )
 
     @patch("arches.app.tasks.notify_completion")
     def test_notify_completion_on_exception(self, mock_notify):
         update_resource_instance_data_based_on_graph_diff(
-            initial_graph={},
-            updated_graph={},
+            publication_id=uuid.uuid4(),
             user_id=self.user.pk,
         )
 
@@ -245,8 +241,7 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
         )
 
         update_resource_instance_data_based_on_graph_diff(
-            initial_graph=original_published_graph.serialized_graph,
-            updated_graph=updated_published_graph.serialized_graph,
+            publication_id=updated_published_graph.publication_id,
             user_id=self.user.pk,
         )
 
@@ -275,7 +270,9 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
 
         tile = models.TileModel.objects.create(
             resourceinstance=resource_instance,
+            nodegroup_id=models.Node.objects.get(pk=self.concept_node_id).nodegroup_id,
             data={
+                str(self.string_node_id): None,
                 str(self.concept_node_id): "DUMMY DATA",
             },
             sortorder=0,
@@ -284,6 +281,7 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
         self.assertEqual(
             tile.data,
             {
+                str(self.string_node_id): None,
                 str(self.concept_node_id): "DUMMY DATA",
             },
         )
@@ -309,8 +307,7 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
         )
 
         update_resource_instance_data_based_on_graph_diff(
-            initial_graph=original_published_graph.serialized_graph,
-            updated_graph=updated_published_graph.serialized_graph,
+            publication_id=updated_published_graph.publication_id,
             user_id=self.user.pk,
         )
 
@@ -378,8 +375,7 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
         )
 
         update_resource_instance_data_based_on_graph_diff(
-            initial_graph=original_published_graph.serialized_graph,
-            updated_graph=updated_published_graph.serialized_graph,
+            publication_id=updated_published_graph.publication_id,
             user_id=self.user.pk,
         )
 
@@ -465,8 +461,7 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
         )
 
         update_resource_instance_data_based_on_graph_diff(
-            initial_graph=original_published_graph.serialized_graph,
-            updated_graph=updated_published_graph.serialized_graph,
+            publication_id=updated_published_graph.publication_id,
             user_id=self.user.pk,
         )
 
@@ -521,8 +516,7 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
         )
 
         update_resource_instance_data_based_on_graph_diff(
-            initial_graph=original_published_graph.serialized_graph,
-            updated_graph=updated_published_graph.serialized_graph,
+            publication_id=updated_published_graph.publication_id,
             user_id=self.user.pk,
         )
 
@@ -531,6 +525,217 @@ class UpdateResourceInstanceDataTaskTests(ArchesTestCase):
                 resourceinstance=resource_instance,
                 nodegroup_id=nodegroup_id,
             )
+
+    @patch("arches.app.tasks.notify_completion")
+    def test_updates_resources_saved_under_any_older_publication(self, mock_notify):
+        nodegroup_id = models.Node.objects.get(pk=self.concept_node_id).nodegroup_id
+        resource_instances = []
+        for _ in range(2):
+            resource_instance = models.ResourceInstance.objects.create(
+                graph=self.test_graph
+            )
+            models.TileModel.objects.create(
+                resourceinstance=resource_instance,
+                nodegroup_id=nodegroup_id,
+                data={
+                    str(self.string_node_id): None,
+                    str(self.concept_node_id): "DUMMY DATA",
+                },
+                sortorder=0,
+            )
+            resource_instances.append(resource_instance)
+            self.test_graph.publish()
+
+        draft_graph = self.test_graph.create_draft_graph()
+        draft_graph.delete_node(
+            models.Node.objects.get(source_identifier_id=self.concept_node_id)
+        )
+        updated_graph = self.test_graph.promote_draft_graph_to_active_graph()
+        updated_graph.publish()
+
+        update_resource_instance_data_based_on_graph_diff(
+            publication_id=updated_graph.publication_id,
+            user_id=self.user.pk,
+        )
+
+        for resource_instance in resource_instances:
+            resource_instance.refresh_from_db()
+            self.assertEqual(
+                resource_instance.graph_publication_id, updated_graph.publication_id
+            )
+            self.assertNotIn(
+                str(self.concept_node_id),
+                resource_instance.tilemodel_set.get().data,
+            )
+
+    @patch("arches.app.tasks.notify_completion")
+    def test_publishing_updates_only_resources_on_the_replaced_version(
+        self, mock_notify
+    ):
+        older_resource_instance = models.ResourceInstance.objects.create(
+            graph=self.test_graph
+        )
+        self.test_graph.publish()
+        replaced_resource_instance = models.ResourceInstance.objects.create(
+            graph=self.test_graph
+        )
+        replaced_publication_id = self.test_graph.publication_id
+        older_publication_id = older_resource_instance.graph_publication_id
+
+        draft_graph = self.test_graph.create_draft_graph()
+        draft_graph.delete_node(
+            models.Node.objects.get(source_identifier_id=self.concept_node_id)
+        )
+        updated_graph = self.test_graph.promote_draft_graph_to_active_graph()
+        updated_graph.publish()
+
+        update_resource_instance_data_based_on_graph_diff(
+            publication_id=updated_graph.publication_id,
+            user_id=self.user.pk,
+            from_publication_id=replaced_publication_id,
+        )
+
+        older_resource_instance.refresh_from_db()
+        replaced_resource_instance.refresh_from_db()
+        self.assertEqual(
+            older_resource_instance.graph_publication_id, older_publication_id
+        )
+        self.assertEqual(
+            replaced_resource_instance.graph_publication_id,
+            updated_graph.publication_id,
+        )
+
+    @patch("arches.app.tasks.notify_completion")
+    def test_updates_resources_without_a_publication(self, mock_notify):
+        removed_node_id = str(uuid.uuid4())
+        resource_instance = models.ResourceInstance.objects.create(
+            graph=self.test_graph
+        )
+        models.ResourceInstance.objects.filter(pk=resource_instance.pk).update(
+            graph_publication=None
+        )
+        tile = models.TileModel.objects.create(
+            resourceinstance=resource_instance,
+            nodegroup_id=models.Node.objects.get(pk=self.concept_node_id).nodegroup_id,
+            data={str(self.string_node_id): None, removed_node_id: "DUMMY DATA"},
+            sortorder=0,
+        )
+
+        update_resource_instance_data_based_on_graph_diff(
+            publication_id=self.test_graph.publication_id,
+            user_id=self.user.pk,
+        )
+
+        resource_instance.refresh_from_db()
+        tile.refresh_from_db()
+        self.assertEqual(
+            resource_instance.graph_publication_id, self.test_graph.publication_id
+        )
+        self.assertNotIn(removed_node_id, tile.data)
+
+    @patch("arches.app.tasks.notify_completion")
+    def test_prunes_deleted_nodes_from_provisional_edits(self, mock_notify):
+        resource_instance = models.ResourceInstance.objects.create(
+            graph=self.test_graph
+        )
+        tile = models.TileModel.objects.create(
+            resourceinstance=resource_instance,
+            nodegroup_id=models.Node.objects.get(pk=self.concept_node_id).nodegroup_id,
+            data={str(self.string_node_id): None, str(self.concept_node_id): None},
+            provisionaledits={
+                str(self.user.pk): {
+                    "value": {
+                        str(self.string_node_id): "PROVISIONAL",
+                        str(self.concept_node_id): "PROVISIONAL",
+                    },
+                    "status": "review",
+                }
+            },
+            sortorder=0,
+        )
+
+        draft_graph = self.test_graph.create_draft_graph()
+        draft_graph.delete_node(
+            models.Node.objects.get(source_identifier_id=self.concept_node_id)
+        )
+        updated_graph = self.test_graph.promote_draft_graph_to_active_graph()
+        updated_graph.publish()
+
+        update_resource_instance_data_based_on_graph_diff(
+            publication_id=updated_graph.publication_id,
+            user_id=self.user.pk,
+        )
+
+        tile.refresh_from_db()
+        self.assertEqual(
+            tile.provisionaledits[str(self.user.pk)]["value"],
+            {str(self.string_node_id): "PROVISIONAL"},
+        )
+
+    @patch("arches.app.tasks.notify_completion")
+    def test_stops_when_the_graph_has_a_newer_version(self, mock_notify):
+        removed_node_id = str(uuid.uuid4())
+        resource_instance = models.ResourceInstance.objects.create(
+            graph=self.test_graph
+        )
+        original_publication_id = resource_instance.graph_publication_id
+        tile = models.TileModel.objects.create(
+            resourceinstance=resource_instance,
+            nodegroup_id=models.Node.objects.get(pk=self.concept_node_id).nodegroup_id,
+            data={str(self.string_node_id): None, removed_node_id: "DUMMY DATA"},
+            sortorder=0,
+        )
+        self.test_graph.publish()
+        replaced_publication_id = self.test_graph.publication_id
+        self.test_graph.publish()
+
+        update_resource_instance_data_based_on_graph_diff(
+            publication_id=replaced_publication_id,
+            user_id=self.user.pk,
+        )
+
+        resource_instance.refresh_from_db()
+        tile.refresh_from_db()
+        self.assertEqual(
+            resource_instance.graph_publication_id, original_publication_id
+        )
+        self.assertIn(removed_node_id, tile.data)
+        self.assertEqual(
+            mock_notify.call_args[0][0],
+            "Resource data was not updated because the graph has a newer version. Update the resources from Model History.",
+        )
+
+    @patch("arches.app.tasks.notify_completion")
+    def test_a_failed_update_leaves_its_resources_untouched(self, mock_notify):
+        resource_instance = models.ResourceInstance.objects.create(
+            graph=self.test_graph
+        )
+        original_publication_id = resource_instance.graph_publication_id
+        orphaned_tile = models.TileModel.objects.create(
+            resourceinstance=resource_instance,
+            nodegroup=models.NodeGroup.objects.create(),
+            data={},
+            sortorder=0,
+        )
+        models.TileModel.objects.create(
+            resourceinstance=resource_instance,
+            nodegroup_id=models.Node.objects.get(pk=self.concept_node_id).nodegroup_id,
+            data={str(uuid.uuid4()): "DUMMY DATA"},
+            sortorder=0,
+        )
+        self.test_graph.publish()
+
+        with patch.object(models.TileModel, "save", side_effect=Exception):
+            update_resource_instance_data_based_on_graph_diff(
+                publication_id=self.test_graph.publication_id,
+                user_id=self.user.pk,
+            )
+
+        resource_instance.refresh_from_db()
+        self.assertEqual(
+            resource_instance.graph_publication_id, original_publication_id
+        )
+        self.assertTrue(models.TileModel.objects.filter(pk=orphaned_tile.pk).exists())
 
 
 class ExportExcelDataTaskTests(ArchesTestCase):

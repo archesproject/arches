@@ -2517,6 +2517,7 @@ class Graph(models.GraphModel):
                     )
                 )
 
+            self.refresh_from_database()
             graph_copy = self.copy(set_source=True)
 
             draft_graph = graph_copy["copy"]
@@ -2574,7 +2575,7 @@ class Graph(models.GraphModel):
             JSONSerializer().serialize(self)
         )
         serialized_draft_graph = JSONDeserializer().deserialize(
-            JSONSerializer().serialize(draft_graph)
+            JSONSerializer().serialize(draft_graph, use_raw_i18n_json=True)
         )
 
         node_id_to_node_source_identifier_id = {
