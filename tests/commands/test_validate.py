@@ -280,7 +280,25 @@ class ValidateTests(ArchesTestCase):
 
         self.assertIsNone(GraphModel.objects.get(pk=self.graph.pk).publication_id)
 
-    def test_backfill_republishes_published_graph(self):
+    def test_backfill_updates_existing_publication(self):
+        Graph.objects.get(pk=self.graph.pk).publish()
+        before = GraphModel.objects.get(pk=self.graph.pk).publication_id
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+
+        call_command(
+            "validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=StringIO()
+        )
+
+        graph = GraphModel.objects.get(pk=self.graph.pk)
+        self.assertEqual(graph.publication_id, before)
+        published_graph = graph.publication.publishedgraph_set.first()
+        published_widget_ids = {
+            widget["id"]
+            for widget in published_graph.serialized_graph["cards_x_nodes_x_widgets"]
+        }
+        for widget in CardXNodeXWidget.objects.filter(card=card):
+            self.assertIn(str(widget.pk), published_widget_ids)
         Graph.objects.get(pk=self.graph.pk).publish()
         before = GraphModel.objects.get(pk=self.graph.pk).publication_id
         card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
