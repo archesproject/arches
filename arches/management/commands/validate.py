@@ -382,8 +382,15 @@ class Command(BaseCommand):
                     if graph_slugs:
                         self._export_graphs(graph_slugs)
                 elif fix_action == FixActions.BACKFILL_MISSING_WIDGETS:
-                    changes = backfill_missing_widgets(queryset)
-                    fix_status = self.style.SUCCESS("Yes")
+                    changes, skipped = backfill_missing_widgets(queryset)
+                    fix_status = (
+                        self.style.ERROR("No") if skipped else self.style.SUCCESS("Yes")
+                    )
+                    if skipped and self.options["verbosity"] > 0:
+                        self.stdout.write()
+                        self.stdout.write("\tCould not backfill:")
+                        for node, reason in skipped:
+                            self.stdout.write(f"\t  {node} ({reason})")
                     if changes and self.options["verbosity"] > 0:
                         self.stdout.write()
                         self.stdout.write("\tBackfilled CXNxW records:")
@@ -459,6 +466,8 @@ def backfill_missing_widgets(nodes):
     graph_ids_to_republish: set[uuid.UUID] = set()
     # graph_id → [(alias, nodeid)] for every record created
     changes: dict[uuid.UUID, list[tuple[str, uuid.UUID]]] = {}
+    # (node, reason) for every node that could not be backfilled
+    skipped: list[tuple[models.Node, str]] = []
     with transaction.atomic():
         card_by_nodegroup = {
             card.nodegroup_id: card
@@ -476,19 +485,33 @@ def backfill_missing_widgets(nodes):
             .annotate(max_so=Max("sortorder"))
             .values_list("card_id", "max_so")
         }
-        for node in nodes:
+        # Promoting a draft would discard a backfill; leave these graphs alone.
+        graph_ids_with_drafts = set(
+            models.GraphModel.objects.filter(
+                source_identifier__isnull=False
+            ).values_list("source_identifier_id", flat=True)
+        )
+        # Iterate a clone so the caller's queryset is not cached.
+        for node in nodes.all():
+            if node.graph_id in graph_ids_with_drafts:
+                skipped.append((node, "graph has a draft"))
+                continue
             card = card_by_nodegroup.get(node.nodegroup_id)
             if not card:
+                skipped.append((node, "no card for nodegroup"))
                 continue
             defaultwidget = widget_by_datatype.get(node.datatype)
             if not defaultwidget:
+                skipped.append((node, "no default widget for datatype"))
                 continue
+
             next_sortorder = next_sortorder_by_card.get(card.pk, 0)
-            next_sortorder_by_card[card.pk] = next_sortorder + 1
-            _, created = models.CardXNodeXWidget.objects.update_or_create(
+            # Keyed on node alone (matches the unique constraint) so an
+            # existing record is never overwritten.
+            _, created = models.CardXNodeXWidget.objects.get_or_create(
                 node=node,
-                card=card,
                 defaults={
+                    "card": card,
                     "widget_id": defaultwidget.pk,
                     "config": defaultwidget.defaultconfig or {},
                     "label": node.name,
@@ -496,22 +519,29 @@ def backfill_missing_widgets(nodes):
                 },
             )
             if created:
+                next_sortorder_by_card[card.pk] = next_sortorder + 1
                 graph_ids_to_republish.add(node.graph_id)
                 changes.setdefault(node.graph_id, []).append((node.alias, node.pk))
 
+        # Only refresh existing publications; never publish for the
+        # first time as a side effect of this fix.
         for graph in models.Graph.objects.filter(
             pk__in=graph_ids_to_republish,
             source_identifier=None,
+            publication__isnull=False,
         ):
             graph.publish(notes="Backfilled missing card_x_node_x_widgets")
 
     slug_map = dict(
         models.GraphModel.objects.filter(pk__in=changes).values_list("pk", "slug")
     )
-    return {
-        slug_map.get(graph_id, str(graph_id)): nodes_changed
-        for graph_id, nodes_changed in changes.items()
-    }
+    return (
+        {
+            slug_map.get(graph_id, str(graph_id)): nodes_changed
+            for graph_id, nodes_changed in changes.items()
+        },
+        skipped,
+    )
 
 
 def deduplicate_widgets(nodes):
