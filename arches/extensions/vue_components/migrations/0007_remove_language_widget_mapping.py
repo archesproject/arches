@@ -19,7 +19,7 @@ def restore_language_widget_mapping(apps, schema_editor):
     WidgetMapping = apps.get_model("arches_vue_components", "WidgetMapping")
     widget = Widget.objects.filter(name="language-widget").first()
     if widget:
-        WidgetMapping.objects.update_or_create(
+        WidgetMapping.objects.get_or_create(
             widget=widget,
             defaults={"component": EXTERNAL_DOMAIN_SELECT_WIDGET_COMPONENT},
         )
