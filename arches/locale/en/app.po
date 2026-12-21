@@ -29,6 +29,13 @@ msgstr "[year][\"-\"][month][\"-\"][day]"
 msgid "%{axis} for vertex %{number}"
 msgstr "%{axis} for vertex %{number}"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:205
+#, fuzzy
+msgid "%{count} item"
+msgid_plural "%{count} items"
+msgstr[0] "Line %{count}"
+msgstr[1] "Line %{count}"
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useMapControls.ts:105
 msgid "%{count} place found. Use the arrow keys to choose it."
 msgid_plural "%{count} places found. Use the arrow keys to choose one."
@@ -50,6 +57,10 @@ msgstr "%{name} preview"
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue:171
 msgid "%{percent}%"
 msgstr "%{percent}%"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:50
+msgid "+%{count} more"
+msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:54
 msgid ""
@@ -83,6 +94,11 @@ msgstr "Abandon"
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:89
 msgid "Accepted file types: %{acceptedFileTypeLabels}"
 msgstr "Accepted file types: %{acceptedFileTypeLabels}"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:324
+#, fuzzy
+msgid "Add “%{label}”"
+msgstr "Edit %{label}"
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/MapToolsPanel.vue:54
 msgid "Add a geometry by typing its vertex coordinates"
@@ -134,8 +150,23 @@ msgstr "Additional metadata"
 msgid "Allow 3D (tilt & rotate)"
 msgstr "Allow 3D (tilt & rotate)"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemPicker.vue:256
+msgid "Also called:"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:94
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:95
+#, fuzzy
+msgid "Alt text"
+msgstr "Alternative text"
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:112
 msgid "Alternate Label(s)"
+msgstr "Alternate Label(s)"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:128
+#, fuzzy
+msgid "Alternate labels"
 msgstr "Alternate Label(s)"
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:70
@@ -143,13 +174,20 @@ msgstr "Alternate Label(s)"
 msgid "Alternative text"
 msgstr "Alternative text"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:154
-msgid "app name_controlled_lists"
-msgstr "app name_controlled_lists"
-
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:92
 msgid "Apply buffer to %{label}"
 msgstr "Apply buffer to %{label}"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:126
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:127
+#, fuzzy
+msgid "Apply image"
+msgstr "Upload an image"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:105
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:106
+msgid "Apply link"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:261
 msgid ""
@@ -166,10 +204,34 @@ msgstr[1] ""
 msgid "Attribution"
 msgstr "Attribution"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:196
+msgid "Authoritative source"
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:30
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:31
 msgid "Basemap"
 msgstr "Basemap"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:89
+msgid "Block quote"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:38
+msgid "Bold"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:109
+msgid "Broader items"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/ReferenceSelectWidgetEditor.vue:381
+msgid "Browse List"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemPicker.vue:208
+msgid "Browse list items"
+msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:185
 msgid "Buffer"
@@ -187,11 +249,15 @@ msgstr "Buffer settings for %{label}"
 msgid "Buffer unit for %{label}"
 msgstr "Buffer unit for %{label}"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:74
+msgid "Bulleted list"
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:170
 msgid "Camera"
 msgstr "Camera"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:161
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:183
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:159
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:275
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:139
@@ -221,12 +287,27 @@ msgid "Change item parent"
 msgstr "Change item parent"
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:84
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:47
 msgid "Change note"
 msgstr "Change note"
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:116
 msgid "Choose File"
 msgstr "Choose File"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceCheckboxWidget/components/ReferenceCheckboxWidgetEditor.vue:223
+msgid "Clear"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:114
+#, fuzzy
+msgid "Clear all"
+msgstr "Clear search"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:114
+#, fuzzy
+msgid "Clear field"
+msgstr "Clear search"
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/OverlayPanel.vue:102
 msgid "Clear overlay filter"
@@ -268,7 +349,7 @@ msgstr "Collapse all"
 msgid "Collapse all groups"
 msgstr "Collapse all groups"
 
-#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/MapComponent.vue:170
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/MapComponent.vue:173
 msgid "Collapse map"
 msgstr "Collapse map"
 
@@ -311,11 +392,34 @@ msgstr "Create a new %{graphName}"
 msgid "Create a new list or list item if it already exists"
 msgstr "Create a new list or list item if it already exists"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemPicker.vue:221
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemPicker.vue:281
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:332
+msgid "Currently selected"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:59
+msgid "Currently Selected"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:40
+msgid "Currently Selected in Form"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:42
+msgid "Currently Selected in Form (%{count})"
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:31
 msgid "Decimal degrees"
 msgstr "Decimal degrees"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:79
+msgid "Decrease indent"
+msgstr ""
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:68
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:43
 msgid "Definition"
 msgstr "Definition"
 
@@ -335,6 +439,11 @@ msgstr "Delete"
 msgid "Delete %{label}"
 msgstr "Delete %{label}"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:104
+#, fuzzy
+msgid "Delete column"
+msgstr "Delete controls"
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:378
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:425
 msgid "Delete controls"
@@ -348,12 +457,23 @@ msgstr "Delete multiple"
 msgid "Delete Multiple"
 msgstr "Delete Multiple"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:101
+#, fuzzy
+msgid "Delete row"
+msgstr "Delete"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:106
+#, fuzzy
+msgid "Delete table"
+msgstr "Delete %{label}"
+
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:109
 msgid "Describe the image for people who cannot see it."
 msgstr "Describe the image for people who cannot see it."
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:74
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:92
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:49
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:66
 msgid "Description"
 msgstr "Description"
@@ -390,6 +510,11 @@ msgstr "Dynamic"
 msgid "E %{easting}, N %{northing}"
 msgstr "E %{easting}, N %{northing}"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:175
+#, fuzzy
+msgid "e.g. my_controlled_lists"
+msgstr "app name_controlled_lists"
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateEditor.ts:127
 msgid "Easting"
 msgstr "Easting"
@@ -417,6 +542,7 @@ msgid "Editing <strong>%{label}</strong>"
 msgstr "Editing <strong>%{label}</strong>"
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:80
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:46
 msgid "Editorial note"
 msgstr "Editorial note"
 
@@ -450,6 +576,7 @@ msgid "Entire date (year-month-day) uncertain and approximate"
 msgstr "Entire date (year-month-day) uncertain and approximate"
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:72
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:44
 msgid "Example"
 msgstr "Example"
 
@@ -465,18 +592,22 @@ msgstr "Expand all"
 msgid "Expand all groups"
 msgstr "Expand all groups"
 
-#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/MapComponent.vue:178
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/MapComponent.vue:181
 msgid "Expand map"
 msgstr "Expand map"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:166
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:188
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:324
 msgid "Export"
 msgstr "Export"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:99
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:105
 msgid "Export Controlled Lists"
 msgstr "Export Controlled Lists"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:161
+msgid "Export each list as a separate file (downloads a .zip)"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:325
 msgid "Export lists"
@@ -496,7 +627,7 @@ msgstr "False"
 msgid "Feature %{count}"
 msgstr "Feature %{count}"
 
-#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDrawnFeatures.ts:271
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDrawnFeatures.ts:362
 msgid "Feature limit reached"
 msgstr "Feature limit reached"
 
@@ -504,7 +635,7 @@ msgstr "Feature limit reached"
 msgid "Feet"
 msgstr "Feet"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:147
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:168
 msgid "Filename (optional)"
 msgstr "Filename (optional)"
 
@@ -526,8 +657,19 @@ msgid "Find"
 msgstr "Find"
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:91
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:241
 msgid "Format"
 msgstr "Format"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:116
+#, fuzzy
+msgid "Formatted"
+msgstr "Format"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:170
+#, fuzzy
+msgid "Formatting"
+msgstr "EDTF Formatting"
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/components/GeoJsonTextEditor.vue:52
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:102
@@ -560,9 +702,43 @@ msgstr "Guide Item"
 msgid "Guide item?"
 msgstr "Guide item?"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:110
+msgid "Heading 1"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:111
+msgid "Heading 2"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:112
+msgid "Heading 3"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:113
+msgid "Heading 4"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:114
+msgid "Heading 5"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:115
+msgid "Heading 6"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:115
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:116
+msgid "Height"
+msgstr ""
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:76
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:45
 msgid "History note"
 msgstr "History note"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/RichTextEditor.vue:102
+msgid "HTML source"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:45
 msgid "If a list already exists, replace it with the new one"
@@ -580,6 +756,11 @@ msgstr ""
 msgid "Ignore"
 msgstr "Ignore"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:66
+#, fuzzy
+msgid "Image"
+msgstr "Images"
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:202
 msgid "Image deletion failed"
 msgstr "Image deletion failed"
@@ -588,7 +769,14 @@ msgstr "Image deletion failed"
 msgid "Image upload failed"
 msgstr "Image upload failed"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:87
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:88
+#, fuzzy
+msgid "Image URL"
+msgstr "Images"
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemImages.vue:70
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:164
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:37
 msgid "Images"
 msgstr "Images"
@@ -609,13 +797,45 @@ msgstr "Import from SKOS"
 msgid "Include children (copy only)?"
 msgstr "Include children (copy only)?"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:84
+msgid "Increase indent"
+msgstr ""
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemHeader.vue:26
 msgid "Indexable Item"
 msgstr "Indexable Item"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:103
+msgid "Insert column after"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:102
+msgid "Insert column before"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:211
+msgid "Insert horizontal line"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:99
+msgid "Insert row above"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:100
+msgid "Insert row below"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:98
+msgid "Insert table"
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:59
 msgid "invalid file"
 msgstr "invalid file"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:39
+msgid "Italic"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:56
 msgid "Item"
@@ -675,6 +895,14 @@ msgstr "Line %{count}"
 msgid "Line %{line}: %{message}"
 msgstr "Line %{line}: %{message}"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:65
+msgid "Link"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:88
+msgid "Link URL"
+msgstr ""
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListEditor.vue:23
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:55
 msgid "List"
@@ -708,6 +936,14 @@ msgstr "List used by these nodes"
 msgid "Lists Manager"
 msgstr "Lists Manager"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:276
+msgid "Loading…"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:217
+msgid "Local list item only. No external identifier is recorded."
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateEditor.ts:129
 msgid "Longitude"
 msgstr "Longitude"
@@ -724,6 +960,10 @@ msgstr "Map tools"
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDefaultMapInteractionTools.ts:24
 msgid "Map Tools"
 msgstr "Map Tools"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:273
+msgid "Maximise"
+msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:100
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileDropZone.vue:49
@@ -778,6 +1018,10 @@ msgstr "Move item down"
 msgid "Move item up"
 msgstr "Move item up"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:217
+msgid "Multi-value"
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts:24
 msgid "Multiline %{count}"
 msgstr "Multiline %{count}"
@@ -798,9 +1042,17 @@ msgstr "Must be a GeoJSON Feature with a geometry."
 msgid "Name"
 msgstr "Name"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:229
+msgid "Narrower items"
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/FeaturePopup.vue:128
 msgid "Next feature"
 msgstr "Next feature"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:190
+msgid "No images for this item."
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemImages.vue:114
 msgid "No images."
@@ -824,6 +1076,12 @@ msgstr "No overlays match \"%{filter}\""
 msgid "No places found."
 msgstr "No places found."
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:156
+msgid ""
+"No scope note or definition is recorded for this item in the current "
+"language."
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/URLWidget/components/URLWidgetViewer.vue:26
 msgid "No URL provided"
 msgstr "No URL provided"
@@ -831,6 +1089,10 @@ msgstr "No URL provided"
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/FileDropZone.vue:52
 msgid "No usable Point/Line/Polygon geometry found in \"%{fileName}\"."
 msgstr "No usable Point/Line/Polygon geometry found in \"%{fileName}\"."
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:125
+msgid "No value selected"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ListEditor.vue:55
 msgid "None"
@@ -840,7 +1102,13 @@ msgstr "None"
 msgid "Northing"
 msgstr "Northing"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:96
+#, fuzzy
+msgid "not in list"
+msgstr "Export lists"
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:88
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:48
 msgid "Note"
 msgstr "Note"
 
@@ -852,7 +1120,11 @@ msgstr "Note type"
 msgid "Notes"
 msgstr "Notes"
 
-#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDrawnFeatures.ts:272
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:69
+msgid "Numbered list"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/composables/useDrawnFeatures.ts:363
 msgid "Only %{max} feature(s) can be drawn on this map."
 msgstr "Only %{max} feature(s) can be drawn on this map."
 
@@ -863,6 +1135,11 @@ msgstr "Opacity for %{name}"
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/OverlayPanel/components/OverlayRow.vue:163
 msgid "Opacity settings for %{name}"
 msgstr "Opacity settings for %{name}"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:96
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:97
+msgid "Open link"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ItemImages.vue:105
 msgid "Optionally, add images that illustrate this item."
@@ -903,6 +1180,14 @@ msgstr "Overwrite"
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ImportList.vue:124
 msgid "Overwrite Options"
 msgstr "Overwrite Options"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:109
+msgid "Paragraph"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:87
+msgid "Paste a link"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/TreeRow.vue:263
 msgid "Please refresh to see the copied item"
@@ -950,6 +1235,18 @@ msgstr ""
 "Read-only — every entry mirrors an overlay currently switched on in "
 "Overlays. Toggle something off there and it disappears from here immediately."
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:231
+msgid "Recently viewed items"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:234
+msgid "Recently viewed:"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:95
+msgid "Redo"
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:30
 msgid "Refers to the calendar date 2021 April 12th with day precision"
 msgstr "Refers to the calendar date 2021 April 12th with day precision"
@@ -962,8 +1259,18 @@ msgstr "Refers to the calendar month April 2021 with month precision"
 msgid "Refers to the year 2021 with year precision"
 msgstr "Refers to the year 2021 with year precision"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:311
+#, fuzzy
+msgid "Remove “%{label}”"
+msgstr "Remove %{fileName}"
+
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:177
 msgid "Remove %{fileName}"
+msgstr "Remove %{fileName}"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:104
+#, fuzzy
+msgid "Remove %{label}"
 msgstr "Remove %{fileName}"
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryList.vue:57
@@ -973,6 +1280,23 @@ msgstr "Remove all"
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:90
 msgid "Remove buffer from %{label}"
 msgstr "Remove buffer from %{label}"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:62
+#, fuzzy
+msgid "Remove format"
+msgstr "Remove all"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:135
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:136
+#, fuzzy
+msgid "Remove image"
+msgstr "Remove all"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:114
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/LinkPopover.vue:115
+#, fuzzy
+msgid "Remove link"
+msgstr "Remove all"
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/components/VertexTable.vue:92
 msgid "Remove vertex"
@@ -993,6 +1317,10 @@ msgstr "Require Ctrl/Cmd + scroll to zoom"
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/LegendPanel.vue:45
 msgid "Resource geometries"
 msgstr "Resource geometries"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:105
+msgid "Reviewing Item"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:354
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:398
@@ -1018,10 +1346,11 @@ msgid "Save failed"
 msgstr "Save failed"
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ValueEditor.vue:64
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemDetails.vue:42
 msgid "Scope note"
 msgstr "Scope note"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor.vue:296
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/ReferenceSelectWidgetEditor.vue:361
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/GeocoderControls.vue:47
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:137
 msgid "Search"
@@ -1031,7 +1360,12 @@ msgstr "Search"
 msgid "Search for a place"
 msgstr "Search for a place"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:137
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemPicker.vue:203
+#, fuzzy
+msgid "Search labels"
+msgstr "Searchable?"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:144
 msgid "Search lists..."
 msgstr "Search lists..."
 
@@ -1075,7 +1409,7 @@ msgstr ""
 msgid "Select additional items to delete"
 msgstr "Select additional items to delete"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:128
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:135
 msgid "Select controlled list(s) to export"
 msgstr "Select controlled list(s) to export"
 
@@ -1088,7 +1422,7 @@ msgstr "Select language for labels"
 msgid "Select language for node value"
 msgstr "Select language for node value"
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:135
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:142
 msgid "Select list(s)"
 msgstr "Select list(s)"
 
@@ -1104,6 +1438,14 @@ msgstr "Settings"
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:64
 msgid "Show cursor coordinates"
 msgstr "Show cursor coordinates"
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:48
+msgid "Show fewer"
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/ListItemPicker.vue:296
+msgid "Show only selected values (%{count})"
+msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:140
 msgid "Show place search"
@@ -1124,6 +1466,10 @@ msgstr "SKOS File"
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:129
 msgid "Some common encodings:"
 msgstr "Some common encodings:"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:265
+msgid "Source"
+msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:260
 msgid "Spatial reference system"
@@ -1150,6 +1496,24 @@ msgstr ""
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/SettingsPanel/SettingsPanel.vue:61
 msgid "Status bar"
 msgstr "Status bar"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:47
+msgid "Strikethrough"
+msgstr ""
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:52
+#, fuzzy
+msgid "Subscript"
+msgstr "Description"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:57
+#, fuzzy
+msgid "Superscript"
+msgstr "Description"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:204
+msgid "Table"
+msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/EDTFWidget/components/EDTFWidgetEditor/components/EDTFHelpDrawer.vue:122
 msgid ""
@@ -1187,10 +1551,23 @@ msgstr ""
 msgid "This field is required."
 msgstr "This field is required."
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:283
+msgid "This item's details could not be loaded."
+msgstr ""
+
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/components/SelectedValueChips.vue:86
+msgid ""
+"This value is no longer in the list. It may have been renamed or removed."
+msgstr ""
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/editor/ImageMetadata.vue:66
 #: arches/extensions/vue_components/src/arches_vue_components/widgets/FileListWidget/components/FileListWidgetEditor/components/FileList.vue:65
 msgid "Title"
 msgstr "Title"
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:105
+msgid "Toggle header row"
+msgstr ""
 
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/ListTree.vue:59
 msgid "Too many matches to display. Please refine your query."
@@ -1209,7 +1586,7 @@ msgstr "True"
 msgid "Type a place name, then press Enter or select Search."
 msgstr "Type a place name, then press Enter or select Search."
 
-#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:64
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ExportList.vue:72
 msgid "Unable to export"
 msgstr "Unable to export"
 
@@ -1249,7 +1626,12 @@ msgstr "Unable to refresh lists"
 msgid "Unavailable resource"
 msgstr "Unavailable resource"
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:42
+msgid "Underline"
+msgstr ""
+
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/CoordinateEditor.vue:295
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/EditorToolbar.vue:94
 msgid "Undo"
 msgstr "Undo"
 
@@ -1311,6 +1693,11 @@ msgstr "URL"
 msgid "URL Label"
 msgstr "URL Label"
 
+#: arches/extensions/controlled_lists/src/arches_controlled_lists/widgets/ReferenceSelectWidget/components/ReferenceSelectWidgetEditor/components/ReferenceSelectBrowseDrawer/ReferenceSelectBrowseDrawer.vue:339
+#, fuzzy
+msgid "Use “%{label}”"
+msgstr "Delete %{label}"
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/misc/ControlledListSplash.vue:23
 msgid ""
 "Use the Controlled List Manager to create new lists of controlled "
@@ -1361,6 +1748,11 @@ msgid ""
 msgstr ""
 "When on, scrolling over the map with a plain mouse wheel scrolls the page "
 "instead of zooming the map — hold Ctrl (or ⌘ on Mac) while scrolling to zoom."
+
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:105
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/RichTextWidget/components/RichTextWidgetEditor/components/RichTextEditor/components/ImagePopover.vue:106
+msgid "Width"
+msgstr ""
 
 #: arches/extensions/vue_components/src/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/GeometryRow.vue:77
 msgid "Yards"
