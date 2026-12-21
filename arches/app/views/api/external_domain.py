@@ -1,7 +1,13 @@
+import logging
+
+from django.utils.translation import gettext as _
+
 from arches.app.datatypes.abstract.external_domain import BaseExternalDomainDataType
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.utils.response import JSONErrorResponse, JSONResponse
 from arches.app.views.api import APIBase
+
+logger = logging.getLogger(__name__)
 
 
 class ExternalDomainOptions(APIBase):
@@ -11,20 +17,25 @@ class ExternalDomainOptions(APIBase):
     """
 
     def get(self, request, datatype):
-        factory = DataTypeFactory()
         try:
-            instance = factory.get_instance(datatype)
-        except Exception as e:
-            raise JSONErrorResponse(status=500, reason=e)
+            instance = DataTypeFactory().get_instance(datatype)
+        except Exception:
+            logger.exception("Could not load datatype %s", datatype)
+            return JSONErrorResponse(message=_("Could not load datatype"), status=500)
 
         if not isinstance(instance, BaseExternalDomainDataType):
-            raise JSONErrorResponse(status=400, reason=f"{datatype} not supported")
+            return JSONErrorResponse(message=_("Datatype not supported"), status=400)
+        if not instance.user_can_read_options(request.user):
+            return JSONErrorResponse(message=_("Permission denied"), status=403)
 
+        queryset = instance.filter_options_for_user(
+            instance.get_options_queryset(), request.user
+        )
         options = [
             {
                 "id": instance.get_option_id(record),
                 "text": instance.get_option_display(record),
             }
-            for record in instance.get_options_queryset()
+            for record in queryset
         ]
         return JSONResponse({"options": options})
