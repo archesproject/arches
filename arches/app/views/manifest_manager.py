@@ -6,7 +6,9 @@ import uuid
 from revproxy.views import ProxyView
 from django.http.response import Http404
 from django.utils.translation import gettext as _
+from django.utils.decorators import method_decorator
 from django.views.generic import View
+from arches.app.utils.decorators import plugin_permission_required
 from arches.app.utils.response import JSONResponse, JSONErrorResponse
 from arches.app.models import models
 from arches.app.models.system_settings import settings
@@ -15,6 +17,7 @@ from arches.app.utils.betterJSONSerializer import JSONDeserializer
 logger = logging.getLogger(__name__)
 
 
+@method_decorator(plugin_permission_required("image-service-manager"), name="dispatch")
 class ManifestManagerView(View):
     cantaloupe_uri = f"{settings.CANTALOUPE_HTTP_ENDPOINT.rstrip('/')}/iiif"
 
