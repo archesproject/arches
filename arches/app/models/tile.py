@@ -734,7 +734,9 @@ class Tile(models.TileModel):
     def find_tile_without_value(nodeid, resourceinstanceid):
         """
         The resource's first tile in the node's nodegroup that has no value (null) for
-        the node, as left when a value is cleared or a card is saved without it.
+        the node, as left when a value is cleared or a card is saved without it. A value
+        in a provisional edit awaiting review counts, since a provisionally created
+        tile keeps its values there and leaves its data empty.
 
         """
         if not resourceinstanceid:
@@ -744,8 +746,22 @@ class Tile(models.TileModel):
             resourceinstance_id=resourceinstanceid, nodegroup_id=node.nodegroup_id
         ).order_by("sortorder")
         return next(
-            (tile for tile in candidate_tiles if tile.data.get(str(nodeid)) is None),
+            (
+                tile
+                for tile in candidate_tiles
+                if not tile.has_value_or_pending_value(nodeid)
+            ),
             None,
+        )
+
+    def has_value_or_pending_value(self, nodeid):
+        pending_edit_values = (
+            provisional_edit["value"]
+            for provisional_edit in (self.provisionaledits or {}).values()
+        )
+        return any(
+            tile_values.get(str(nodeid)) is not None
+            for tile_values in (self.data, *pending_edit_values)
         )
 
     @staticmethod

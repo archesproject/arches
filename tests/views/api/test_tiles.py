@@ -202,6 +202,35 @@ class ResourceAPITests(ArchesTestCase):
         tile_with_zero.refresh_from_db()
         self.assertEqual(tile_with_zero.data[number_nodeid], 0)
 
+    def test_node_value_endpoint_adds_tile_beside_provisional_tile(self):
+        resource = Resource.objects.create(graph_id=self.data_type_graphid)
+        provisional_editor = User.objects.get(username="anonymous")
+        provisional_tile = models.TileModel.objects.create(
+            nodegroup_id=self.geojson_nodegroupid,
+            data={},
+            provisionaledits={
+                str(provisional_editor.pk): {
+                    "value": {self.geojson_nodeid: self.feature_collection},
+                    "status": "review",
+                    "action": "create",
+                    "reviewer": None,
+                    "timestamp": "2026-12-21T00:00:00.000000Z",
+                    "reviewtimestamp": None,
+                }
+            },
+            resourceinstance=resource,
+        )
+
+        response = self.post_geometry_without_tileid(resource)
+
+        self.assertEqual(response.status_code, HTTPStatus.OK)
+        self.assertNotEqual(
+            json.loads(response.content)["tileid"], str(provisional_tile.pk)
+        )
+        provisional_tile.refresh_from_db()
+        self.assertIsNone(provisional_tile.data.get(self.geojson_nodeid))
+        self.assertEqual(self.geometry_tiles_of(resource).count(), 2)
+
     def test_node_value_endpoint_without_permission(self):
         user = User.objects.get(username="anonymous")
         self.client.force_login(user)
