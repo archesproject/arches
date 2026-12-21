@@ -11,7 +11,7 @@ from arches.app.models.resource import Resource
 from arches.app.utils.label_based_graph import (
     LabelBasedGraph,
     LabelBasedNode,
-    NodeTileIndex,
+    NodeTileLookup,
     NODE_ID_KEY,
     TILE_ID_KEY,
     VALUE_KEY,
@@ -213,7 +213,7 @@ class LabelBasedGraphTests(TestCase):
             mock__build_graph.assert_called_once()
 
 
-class NodeTileIndexTests(TestCase):
+class NodeTileLookupTests(TestCase):
     def setUp(self):
         self.node_id = "node_id"
         self.parent_tile = models.TileModel(data={})
@@ -221,58 +221,58 @@ class NodeTileIndexTests(TestCase):
         self.other_tile = models.TileModel(data={})
 
     def test_returns_input_tile_when_no_tile_holds_node(self):
-        index = NodeTileIndex({})
+        lookup = NodeTileLookup({})
 
         self.assertEqual(
-            index.get_tile_and_child_tiles(self.node_id, self.parent_tile),
+            lookup.get_tile_and_child_tiles(self.node_id, self.parent_tile),
             [self.parent_tile],
         )
 
     def test_returns_tile_and_child_tiles_in_original_order(self):
-        index = NodeTileIndex(
+        lookup = NodeTileLookup(
             {self.node_id: [self.child_tile, self.other_tile, self.parent_tile]}
         )
 
         self.assertEqual(
-            index.get_tile_and_child_tiles(self.node_id, self.parent_tile),
+            lookup.get_tile_and_child_tiles(self.node_id, self.parent_tile),
             [self.child_tile, self.parent_tile],
         )
 
     def test_returns_no_tiles_when_input_tile_is_not_indexed(self):
-        index = NodeTileIndex({self.node_id: [self.other_tile]})
+        lookup = NodeTileLookup({self.node_id: [self.other_tile]})
 
         self.assertEqual(
-            index.get_tile_and_child_tiles(self.node_id, self.parent_tile), []
+            lookup.get_tile_and_child_tiles(self.node_id, self.parent_tile), []
         )
 
     def test_compares_unsaved_input_tile_by_identity(self):
         unsaved_tile = models.TileModel(tileid=None, data={})
         unsaved_child_tile = models.TileModel(data={}, parenttile=unsaved_tile)
         other_unsaved_tile = models.TileModel(tileid=None, data={})
-        index = NodeTileIndex(
+        lookup = NodeTileLookup(
             {self.node_id: [other_unsaved_tile, unsaved_tile, unsaved_child_tile]}
         )
 
         self.assertEqual(
-            index.get_tile_and_child_tiles(self.node_id, unsaved_tile),
+            lookup.get_tile_and_child_tiles(self.node_id, unsaved_tile),
             [unsaved_tile, unsaved_child_tile],
         )
 
     def test_matches_string_parent_tile_id_to_uuid_tile_id(self):
         child_tile = models.TileModel(data={}, parenttile_id=str(self.parent_tile.pk))
-        index = NodeTileIndex({self.node_id: [self.parent_tile, child_tile]})
+        lookup = NodeTileLookup({self.node_id: [self.parent_tile, child_tile]})
 
         self.assertEqual(
-            index.get_tile_and_child_tiles(self.node_id, self.parent_tile),
+            lookup.get_tile_and_child_tiles(self.node_id, self.parent_tile),
             [self.parent_tile, child_tile],
         )
 
     def test_matches_uuid_parent_tile_id_to_string_tile_id(self):
         parent_tile = models.TileModel(tileid=str(self.parent_tile.pk), data={})
-        index = NodeTileIndex({self.node_id: [parent_tile, self.child_tile]})
+        lookup = NodeTileLookup({self.node_id: [parent_tile, self.child_tile]})
 
         self.assertEqual(
-            index.get_tile_and_child_tiles(self.node_id, parent_tile),
+            lookup.get_tile_and_child_tiles(self.node_id, parent_tile),
             [parent_tile, self.child_tile],
         )
 
