@@ -121,9 +121,6 @@ class Command(BaseValidateCommand):
                             value=check.value, check=check
                         )
                     )
-                    fix_status = self.style.MIGRATE_HEADING("N/A")
-                else:
-                    raise CommandError(f"Nothing to fix - {check.value}: {check}")
 
         # Print the report (after any requested fixes are made)
         if self.options["verbosity"] > 0:
