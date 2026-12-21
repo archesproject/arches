@@ -258,7 +258,7 @@ class ExternalDomainWidgetComponentTests(TestCase):
     def test_unmapped_external_domain_widget_uses_generic_component(self):
         widget = Widget.objects.get(name="language-widget")
         self.assertEqual(
-            widget_component(widget, "language"),
+            widget_component(widget),
             EXTERNAL_DOMAIN_SELECT_WIDGET_COMPONENT,
         )
 
@@ -266,7 +266,7 @@ class ExternalDomainWidgetComponentTests(TestCase):
         widget = Widget.objects.get(name="language-widget")
         WidgetMapping.objects.create(widget=widget, component="custom/Widget.vue")
         widget.refresh_from_db()
-        self.assertEqual(widget_component(widget, "language"), "custom/Widget.vue")
+        self.assertEqual(widget_component(widget), "custom/Widget.vue")
 
     def test_datatype_that_fails_to_load_is_not_external_domain(self):
         with (
