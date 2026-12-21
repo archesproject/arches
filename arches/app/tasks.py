@@ -100,10 +100,8 @@ def export_search_results(self, userid, request_values, format, report_link):
 
     context = return_message_context(
         greeting=_(
-            "Hello,\nYour request to download a set of search results is now ready. You have until {} to access this download, after which time it'll be deleted.".format(
-                formatted_expiration_date
-            )
-        ),
+            "Hello,\nYour request to download a set of search results is now ready. You have until {} to access this download, after which time it'll be deleted."
+        ).format(formatted_expiration_date),
         closing_text=_("Thank you"),
         email=email,
         additional_context={
@@ -120,10 +118,8 @@ def export_search_results(self, userid, request_values, format, report_link):
     return {
         "taskid": self.request.id,
         "msg": _(
-            "Your search '{}' is ready for download. You have until {} to access this file, after which we'll automatically remove it.".format(
-                export_name, formatted_expiration_date
-            )
-        ),
+            "Your search '{}' is ready for download. You have until {} to access this file, after which we'll automatically remove it."
+        ).format(export_name, formatted_expiration_date),
         "notiftype_name": "Search Export Download Ready",
         "context": context,
     }
@@ -232,7 +228,7 @@ def log_error(request, exc, traceback, msg=None):
             msg = task_obj.status + ": " + task_obj.name
         notify_completion(msg, task_obj.user)
     except ObjectDoesNotExist:
-        print("No such UserXTask record exists. Notification aborted.")
+        print(_("No such UserXTask record exists. Notification aborted."))
 
 
 @shared_task
@@ -240,7 +236,9 @@ def on_chord_error(request, exc, traceback):
     logger = logging.getLogger(__name__)
     logger.warning(exc)
     logger.warning(traceback)
-    msg = f"Package Load erred on import_business_data. Exception: {exc}. See logs for details."
+    msg = _(
+        "Package Load erred on import_business_data. Exception: {error}. See logs for details."
+    ).format(error=exc)
     user = User.objects.get(id=1)
     notify_completion(msg, user)
 

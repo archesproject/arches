@@ -16,7 +16,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 13:56-0600\n"
+"POT-Creation-Date: 2026-12-21 14:16-0600\n"
 "PO-Revision-Date: 2021-12-03 22:37+0000\n"
 "Last-Translator: Junaid Abdul Jabbar <junaid.abdul.jabbar@gmail.com>, 2022\n"
 "Language-Team: Urdu (https://www.transifex.com/archesproject/teams/56656/"
@@ -1474,12 +1474,12 @@ msgstr ""
 msgid "Passed"
 msgstr "نیا پاس ورڈ"
 
-#: app/search/base_index.py:113 app/tasks.py:256 app/tasks.py:262
-#: app/tasks.py:320 app/tasks.py:332 app/tasks.py:427 app/tasks.py:433
-#: app/tasks.py:456 app/tasks.py:462 app/tasks.py:475 app/tasks.py:496
-#: app/tasks.py:511 app/tasks.py:519 app/tasks.py:568 app/tasks.py:574
-#: app/tasks.py:610 app/tasks.py:616 app/tasks.py:636 app/tasks.py:642
-#: app/tasks.py:689 app/tasks.py:695 extensions/controlled_lists/tasks.py:36
+#: app/search/base_index.py:113 app/tasks.py:254 app/tasks.py:260
+#: app/tasks.py:318 app/tasks.py:330 app/tasks.py:425 app/tasks.py:431
+#: app/tasks.py:454 app/tasks.py:460 app/tasks.py:473 app/tasks.py:494
+#: app/tasks.py:509 app/tasks.py:517 app/tasks.py:566 app/tasks.py:572
+#: app/tasks.py:608 app/tasks.py:614 app/tasks.py:634 app/tasks.py:640
+#: app/tasks.py:687 app/tasks.py:693 extensions/controlled_lists/tasks.py:36
 #: extensions/controlled_lists/tasks.py:42
 msgid "Failed"
 msgstr "ناکام"
@@ -1593,15 +1593,15 @@ msgstr ""
 " آپ کی درخواست کے مطابق سرچ کے نتائج کا ایک سیٹ ڈاؤن لوڈ کرنے کے لیے اب تیار "
 "ہے۔"
 
-#: app/tasks.py:107 app/tasks.py:186
+#: app/tasks.py:105 app/tasks.py:182
 msgid "Thank you"
 msgstr "شکریہ"
 
-#: app/tasks.py:111
+#: app/tasks.py:109
 msgid "Download Now"
 msgstr "ڈاونلوڈ ناؤ"
 
-#: app/tasks.py:123
+#: app/tasks.py:121
 #, fuzzy, python-brace-format
 #| msgid ""
 #| "Your search {} is ready for download. You have 24 hours to access this "
@@ -1613,11 +1613,11 @@ msgstr ""
 "آپ کی تلاش {} ڈاؤن لوڈ کے لیے تیار ہے۔ آپ کے پاس اس فائل تک رسائی کے لیے "
 "چوبیس گھنٹے ہیں، جس کے بعد ہم اسے خودکار طور پر ہٹا دیں گے۔"
 
-#: app/tasks.py:179
+#: app/tasks.py:175
 msgid "Resources have completed loading."
 msgstr "ریسورسز لوڈنگ مکمل ہوگئی ہے"
 
-#: app/tasks.py:184
+#: app/tasks.py:180
 msgid ""
 "Hello,\n"
 "Your package has successfully loaded into your Arches project."
@@ -1625,94 +1625,105 @@ msgstr ""
 "ہیلو، \n"
 "آپ کا پیکیج کامیابی سے آپ کے Arches پروجیکٹ میں لوڈ ہو گیا ہے۔"
 
-#: app/tasks.py:194
+#: app/tasks.py:190
 msgid "Log me in"
 msgstr "مجھے لاگ ان کریں"
 
-#: app/tasks.py:256 app/tasks.py:332 app/tasks.py:427 app/tasks.py:456
-#: app/tasks.py:478 app/tasks.py:511 app/tasks.py:568 app/tasks.py:610
-#: app/tasks.py:636 app/tasks.py:689 extensions/controlled_lists/tasks.py:36
+#: app/tasks.py:231
+msgid "No such UserXTask record exists. Notification aborted."
+msgstr ""
+
+#: app/tasks.py:240
+#, python-brace-format
+msgid ""
+"Package Load erred on import_business_data. Exception: {error}. See logs for "
+"details."
+msgstr ""
+
+#: app/tasks.py:254 app/tasks.py:330 app/tasks.py:425 app/tasks.py:454
+#: app/tasks.py:476 app/tasks.py:509 app/tasks.py:566 app/tasks.py:608
+#: app/tasks.py:634 app/tasks.py:687 extensions/controlled_lists/tasks.py:36
 msgid "Completed"
 msgstr "مکمل"
 
-#: app/tasks.py:264
+#: app/tasks.py:262
 #, python-brace-format
 msgid "{}: {} [{}]"
 msgstr ""
 
-#: app/tasks.py:339
+#: app/tasks.py:337
 #, fuzzy, python-brace-format
 #| msgid "Branch Excel Import: {} [{}]"
 msgid "Excel Export: {}"
 msgstr "برانچ ایکسل امپورٹ: {} [{}]"
 
-#: app/tasks.py:435
+#: app/tasks.py:433
 #, python-brace-format
 msgid "Single CSV Import: {} [{}]"
 msgstr "سنگل CSV امپورٹ: {} [{}]"
 
-#: app/tasks.py:464
+#: app/tasks.py:462
 #, fuzzy, python-brace-format
 #| msgid "Single CSV Import: {} [{}]"
 msgid "JSON-LD Import: {} [{}]"
 msgstr "سنگل CSV امپورٹ: {} [{}]"
 
-#: app/tasks.py:481
+#: app/tasks.py:479
 #, fuzzy, python-brace-format
 #| msgid "Failed"
 msgid "Failed: {}"
 msgstr "ناکام"
 
-#: app/tasks.py:485
+#: app/tasks.py:483
 #, fuzzy, python-brace-format
 #| msgid "Single CSV Import: {} [{}]"
 msgid "Arches JSON Undo: {} [{}]"
 msgstr "سنگل CSV امپورٹ: {} [{}]"
 
-#: app/tasks.py:527
+#: app/tasks.py:525
 #, fuzzy
 #| msgid "Cancel edit"
 msgid "Cancelled"
 msgstr "ترمیم منسوخ کریں"
 
-#: app/tasks.py:530
+#: app/tasks.py:528
 #, fuzzy, python-brace-format
 #| msgid "Single CSV Import: {} [{}]"
 msgid "Arches JSON Import: {} [{}]"
 msgstr "سنگل CSV امپورٹ: {} [{}]"
 
-#: app/tasks.py:576
+#: app/tasks.py:574
 #, python-brace-format
 msgid "Bulk Data Edit: {} [{}]"
 msgstr ""
 
-#: app/tasks.py:618
+#: app/tasks.py:616
 #, python-brace-format
 msgid "Bulk Concept Editor: [{}]"
 msgstr ""
 
-#: app/tasks.py:644
+#: app/tasks.py:642
 #, python-brace-format
 msgid "Bulk Data Deletion: [{}]"
 msgstr ""
 
-#: app/tasks.py:697
+#: app/tasks.py:695
 #, fuzzy, python-brace-format
 #| msgid " {0}: {1}\n"
 msgid "{}: {}"
 msgstr "{0}: {1}\n"
 
-#: app/tasks.py:721
+#: app/tasks.py:719
 msgid "Updating business data based on graph changes."
 msgstr ""
 
-#: app/tasks.py:739
+#: app/tasks.py:737
 msgid ""
 "Resource data was not updated because the graph has a newer version. Update "
 "the resources from Model History."
 msgstr ""
 
-#: app/tasks.py:883
+#: app/tasks.py:881
 #, python-brace-format
 msgid ""
 "Resource data has been updated to the current version of the graph. {} "
@@ -1720,7 +1731,7 @@ msgid ""
 "reflect the changes."
 msgstr ""
 
-#: app/tasks.py:892
+#: app/tasks.py:890
 msgid "Business data update failed. Check the error logs for more information."
 msgstr ""
 
