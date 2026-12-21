@@ -114,6 +114,13 @@ class Command(BaseValidateCommand):
                     return super().check_integrity(check, queryset, fix_action)
             else:
                 if self.options["fix_all"]:
+                    fix_status = self.style.MIGRATE_HEADING(_("N/A"))
+                else:
+                    raise CommandError(
+                        _("Nothing to fix - {value}: {check}").format(
+                            value=check.value, check=check
+                        )
+                    )
                     fix_status = self.style.MIGRATE_HEADING("N/A")
                 else:
                     raise CommandError(f"Nothing to fix - {check.value}: {check}")
