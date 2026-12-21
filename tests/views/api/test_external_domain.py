@@ -19,6 +19,12 @@ class ExternalDomainOptionsAPITest(ArchesTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["message"], "Datatype not supported")
 
+    def test_unknown_datatype_returns_not_found_without_logging(self):
+        with self.assertNoLogs("arches.app.views.api.external_domain"):
+            response = self.get_options("not-a-datatype")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["message"], "Datatype not found")
+
     def test_user_without_option_access_is_denied(self):
         with mock.patch.object(
             LanguageDataType, "user_can_read_options", return_value=False

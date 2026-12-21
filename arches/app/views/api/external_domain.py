@@ -19,6 +19,8 @@ class ExternalDomainOptions(APIBase):
     def get(self, request, datatype):
         try:
             instance = DataTypeFactory().get_instance(datatype)
+        except KeyError:
+            return JSONErrorResponse(message=_("Datatype not found"), status=404)
         except Exception:
             logger.exception("Could not load datatype %s", datatype)
             return JSONErrorResponse(message=_("Could not load datatype"), status=500)
