@@ -278,7 +278,17 @@ class Command(BaseCommand):
 
         return invalid_defaults
 
-    def _export_graphs(self, graph_slugs):
+    @staticmethod
+    def _graph_slugs(graph_ids):
+        slug_by_id = dict(
+            models.GraphModel.objects.filter(pk__in=graph_ids).values_list("pk", "slug")
+        )
+        return {
+            graph_id: slug_by_id.get(graph_id) or str(graph_id)
+            for graph_id in graph_ids
+        }
+
+    def _export_graphs(self, graph_ids):
         if self.options.get("export"):
             export_dir = self.options["export_dir"]
             self.stdout.write(f"\tExporting modified graphs to {export_dir!r}:")
@@ -288,9 +298,8 @@ class Command(BaseCommand):
                 dest_dir=export_dir,
                 graphs=",".join(
                     str(pk)
-                    for slug in graph_slugs
                     for pk in models.GraphModel.objects.filter(
-                        slug=slug, source_identifier=None
+                        pk__in=graph_ids, source_identifier=None
                     ).values_list("pk", flat=True)
                 ),
                 verbosity=self.options["verbosity"],
@@ -302,7 +311,7 @@ class Command(BaseCommand):
                 "\tThese graphs were modified in the database only."
                 " Re-export each to persist the changes:"
             )
-            for slug in sorted(graph_slugs):
+            for slug in sorted(self._graph_slugs(graph_ids).values()):
                 self.stdout.write(f"\t  {slug}")
 
     def check_integrity(self, check, queryset, fix_action):
@@ -341,36 +350,34 @@ class Command(BaseCommand):
                 fix_status = self.style.ERROR(_("No"))  # until actually fixed below
                 # Perform fix action
                 if fix_action == FixActions.DELETE_QUERYSET:
-                    graph_slugs = set(
+                    graph_ids = set(
                         models.GraphModel.objects.filter(
                             cardmodel__nodegroup__in=queryset,
                             source_identifier=None,
-                        ).values_list("slug", flat=True)
+                        ).values_list("pk", flat=True)
                     )
                     with transaction.atomic():
                         queryset.delete()
                     fix_status = self.style.SUCCESS(_("Yes"))
-                    if graph_slugs:
-                        self._export_graphs(graph_slugs)
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
                 elif fix_action == FixActions.UPDATE_GRAPH_PUBLICATIONS:
-                    graph_slugs = set(queryset.values_list("slug", flat=True))
+                    graph_ids = set(queryset.values_list("pk", flat=True))
                     call_command(
                         "graph",
                         "publish",
                         "--update",
                         "-g",
-                        ",".join(
-                            str(pk) for pk in queryset.values_list("pk", flat=True)
-                        ),
+                        ",".join(str(pk) for pk in graph_ids),
                         verbosity=self.options["verbosity"],
                         stdout=self.stdout,
                         stderr=self.stderr,
                     )
                     fix_status = self.style.SUCCESS(_("Yes"))
-                    if graph_slugs:
-                        self._export_graphs(graph_slugs)
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
                 elif fix_action == FixActions.DEDUPLICATE_WIDGETS:
-                    graph_slugs = set(queryset.values_list("graph__slug", flat=True))
+                    graph_ids = set(queryset.values_list("graph_id", flat=True))
                     problems_remain = deduplicate_widgets(
                         queryset.prefetch_related("nodegroup__cardmodel_set")
                     )
@@ -379,8 +386,8 @@ class Command(BaseCommand):
                         if problems_remain
                         else self.style.SUCCESS(_("Yes"))
                     )
-                    if graph_slugs:
-                        self._export_graphs(graph_slugs)
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
                 elif fix_action == FixActions.BACKFILL_MISSING_WIDGETS:
                     changes, skipped = backfill_missing_widgets(queryset)
                     fix_status = (
@@ -394,9 +401,12 @@ class Command(BaseCommand):
                     if changes and self.options["verbosity"] > 0:
                         self.stdout.write()
                         self.stdout.write("\tBackfilled CXNxW records:")
-                        for slug, nodes_changed in sorted(changes.items()):
+                        slugs = self._graph_slugs(changes)
+                        for graph_id, nodes_changed in sorted(
+                            changes.items(), key=lambda item: slugs[item[0]]
+                        ):
                             self.stdout.write(
-                                f"\t  {slug}: {len(nodes_changed)} node(s)"
+                                f"\t  {slugs[graph_id]}: {len(nodes_changed)} node(s)"
                             )
                             if self.options["verbosity"] > 1:
                                 for alias, nodeid in nodes_changed:
@@ -534,16 +544,7 @@ def backfill_missing_widgets(nodes):
                 notes="Backfilled missing card_x_node_x_widgets"
             )
 
-    slug_map = dict(
-        models.GraphModel.objects.filter(pk__in=changes).values_list("pk", "slug")
-    )
-    return (
-        {
-            slug_map.get(graph_id, str(graph_id)): nodes_changed
-            for graph_id, nodes_changed in changes.items()
-        },
-        skipped,
-    )
+    return changes, skipped
 
 
 def deduplicate_widgets(nodes):
