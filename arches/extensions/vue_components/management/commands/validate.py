@@ -112,6 +112,11 @@ class Command(BaseValidateCommand):
 
                 else:
                     return super().check_integrity(check, queryset, fix_action)
+            else:
+                if self.options["fix_all"]:
+                    fix_status = self.style.MIGRATE_HEADING("N/A")
+                else:
+                    raise CommandError(f"Nothing to fix - {check.value}: {check}")
 
         # Print the report (after any requested fixes are made)
         if self.options["verbosity"] > 0:
