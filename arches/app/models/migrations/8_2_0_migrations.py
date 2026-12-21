@@ -1812,6 +1812,13 @@ $$ language plpgsql volatile;
         # no reverse: a leftover "uneditable": false is the default value and is
         # ignored by widgets that don't read it.
         migrations.RunPython(add_uneditable_to_widgets, migrations.RunPython.noop),
+        # 12913 and 12903 update tiles, which queues events for the deferred
+        # __arches_trg_update_spatial_attributes trigger. As separate migrations
+        # those fired on commit; fire them here so 13002 can ALTER TABLE tiles.
+        migrations.RunSQL(
+            "SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;",
+            "SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;",
+        ),
         # 13002_tile_and_resource_row_metadata
         # The id columns' defaults reference these, so they come first.
         django_migrate_sql.operations.CreateSQL(
