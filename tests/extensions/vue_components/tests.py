@@ -13,6 +13,11 @@ from arches.app.models.models import Node, Widget
 from arches.extensions.querysets.utils.tests import GraphTestCase
 from arches.extensions.vue_components.models import WidgetMapping
 from arches.extensions.vue_components.utils.geo_utils import GeoUtils
+from arches.extensions.vue_components.utils.external_domain import (
+    EXTERNAL_DOMAIN_SELECT_WIDGET_COMPONENT,
+    is_external_domain_datatype,
+)
+from arches.extensions.vue_components.utils.widget_configs import widget_component
 from arches.extensions.vue_components.utils.widget_synchronizer import (
     WidgetSynchronizer,
 )
@@ -61,6 +66,12 @@ class WidgetSynchronizerTestCase(TestCase):
         widgets_without_mappings = WidgetSynchronizer().check_for_missing_mappings()
         self.assertIn(self.dummy_widget_0.widgetid, widgets_without_mappings)
         self.assertIn(self.dummy_widget_1.widgetid, widgets_without_mappings)
+
+    def test_check_for_missing_mappings_skips_external_domain_widgets(self):
+        self.assertNotIn(
+            Widget.objects.get(name="language-widget").widgetid,
+            WidgetSynchronizer().check_for_missing_mappings(),
+        )
 
     def test_add_mapping(self):
         self.assertFalse(
@@ -241,6 +252,33 @@ class CardXNodeXWidgetPermissionTests(GraphTestCase):
         )
         self.assertFalse(nodegroups_by_alias["datatypes_1"]["is_writable"])
         self.assertTrue(nodegroups_by_alias["datatypes_1_n_child"]["is_writable"])
+
+
+class ExternalDomainWidgetComponentTests(TestCase):
+    def test_unmapped_external_domain_widget_uses_generic_component(self):
+        widget = Widget.objects.get(name="language-widget")
+        self.assertEqual(
+            widget_component(widget),
+            EXTERNAL_DOMAIN_SELECT_WIDGET_COMPONENT,
+        )
+
+    def test_mapping_takes_precedence_over_generic_component(self):
+        widget = Widget.objects.get(name="language-widget")
+        WidgetMapping.objects.create(widget=widget, component="custom/Widget.vue")
+        widget.refresh_from_db()
+        self.assertEqual(widget_component(widget), "custom/Widget.vue")
+
+    def test_datatype_that_fails_to_load_is_not_external_domain(self):
+        with (
+            mock.patch(
+                "arches.app.datatypes.datatypes.DataTypeFactory.get_instance",
+                side_effect=RuntimeError("broken plugin"),
+            ),
+            self.assertLogs(
+                "arches.extensions.vue_components.utils.external_domain", "WARNING"
+            ),
+        ):
+            self.assertFalse(is_external_domain_datatype("language"))
 
 
 class ClusterResourcesAPITests(ArchesTestCase):

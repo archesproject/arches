@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 15:49-0600\n"
+"POT-Creation-Date: 2026-12-21 16:40-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11111,6 +11111,22 @@ msgstr ""
 msgid "Unnamed Resource"
 msgstr ""
 
+#: app/views/api/external_domain.py:23
+msgid "Datatype not found"
+msgstr ""
+
+#: app/views/api/external_domain.py:26
+msgid "Could not load datatype"
+msgstr ""
+
+#: app/views/api/external_domain.py:29
+msgid "Datatype not supported"
+msgstr ""
+
+#: app/views/api/external_domain.py:31 app/views/api/image.py:51
+msgid "Permission denied"
+msgstr ""
+
 #: app/views/api/graph.py:104
 msgid "Cannot get the active status of a draft."
 msgstr ""
@@ -11166,10 +11182,6 @@ msgstr ""
 
 #: app/views/api/image.py:45
 msgid "Tile not found"
-msgstr ""
-
-#: app/views/api/image.py:51
-msgid "Permission denied"
 msgstr ""
 
 #: app/views/api/image.py:60
@@ -13101,12 +13113,12 @@ msgstr ""
 msgid "Created mapping for widget '{widget}' with component: '{component}'"
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:28
+#: extensions/vue_components/utils/widget_synchronizer.py:34
 #, python-brace-format
 msgid "No widget found with the name '{widget_name}'."
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:35
+#: extensions/vue_components/utils/widget_synchronizer.py:41
 msgid "A component path must be provided to create a widget mapping."
 msgstr ""
 

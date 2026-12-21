@@ -29,6 +29,19 @@ class BaseExternalDomainDataType(BaseDataType):
     def get_invalid_message(self, value):
         """Return a ``(message, title)`` tuple for a failed validation."""
 
+    def user_can_read_options(self, user):
+        """Return whether ``user`` may list this datatype's options."""
+        return True
+
+    def filter_options_for_user(self, queryset, user):
+        """Narrow the options listed to ``user``.
+
+        Validation and display read the unfiltered, cached ``_options_index``,
+        so restrict what a user may list here rather than in
+        ``get_options_queryset``.
+        """
+        return queryset
+
     @cached_property
     def _options_index(self):
         index = {}
