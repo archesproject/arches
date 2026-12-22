@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 16:40-0600\n"
+"POT-Creation-Date: 2026-12-21 18:05-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -780,7 +780,7 @@ msgstr ""
 #: app/templates/views/rdm/modals/import-concept-form.htm:40
 #: app/views/etl_manager.py:155 app/views/graph.py:570
 #: extensions/controlled_lists/etl_modules/migrate_to_reference_datatype.py:338
-#: management/commands/validate.py:149
+#: management/commands/validate.py:171
 msgid "Error"
 msgstr ""
 
@@ -1263,11 +1263,11 @@ msgstr ""
 msgid "{0}"
 msgstr ""
 
-#: app/models/tile.py:886
+#: app/models/tile.py:924
 msgid "Tile Validation Error"
 msgstr ""
 
-#: app/models/tile.py:898 extensions/querysets/bulk_operations/tiles.py:160
+#: app/models/tile.py:936 extensions/querysets/bulk_operations/tiles.py:160
 msgid "Tile Cardinality Error"
 msgstr ""
 
@@ -2685,7 +2685,7 @@ msgstr ""
 #: app/templates/views/graph/graph-designer/node-form.htm:162
 #: extensions/controlled_lists/models.py:690
 #: extensions/controlled_lists/templates/views/components/widgets/reference-checkbox.htm:82
-#: management/commands/validate.py:152
+#: management/commands/validate.py:174
 msgid "Description"
 msgstr ""
 
@@ -7489,7 +7489,7 @@ msgstr ""
 msgid "Showing All"
 msgstr ""
 
-#: app/templates/javascript.htm:909 management/commands/validate.py:150
+#: app/templates/javascript.htm:909 management/commands/validate.py:172
 msgid "Rows"
 msgstr ""
 
@@ -10108,7 +10108,7 @@ msgstr ""
 #: app/templates/views/rdm/entitytype-report.htm:189
 #: extensions/vue_components/management/commands/validate.py:80
 #: extensions/vue_components/management/commands/validate.py:100
-#: management/commands/validate.py:268 management/commands/validate.py:288
+#: management/commands/validate.py:330 management/commands/validate.py:350
 msgid "No"
 msgstr ""
 
@@ -10116,8 +10116,8 @@ msgstr ""
 #: app/templates/views/rdm/entitytype-report.htm:190
 #: extensions/vue_components/management/commands/validate.py:78
 #: extensions/vue_components/management/commands/validate.py:110
-#: management/commands/validate.py:266 management/commands/validate.py:293
-#: management/commands/validate.py:307 management/commands/validate.py:315
+#: management/commands/validate.py:328 management/commands/validate.py:361
+#: management/commands/validate.py:376 management/commands/validate.py:387
 msgid "Yes"
 msgstr ""
 
@@ -13070,24 +13070,31 @@ msgstr ""
 
 #: extensions/vue_components/management/commands/validate.py:83
 #: extensions/vue_components/management/commands/validate.py:92
-#: management/commands/validate.py:271 management/commands/validate.py:280
-#: management/commands/validate.py:322
+#: extensions/vue_components/management/commands/validate.py:117
+#: management/commands/validate.py:333 management/commands/validate.py:342
+#: management/commands/validate.py:422
 msgid "N/A"
 msgstr ""
 
 #: extensions/vue_components/management/commands/validate.py:95
-#: management/commands/validate.py:283
+#: management/commands/validate.py:345
 #, python-brace-format
 msgid "Requested fixing unfixable - {value}: {check}"
 msgstr ""
 
-#: extensions/vue_components/management/commands/validate.py:121
-#: management/commands/validate.py:335
+#: extensions/vue_components/management/commands/validate.py:120
+#: management/commands/validate.py:425
+#, python-brace-format
+msgid "Nothing to fix - {value}: {check}"
+msgstr ""
+
+#: extensions/vue_components/management/commands/validate.py:130
+#: management/commands/validate.py:435
 msgid "FAIL"
 msgstr ""
 
-#: extensions/vue_components/management/commands/validate.py:121
-#: management/commands/validate.py:335
+#: extensions/vue_components/management/commands/validate.py:130
+#: management/commands/validate.py:435
 msgid "PASS"
 msgstr ""
 
@@ -15400,63 +15407,71 @@ msgstr ""
 msgid "operation cancelled."
 msgstr ""
 
-#: management/commands/validate.py:80
+#: management/commands/validate.py:81
 msgid ""
 "Validate an Arches database against a set of data integrity checks, and opt-"
 "in to remediation."
 msgstr ""
 
-#: management/commands/validate.py:91
+#: management/commands/validate.py:92
 msgid "Apply all fix actions."
 msgstr ""
 
-#: management/commands/validate.py:100
+#: management/commands/validate.py:101
 msgid "List the error codes to fix, e.g. --fix 1012 1013 ..."
 msgstr ""
 
-#: management/commands/validate.py:109
+#: management/commands/validate.py:110
 msgid "List the error codes to validate, e.g. --codes 1012 1013 ..."
 msgstr ""
 
-#: management/commands/validate.py:115
+#: management/commands/validate.py:116
 msgid "Maximum number of rows to print; does not affect fix actions"
 msgstr ""
 
-#: management/commands/validate.py:122
+#: management/commands/validate.py:124
+msgid ""
+"After fixing, export modified graphs as JSON. Only applies when used with --"
+"fix or --fix-all."
+msgstr ""
+
+#: management/commands/validate.py:134
+msgid ""
+"Directory to export modified graphs to as JSON. Defaults to the current "
+"working directory. Only applies when used with --export and --fix or --fix-"
+"all."
+msgstr ""
+
+#: management/commands/validate.py:144
 msgid "Limit must be a positive integer."
 msgstr ""
 
-#: management/commands/validate.py:129
+#: management/commands/validate.py:151
 msgid "Fixed?"
 msgstr ""
 
-#: management/commands/validate.py:132
+#: management/commands/validate.py:154
 msgid "Fixable?"
 msgstr ""
 
-#: management/commands/validate.py:136
+#: management/commands/validate.py:158
 msgid "Arches integrity report"
 msgstr ""
 
-#: management/commands/validate.py:138
+#: management/commands/validate.py:160
 #, python-brace-format
 msgid "Prepared by Arches {version} on {date}"
 msgstr ""
 
-#: management/commands/validate.py:143
+#: management/commands/validate.py:165
 msgid "Run with --verbosity=2 for more details or --help"
 msgstr ""
 
-#: management/commands/validate.py:313
+#: management/commands/validate.py:385
 msgid "Partial"
 msgstr ""
 
-#: management/commands/validate.py:325
-#, python-brace-format
-msgid "Nothing to fix - {value}: {check}"
-msgstr ""
-
-#: management/commands/validate.py:363
+#: management/commands/validate.py:463
 msgid "(truncated...)"
 msgstr ""
 
