@@ -32,6 +32,8 @@ from arches.app.const import IntegrityCheck
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models import models
 
+from collections import defaultdict
+
 
 class CommandModes(StrEnum):
     FIX = auto()
@@ -463,29 +465,19 @@ class Command(BaseCommand):
                         self.stdout.write()
                     if changes:
                         self._export_graphs(changes)
-                elif fix_action in (
-                    FixActions.FIX_CARD_SORTORDERS,
-                    FixActions.FIX_WIDGET_SORTORDERS,
-                ):
-                    fn_map = {
-                        FixActions.FIX_CARD_SORTORDERS: (
-                            fix_card_sortorders,
-                            "Fixed card sortorders",
-                        ),
-                        FixActions.FIX_WIDGET_SORTORDERS: (
-                            fix_widget_sortorders,
-                            "Fixed widget sortorders",
-                        ),
-                    }
-                    fix_fn, label = fn_map[fix_action]
+                elif fix_action in _SORTORDER_FIX_ACTIONS:
+                    fix_fn, label = _SORTORDER_FIX_ACTIONS[fix_action]
                     changes = fix_fn(queryset)
                     fix_status = self.style.SUCCESS("Yes")
                     if changes and self.options["verbosity"] > 0:
                         self.stdout.write()
                         self.stdout.write(f"\t{label}:")
-                        for slug, items_changed in sorted(changes.items()):
+                        slugs = self._graph_slugs(changes)
+                        for graph_id, items_changed in sorted(
+                            changes.items(), key=lambda item: slugs[item[0]]
+                        ):
                             self.stdout.write(
-                                f"\t  {slug}: {len(items_changed)} item(s)"
+                                f"\t  {slugs[graph_id]}: {len(items_changed)} item(s)"
                             )
                             if self.options["verbosity"] > 1:
                                 for name, item_id in items_changed:
@@ -630,12 +622,11 @@ def fix_card_sortorders(problem_cards):
     """Assign 0-based sequential sortorders to source cards within sibling
     groups that have NULL or duplicate sortorders.
 
-    Groups cards by (graph_id, parentnodegroup_id), preserving the relative
-    order of cards with unique existing sortorders (NULLs sort last).
-    Republishes affected graphs.
-    Returns {graph_slug: [(card_name, card_id), ...]} for each updated card.
+    Groups cards by (graph_id, parentnodegroup_id) and re-sequences using the
+    same sort key as graph serialization — (sortorder or 0, cardid) — so the
+    result matches the order users already see. Republishes affected graphs.
+    Returns {graph_id: [(card_name, card_id), ...]} for each updated card.
     """
-    from collections import defaultdict
 
     affected_pairs = set(
         problem_cards.values_list("graph_id", "nodegroup__parentnodegroup_id")
@@ -662,10 +653,7 @@ def fix_card_sortorders(problem_cards):
                 continue
             sorted_group = sorted(
                 group,
-                key=lambda c: (
-                    c.sortorder is None,
-                    c.sortorder if c.sortorder is not None else 0,
-                ),
+                key=lambda c: (c.sortorder or 0, str(c.cardid)),
             )
             db_updates = []
             for new_so, card in enumerate(sorted_group):
@@ -681,28 +669,24 @@ def fix_card_sortorders(problem_cards):
                         (str(card.name), card.cardid)
                     )
 
-    for graph in models.Graph.objects.filter(
-        pk__in=graph_ids_to_republish,
-        source_identifier=None,
-    ):
-        graph.publish(notes="Fixed card sortorders")
+        for graph in models.Graph.objects.filter(
+            pk__in=graph_ids_to_republish,
+            source_identifier=None,
+        ):
+            graph.publish(notes="Fixed card sortorders")
 
-    slug_map = dict(
-        models.GraphModel.objects.filter(pk__in=changes).values_list("pk", "slug")
-    )
-    return {slug_map.get(gid, str(gid)): items for gid, items in changes.items()}
+    return changes
 
 
 def fix_widget_sortorders(problem_widgets):
     """Assign 0-based sequential sortorders to CXNxW records within cards
     that have NULL or duplicate widget sortorders.
 
-    Groups widgets by card and re-sequences sortorders, preserving relative
-    order of widgets with unique existing sortorders (NULLs sort last).
-    Republishes affected graphs.
-    Returns {graph_slug: [(node_name, widget_id), ...]} for each updated widget.
+    Groups widgets by card and re-sequences using the same sort key as graph
+    serialization — (sortorder or 0, pk) — so the result matches the order
+    users already see. Republishes affected graphs.
+    Returns {graph_id: [(node_name, widget_id), ...]} for each updated widget.
     """
-    from collections import defaultdict
 
     affected_card_ids = set(problem_widgets.values_list("card_id", flat=True))
     all_widgets = list(
@@ -723,10 +707,7 @@ def fix_widget_sortorders(problem_widgets):
         for card_widgets in card_groups.values():
             sorted_widgets = sorted(
                 card_widgets,
-                key=lambda w: (
-                    w.sortorder is None,
-                    w.sortorder if w.sortorder is not None else 0,
-                ),
+                key=lambda w: (w.sortorder or 0, str(w.pk)),
             )
             db_updates = []
             for new_so, widget in enumerate(sorted_widgets):
@@ -742,16 +723,20 @@ def fix_widget_sortorders(problem_widgets):
                         (str(widget.node.name), widget.pk)
                     )
 
-    for graph in models.Graph.objects.filter(
-        pk__in=graph_ids_to_republish,
-        source_identifier=None,
-    ):
-        graph.publish(notes="Fixed widget sortorders")
+        for graph in models.Graph.objects.filter(
+            pk__in=graph_ids_to_republish,
+            source_identifier=None,
+        ):
+            graph.publish(notes="Fixed widget sortorders")
 
-    slug_map = dict(
-        models.GraphModel.objects.filter(pk__in=changes).values_list("pk", "slug")
-    )
-    return {slug_map.get(gid, str(gid)): items for gid, items in changes.items()}
+    return changes
+
+
+# Maps FixActions to (function, log label) for sortorder-fixing actions.
+_SORTORDER_FIX_ACTIONS = {
+    FixActions.FIX_CARD_SORTORDERS: (fix_card_sortorders, "Fixed card sortorders"),
+    FixActions.FIX_WIDGET_SORTORDERS: (fix_widget_sortorders, "Fixed widget sortorders"),
+}
 
 
 def deduplicate_widgets(nodes):

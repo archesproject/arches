@@ -396,6 +396,37 @@ class ValidateTests(ArchesTestCase):
         self.assertFalse(any(s is None for s in sortorders), "NULL sortorder after fix")
         self.assertEqual(sortorders, list(range(len(sortorders))))
 
+    def test_fix_card_sortorders_preserves_relative_order(self):
+        """Fix places null-sortorder cards before cards with an explicit sortorder,
+        matching graph serialization's sort key of (sortorder or 0, cardid)."""
+        cards = list(
+            CardModel.objects.filter(
+                graph=self.graph, source_identifier=None
+            ).order_by("cardid")
+        )
+        self.assertGreaterEqual(len(cards), 2)
+        cards[0].sortorder = 10
+        cards[1].sortorder = 20
+        CardModel.objects.bulk_update(cards[:2], ["sortorder"])
+
+        # Nullify the second card to introduce a problem. After the fix it
+        # should move to the front (null → key (0, cardid) < key (10, cardid)),
+        # confirming the order actually changed.
+        cards[1].sortorder = None
+        cards[1].save()
+
+        call_command(
+            "validate",
+            fix=[IntegrityCheck.NULL_OR_DUPLICATE_CARD_SORTORDER.value],
+            stdout=StringIO(),
+        )
+
+        card_0 = CardModel.objects.get(pk=cards[0].pk)
+        card_1 = CardModel.objects.get(pk=cards[1].pk)
+        # null → key (0, cardid) sorts before sortorder=10 → key (10, cardid)
+        self.assertEqual(card_1.sortorder, 0)
+        self.assertEqual(card_0.sortorder, 1)
+
     # --- 1021: NULL_OR_DUPLICATE_WIDGET_SORTORDER ---
 
     def test_widget_sortorder_pass(self):
@@ -458,3 +489,31 @@ class ValidateTests(ArchesTestCase):
         )
         self.assertFalse(any(s is None for s in sortorders), "NULL sortorder after fix")
         self.assertEqual(sortorders, list(range(len(sortorders))))
+
+    def test_fix_widget_sortorders_preserves_relative_order(self):
+        """Fix places null-sortorder widgets before widgets with an explicit sortorder,
+        matching graph serialization's sort key of (sortorder or 0, pk)."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        widgets = list(CardXNodeXWidget.objects.filter(card=card))
+        self.assertGreaterEqual(len(widgets), 2)
+
+        # Set all widgets to null, then give the last one a large explicit sortorder.
+        for w in widgets:
+            w.sortorder = None
+        CardXNodeXWidget.objects.bulk_update(widgets, ["sortorder"])
+        pivot = widgets[-1]
+        pivot.sortorder = 999
+        pivot.save()
+
+        call_command(
+            "validate",
+            fix=[IntegrityCheck.NULL_OR_DUPLICATE_WIDGET_SORTORDER.value],
+            stdout=StringIO(),
+        )
+
+        pivot.refresh_from_db()
+        # pivot had sortorder=999; all others null → key (0, pk). pivot sorts last.
+        self.assertEqual(pivot.sortorder, len(widgets) - 1)
+        others = CardXNodeXWidget.objects.filter(card=card).exclude(pk=pivot.pk)
+        other_sortorders = sorted(others.values_list("sortorder", flat=True))
+        self.assertEqual(other_sortorders, list(range(len(widgets) - 1)))
