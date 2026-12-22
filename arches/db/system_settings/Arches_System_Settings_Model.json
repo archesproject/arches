@@ -115,7 +115,7 @@
                         "en": "Default Map Settings"
                     },
                     "nodegroup_id": "0e8ff31c-4148-11e7-998a-c4b301baab9f",
-                    "sortorder": null,
+                    "sortorder": 0,
                     "source_identifier_id": null,
                     "visible": true
                 },
@@ -173,7 +173,7 @@
                         "en": "Settings Time Search"
                     },
                     "nodegroup_id": "32f2d663-fae4-11e6-83ad-6c4008b05c4c",
-                    "sortorder": null,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "visible": false
                 },
@@ -229,7 +229,7 @@
                         "en": "System Data Settings"
                     },
                     "nodegroup_id": "c5a2a914-fadd-11e6-8f8f-6c4008b05c4c",
-                    "sortorder": null,
+                    "sortorder": 2,
                     "source_identifier_id": null,
                     "visible": true
                 },
@@ -316,7 +316,7 @@
                         "en": "Settings Basic Search"
                     },
                     "nodegroup_id": "d0987880-fad8-11e6-8cce-6c4008b05c4c",
-                    "sortorder": null,
+                    "sortorder": 3,
                     "source_identifier_id": null,
                     "visible": true
                 },
@@ -345,7 +345,7 @@
                         "en": "Saved Searches"
                     },
                     "nodegroup_id": "feb95991-fa14-11e6-974f-6c4008b05c4c",
-                    "sortorder": null,
+                    "sortorder": 4,
                     "source_identifier_id": null,
                     "visible": true
                 }
