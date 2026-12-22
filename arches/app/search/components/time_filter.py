@@ -77,28 +77,29 @@ class TimeFilter(BaseSearchFilter):
 
                 if date_nodeid:
                     date_query.filter(Term(field="dates.nodeid", term=date_nodeid))
-                else:
-                    date_ranges_query = Bool()
-                    date_ranges_query.filter(inverted_date_ranges_query)
+                date_ranges_query = Bool()
+                date_ranges_query.filter(inverted_date_ranges_query)
+                date_ranges_query.filter(
+                    Terms(field="date_ranges.nodegroup_id", terms=permitted_nodegroups)
+                )
+
+                if include_provisional is False:
                     date_ranges_query.filter(
-                        Terms(
-                            field="date_ranges.nodegroup_id", terms=permitted_nodegroups
-                        )
+                        Terms(field="date_ranges.provisional", terms=["false"])
                     )
 
-                    if include_provisional is False:
-                        date_ranges_query.filter(
-                            Terms(field="date_ranges.provisional", terms=["false"])
-                        )
-
-                    elif include_provisional == "only provisional":
-                        date_ranges_query.filter(
-                            Terms(field="date_ranges.provisional", terms=["true"])
-                        )
-
-                    temporal_query.should(
-                        Nested(path="date_ranges", query=date_ranges_query)
+                elif include_provisional == "only provisional":
+                    date_ranges_query.filter(
+                        Terms(field="date_ranges.provisional", terms=["true"])
                     )
+
+                if date_nodeid:
+                    date_ranges_query.filter(
+                        Term(field="date_ranges.nodeid.keyword", term=date_nodeid)
+                    )
+                temporal_query.should(
+                    Nested(path="date_ranges", query=date_ranges_query)
+                )
                 temporal_query.should(Nested(path="dates", query=date_query))
 
             else:
@@ -117,34 +118,35 @@ class TimeFilter(BaseSearchFilter):
 
                 if date_nodeid:
                     date_query.filter(Term(field="dates.nodeid", term=date_nodeid))
-                else:
-                    date_ranges_query = Bool()
-                    date_ranges_query.filter(
-                        Range(
-                            field="date_ranges.date_range",
-                            gte=start_date.lower,
-                            lte=end_date.upper,
-                            relation="intersects",
-                        )
+                date_ranges_query = Bool()
+                date_ranges_query.filter(
+                    Range(
+                        field="date_ranges.date_range",
+                        gte=start_date.lower,
+                        lte=end_date.upper,
+                        relation="intersects",
                     )
+                )
+                date_ranges_query.filter(
+                    Terms(field="date_ranges.nodegroup_id", terms=permitted_nodegroups)
+                )
+
+                if include_provisional is False:
                     date_ranges_query.filter(
-                        Terms(
-                            field="date_ranges.nodegroup_id", terms=permitted_nodegroups
-                        )
+                        Terms(field="date_ranges.provisional", terms=["false"])
+                    )
+                if include_provisional == "only provisional":
+                    date_ranges_query.filter(
+                        Terms(field="date_ranges.provisional", terms=["true"])
                     )
 
-                    if include_provisional is False:
-                        date_ranges_query.filter(
-                            Terms(field="date_ranges.provisional", terms=["false"])
-                        )
-                    if include_provisional == "only provisional":
-                        date_ranges_query.filter(
-                            Terms(field="date_ranges.provisional", terms=["true"])
-                        )
-
-                    temporal_query.should(
-                        Nested(path="date_ranges", query=date_ranges_query)
+                if date_nodeid:
+                    date_ranges_query.filter(
+                        Term(field="date_ranges.nodeid.keyword", term=date_nodeid)
                     )
+                temporal_query.should(
+                    Nested(path="date_ranges", query=date_ranges_query)
+                )
                 temporal_query.should(Nested(path="dates", query=date_query))
 
             search_query.filter(temporal_query)
