@@ -21,7 +21,9 @@ def check_if_celery_available():
                 for i in range(4):
                     try:
                         # ping returns an object or None
-                        ping_result = inspect.ping()
+                        ping_result = (
+                            app.control.inspect(limit=1).ping() or inspect.ping()
+                        )
                         break
                     except (BrokenPipeError, ConnectionResetError) as e:
                         time.sleep(0.10)
