@@ -400,9 +400,9 @@ class ValidateTests(ArchesTestCase):
         """Fix places null-sortorder cards before cards with an explicit sortorder,
         matching graph serialization's sort key of (sortorder or 0, cardid)."""
         cards = list(
-            CardModel.objects.filter(
-                graph=self.graph, source_identifier=None
-            ).order_by("cardid")
+            CardModel.objects.filter(graph=self.graph, source_identifier=None).order_by(
+                "cardid"
+            )
         )
         self.assertGreaterEqual(len(cards), 2)
         cards[0].sortorder = 10

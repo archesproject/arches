@@ -735,7 +735,10 @@ def fix_widget_sortorders(problem_widgets):
 # Maps FixActions to (function, log label) for sortorder-fixing actions.
 _SORTORDER_FIX_ACTIONS = {
     FixActions.FIX_CARD_SORTORDERS: (fix_card_sortorders, "Fixed card sortorders"),
-    FixActions.FIX_WIDGET_SORTORDERS: (fix_widget_sortorders, "Fixed widget sortorders"),
+    FixActions.FIX_WIDGET_SORTORDERS: (
+        fix_widget_sortorders,
+        "Fixed widget sortorders",
+    ),
 }
 
 
