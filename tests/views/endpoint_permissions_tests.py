@@ -64,6 +64,13 @@ class EndpointPermissionTests(ArchesTestCase):
             get_manifest.assert_called_once()
             self.assertEqual(response.status_code, 200, username)
 
+    def test_missing_plugin_row_is_denied_not_500(self):
+        models.Plugin.objects.filter(slug="image-service-manager").delete()
+        User.objects.create_superuser("root_user", password=self.password)
+        for username in (None, "plain_user", "root_user"):
+            response = self.client_for(username).post(reverse("manifest_manager"), {})
+            self.assertIn(response.status_code, DENIED, username)
+
     def test_anonymous_and_plain_users_cannot_import_from_sparql_endpoint(self):
         url = reverse(
             "from_sparql_endpoint",
@@ -105,7 +112,7 @@ class EndpointPermissionTests(ArchesTestCase):
             )
         self.assertEqual(response.status_code, 200)
 
-    def test_sparql_import_error_returns_500_with_message(self):
+    def test_sparql_import_error_returns_500_without_details(self):
         provider = mock.Mock()
         provider.get_concepts.side_effect = Exception("boom")
         url = reverse(
@@ -115,14 +122,17 @@ class EndpointPermissionTests(ArchesTestCase):
         body = json.dumps(
             {"model": {"nodetype": "ConceptScheme"}, "endpoint": "x", "ids": []}
         )
-        with mock.patch(
-            "arches.app.views.concept.get_sparql_providers", return_value=provider
+        with (
+            mock.patch(
+                "arches.app.views.concept.get_sparql_providers", return_value=provider
+            ),
+            self.assertLogs("arches.app.views.concept", level="ERROR"),
         ):
             response = self.client_for("rdm_user").post(
                 url, body, content_type="application/json"
             )
         self.assertEqual(response.status_code, 500)
-        self.assertIn(b"boom", response.content)
+        self.assertNotIn(b"boom", response.content)
 
     def kibana_status(self, username):
         with mock.patch(

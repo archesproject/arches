@@ -87,6 +87,8 @@ ELASTICSEARCH_CUSTOM_INDEXES = []
 # }]
 
 KIBANA_URL = "http://localhost:5601/"
+# Groups allowed to use the Kibana proxy (superusers always allowed)
+# KIBANA_PROXY_GROUPS = []
 KIBANA_CONFIG_BASEPATH = "kibana"  # must match Kibana config.yml setting (server.basePath) but without the leading slash,
 # also make sure to set server.rewriteBasePath: true
 

@@ -93,10 +93,10 @@ def plugin_permission_required(slug):
     def decorator(function):
         @functools.wraps(function)
         def wrapper(request, *args, **kwargs):
-            plugin = models.Plugin.objects.get(slug=slug)
-            if request.user.has_perm("view_plugin", plugin):
-                return function(request, *args, **kwargs)
-            raise PermissionDenied
+            plugin = models.Plugin.objects.filter(slug=slug).first()
+            if plugin is None or not request.user.has_perm("view_plugin", plugin):
+                raise PermissionDenied
+            return function(request, *args, **kwargs)
 
         return wrapper
 
