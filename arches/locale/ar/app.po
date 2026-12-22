@@ -1553,6 +1553,10 @@ msgstr ""
 msgid "Unable to load list for multi-select"
 msgstr ""
 
+#: arches/extensions/vue_components/src/arches_vue_components/widgets/ExternalDomainSelectWidget/components/ExternalDomainSelectWidgetEditor.vue:62
+msgid "Unable to load options: %{message}"
+msgstr ""
+
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:163
 #: arches/extensions/controlled_lists/src/arches_controlled_lists/components/tree/AddDeleteControls.vue:287
 msgid "Unable to refresh lists"

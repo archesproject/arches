@@ -16,7 +16,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 14:16-0600\n"
+"POT-Creation-Date: 2026-12-21 16:40-0600\n"
 "PO-Revision-Date: 2021-12-03 22:37+0000\n"
 "Last-Translator: Junaid Abdul Jabbar <junaid.abdul.jabbar@gmail.com>, 2022\n"
 "Language-Team: Urdu (https://www.transifex.com/archesproject/teams/56656/"
@@ -3076,9 +3076,7 @@ msgstr ""
 #: app/templates/views/graph/graph-designer/graph-settings.htm:219
 #: app/templates/views/graph/graph-designer/node-form.htm:162
 #: extensions/controlled_lists/models.py:690
-#: extensions/controlled_lists/templates/html_export/example-000000-0000-0000-0000-0000001.htm:31
 #: extensions/controlled_lists/templates/views/components/widgets/reference-checkbox.htm:82
-#: extensions/vue_components/templates/html_export/example-000000-0000-0000-0000-0000001.htm:31
 #: management/commands/validate.py:152
 msgid "Description"
 msgstr "تفصیل"
@@ -7301,8 +7299,6 @@ msgid "Toggle ${card} report section"
 msgstr ""
 
 #: app/templates/javascript.htm:559
-#: extensions/controlled_lists/templates/html_export/example-000000-0000-0000-0000-0000001.htm:9
-#: extensions/vue_components/templates/html_export/example-000000-0000-0000-0000-0000001.htm:9
 msgid "Report"
 msgstr "رپورٹ"
 
@@ -12915,6 +12911,30 @@ msgstr "نیا ریسورس"
 msgid "Unnamed Resource"
 msgstr "بے نام ریسورس"
 
+#: app/views/api/external_domain.py:23
+#, fuzzy
+#| msgid "Tile not found."
+msgid "Datatype not found"
+msgstr "ٹائل نہیں ملی"
+
+#: app/views/api/external_domain.py:26
+#, fuzzy
+#| msgid "Use date of data entry"
+msgid "Could not load datatype"
+msgstr "ڈیٹا انٹری کی تاریخ استعمال کریں"
+
+#: app/views/api/external_domain.py:29
+#, fuzzy
+#| msgid "File type not permitted"
+msgid "Datatype not supported"
+msgstr "فائل کی قسم کی اجازت نہیں ہے۔"
+
+#: app/views/api/external_domain.py:31 app/views/api/image.py:51
+#, fuzzy
+#| msgid "Permission Denied"
+msgid "Permission denied"
+msgstr "اجازت نہیں دی گئی"
+
 #: app/views/api/graph.py:104
 msgid "Cannot get the active status of a draft."
 msgstr ""
@@ -12981,12 +13001,6 @@ msgstr "غلط یوزر نام اور/یا پاس ورڈ۔"
 #| msgid "Tile not found."
 msgid "Tile not found"
 msgstr "ٹائل نہیں ملی"
-
-#: app/views/api/image.py:51
-#, fuzzy
-#| msgid "Permission Denied"
-msgid "Permission denied"
-msgstr "اجازت نہیں دی گئی"
 
 #: app/views/api/image.py:60
 #, fuzzy
@@ -14596,11 +14610,6 @@ msgstr ""
 msgid "Migrate to Reference Datatype: [{}]"
 msgstr ""
 
-#: extensions/controlled_lists/templates/html_export/example-000000-0000-0000-0000-0000001.htm:19
-#: extensions/vue_components/templates/html_export/example-000000-0000-0000-0000-0000001.htm:19
-msgid "Heritage Assets"
-msgstr ""
-
 #: extensions/controlled_lists/templates/javascript.htm:10
 #, fuzzy
 #| msgid "Required"
@@ -15145,12 +15154,12 @@ msgstr ""
 msgid "Created mapping for widget '{widget}' with component: '{component}'"
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:28
+#: extensions/vue_components/utils/widget_synchronizer.py:34
 #, python-brace-format
 msgid "No widget found with the name '{widget_name}'."
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:35
+#: extensions/vue_components/utils/widget_synchronizer.py:41
 msgid "A component path must be provided to create a widget mapping."
 msgstr ""
 

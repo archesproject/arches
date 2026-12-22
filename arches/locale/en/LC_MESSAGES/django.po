@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 14:16-0600\n"
+"POT-Creation-Date: 2026-12-21 16:40-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2684,9 +2684,7 @@ msgstr ""
 #: app/templates/views/graph/graph-designer/graph-settings.htm:219
 #: app/templates/views/graph/graph-designer/node-form.htm:162
 #: extensions/controlled_lists/models.py:690
-#: extensions/controlled_lists/templates/html_export/example-000000-0000-0000-0000-0000001.htm:31
 #: extensions/controlled_lists/templates/views/components/widgets/reference-checkbox.htm:82
-#: extensions/vue_components/templates/html_export/example-000000-0000-0000-0000-0000001.htm:31
 #: management/commands/validate.py:152
 msgid "Description"
 msgstr ""
@@ -6116,8 +6114,6 @@ msgid "Toggle ${card} report section"
 msgstr ""
 
 #: app/templates/javascript.htm:559
-#: extensions/controlled_lists/templates/html_export/example-000000-0000-0000-0000-0000001.htm:9
-#: extensions/vue_components/templates/html_export/example-000000-0000-0000-0000-0000001.htm:9
 msgid "Report"
 msgstr ""
 
@@ -11115,6 +11111,22 @@ msgstr ""
 msgid "Unnamed Resource"
 msgstr ""
 
+#: app/views/api/external_domain.py:23
+msgid "Datatype not found"
+msgstr ""
+
+#: app/views/api/external_domain.py:26
+msgid "Could not load datatype"
+msgstr ""
+
+#: app/views/api/external_domain.py:29
+msgid "Datatype not supported"
+msgstr ""
+
+#: app/views/api/external_domain.py:31 app/views/api/image.py:51
+msgid "Permission denied"
+msgstr ""
+
 #: app/views/api/graph.py:104
 msgid "Cannot get the active status of a draft."
 msgstr ""
@@ -11170,10 +11182,6 @@ msgstr ""
 
 #: app/views/api/image.py:45
 msgid "Tile not found"
-msgstr ""
-
-#: app/views/api/image.py:51
-msgid "Permission denied"
 msgstr ""
 
 #: app/views/api/image.py:60
@@ -12624,11 +12632,6 @@ msgstr ""
 msgid "Migrate to Reference Datatype: [{}]"
 msgstr ""
 
-#: extensions/controlled_lists/templates/html_export/example-000000-0000-0000-0000-0000001.htm:19
-#: extensions/vue_components/templates/html_export/example-000000-0000-0000-0000-0000001.htm:19
-msgid "Heritage Assets"
-msgstr ""
-
 #: extensions/controlled_lists/templates/javascript.htm:10
 msgid "required"
 msgstr ""
@@ -13110,12 +13113,12 @@ msgstr ""
 msgid "Created mapping for widget '{widget}' with component: '{component}'"
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:28
+#: extensions/vue_components/utils/widget_synchronizer.py:34
 #, python-brace-format
 msgid "No widget found with the name '{widget_name}'."
 msgstr ""
 
-#: extensions/vue_components/utils/widget_synchronizer.py:35
+#: extensions/vue_components/utils/widget_synchronizer.py:41
 msgid "A component path must be provided to create a widget mapping."
 msgstr ""
 

@@ -111,7 +111,8 @@ runs:
         translation_template=arches/locale/django.pot
         committed_template=$(mktemp)
         cp "$translation_template" "$committed_template"
-        npm run gettext:extract:backend
+        extract_command="python ../manage.py makemessages --locale en --keep-pot --extension py,htm,txt --ignore src --ignore media --ignore install/arches-templates"
+        (cd arches && $extract_command)
         # Newer gettext releases flag {}-style strings as python-brace-format and the
         # runner's doesn't, so ignore that flag as well as the creation date.
         comparable_template() {
@@ -120,7 +121,7 @@ runs:
             | sed -E 's/(, )?python-brace-format//; /^#,? *$/d'
         }
         if ! diff <(comparable_template "$committed_template") <(comparable_template "$translation_template"); then
-          echo "$translation_template is out of date. Run npm run gettext:extract:backend and commit the updated catalogs."
+          echo "$translation_template is out of date. From arches/, run $extract_command and commit the updated catalogs."
           exit 1
         fi
       shell: bash

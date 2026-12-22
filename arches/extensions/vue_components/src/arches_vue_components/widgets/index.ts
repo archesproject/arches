@@ -8,8 +8,8 @@ export { default as DomainMultiselectWidget } from "@/arches_vue_components/widg
 export { default as DomainRadioWidget } from "@/arches_vue_components/widgets/DomainRadioWidget/DomainRadioWidget.vue";
 export { default as DomainSelectWidget } from "@/arches_vue_components/widgets/DomainSelectWidget/DomainSelectWidget.vue";
 export { default as EDTFWidget } from "@/arches_vue_components/widgets/EDTFWidget/EDTFWidget.vue";
+export { default as ExternalDomainSelectWidget } from "@/arches_vue_components/widgets/ExternalDomainSelectWidget/ExternalDomainSelectWidget.vue";
 export { default as FileListWidget } from "@/arches_vue_components/widgets/FileListWidget/FileListWidget.vue";
-export { default as LanguageSelectWidget } from "@/arches_vue_components/widgets/LanguageSelectWidget/LanguageSelectWidget.vue";
 export { default as MapWidget } from "@/arches_vue_components/widgets/MapWidget/MapWidget.vue";
 export { default as NodeValueSelectWidget } from "@/arches_vue_components/widgets/NodeValueSelectWidget/NodeValueSelectWidget.vue";
 export { default as NonLocalizedTextWidget } from "@/arches_vue_components/widgets/NonLocalizedTextWidget/NonLocalizedTextWidget.vue";
@@ -32,8 +32,8 @@ export type { DomainMultiselectWidgetProps } from "@/arches_vue_components/widge
 export type { DomainRadioWidgetProps } from "@/arches_vue_components/widgets/DomainRadioWidget/types.ts";
 export type { DomainSelectWidgetProps } from "@/arches_vue_components/widgets/DomainSelectWidget/types.ts";
 export type { EDTFWidgetProps } from "@/arches_vue_components/widgets/EDTFWidget/types.ts";
+export type { ExternalDomainSelectWidgetProps } from "@/arches_vue_components/widgets/ExternalDomainSelectWidget/types.ts";
 export type { FileListWidgetProps } from "@/arches_vue_components/widgets/FileListWidget/types.ts";
-export type { LanguageSelectWidgetProps } from "@/arches_vue_components/widgets/LanguageSelectWidget/types.ts";
 export type {
     GeometryTypeConfig,
     MapCardXNodeXWidgetData,
