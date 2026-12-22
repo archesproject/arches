@@ -88,6 +88,8 @@ class MulticardResourceDescriptor(AbstractPrimaryDescriptorsFunction):
 
             if tile is not None:
                 value = datatype.get_display_value(tile, node, language=lookup_language)
+                if value is None:
+                    value = ""
             else:
                 value = ""
             result = result.replace("<%s>" % node.alias, str(value))
