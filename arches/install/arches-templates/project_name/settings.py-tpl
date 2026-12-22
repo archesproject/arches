@@ -85,7 +85,7 @@ ELASTICSEARCH_CUSTOM_INDEXES = [
     {
         'module': 'arches.extensions.controlled_lists.search_indexes.reference_index.ReferenceIndex',
         'name': REFERENCES_INDEX_NAME,
-        'should_update_asynchronously': True,
+        'should_update_asynchronously': False,
     },
 ]
 # Append your own custom indexes alongside it:
