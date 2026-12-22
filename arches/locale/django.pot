@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 18:05-0600\n"
+"POT-Creation-Date: 2026-12-22 15:09-0600\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,7 +47,15 @@ msgid "Nodes missing widgets"
 msgstr ""
 
 #: app/const.py:14
+msgid "Cards with null or duplicate sortorders"
+msgstr ""
+
+#: app/const.py:15
 msgid "Nodes with invalid default values"
+msgstr ""
+
+#: app/const.py:16
+msgid "Card widgets with null or duplicate sortorders"
 msgstr ""
 
 #: app/datatypes/base.py:53
@@ -111,8 +119,8 @@ msgstr ""
 #: app/datatypes/core/geojson_feature_collection.py:45
 msgid ""
 "Geometry does not fall within the bounding box of the selected coordinate "
-"system.                          Adjust your coordinates or your "
-"settings.DATA_EXTENT_VALIDATION property."
+"system.                          Adjust your coordinates or your settings."
+"DATA_EXTENT_VALIDATION property."
 msgstr ""
 
 #: app/datatypes/core/geojson_feature_collection.py:48
@@ -394,7 +402,6 @@ msgstr ""
 #: app/etl_modules/branch_excel_importer.py:44
 #: app/etl_modules/import_single_csv.py:42
 #: app/etl_modules/tile_excel_importer.py:47
-#, python-brace-format
 msgid ""
 "The userid {} does not exist. Probably DEFAULT_RESOURCE_IMPORT_USER is not "
 "configured correctly in settings.py."
@@ -418,7 +425,6 @@ msgid "Upload a valid .zip file"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:217
-#, python-brace-format
 msgid ""
 "More than one file in the zip is named {}. Give each file a unique name."
 msgstr ""
@@ -447,62 +453,50 @@ msgid "Resource is missing resourceinstanceid"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:415
-#, python-brace-format
 msgid "Resource {} is not a valid uuid"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:421
-#, python-brace-format
 msgid "Resource {} is missing graph_id"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:429
-#, python-brace-format
 msgid "Duplicate resourceinstanceid {} within the import"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:439
-#, python-brace-format
 msgid "Graph {} does not exist"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:460
-#, python-brace-format
 msgid "Resource {} has a tile with no valid tileid"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:470
-#, python-brace-format
 msgid "Tile {} is used more than once in the import"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:482
-#, python-brace-format
 msgid "Tile {} has no valid parenttile_id"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:492
-#, python-brace-format
 msgid "File id {} is not valid"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:501
-#, python-brace-format
 msgid "File {} is used more than once in the import"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:527
-#, python-brace-format
 msgid "Tile {} has no nodegroup_id"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:534
-#, python-brace-format
 msgid "Nodegroup {} is not in graph {}"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:551
-#, python-brace-format
 msgid "Node {} is not in graph {}"
 msgstr ""
 
@@ -511,7 +505,6 @@ msgid "Invalid value"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:622
-#, python-brace-format
 msgid "Invalid {} value"
 msgstr ""
 
@@ -528,68 +521,57 @@ msgid "file-list entry is missing file_id"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:650
-#, python-brace-format
 msgid ""
 "file-list '{}' must be a localized object ({{language: {{value, "
 "direction}}}}), not a bare string"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:667
-#, python-brace-format
 msgid "Graph '{}' is not published; publish it before importing."
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:751
-#, python-brace-format
 msgid ""
 "Unique constraint violated within the import on nodegroup {}: {} resources "
 "share a value"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:787
-#, python-brace-format
 msgid ""
 "Unique constraint violated on nodegroup {}: value already exists on resource "
 "{}"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:810
-#, python-brace-format
 msgid ""
 "Resource {} already exists. Tick Overwrite existing resources, or use -ow on "
 "the command line, to replace it."
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:831
-#, python-brace-format
 msgid ""
 "Resource {} belongs to graph {}, not {}. Replacing a resource cannot change "
 "its graph."
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:851
-#, python-brace-format
 msgid "Tile {} already belongs to resource {}"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:873
-#, python-brace-format
 msgid "File {} is already in the database"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:899
-#, python-brace-format
 msgid "legacyid '{}' already belongs to resource {}"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:919
-#, python-brace-format
 msgid ""
 "Cardinality violation: {} tiles for single-value nodegroup {} on resource {}"
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:960
-#, python-brace-format
 msgid ""
 "Cardinality violation: resource {} already has a tile for single-value "
 "nodegroup {}"
@@ -610,7 +592,6 @@ msgid ""
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:1158
-#, python-brace-format
 msgid ""
 "Wrote {} of {} resources; the chunk starting at resource {} (#{}) failed: {}"
 msgstr ""
@@ -653,14 +634,12 @@ msgid ""
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:1479
-#, python-brace-format
 msgid ""
 "{} resources from this load have been changed since, by another load or an "
 "edit. This undo cannot be performed."
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:1494
-#, python-brace-format
 msgid ""
 "{} resources outside this load link to resources in it. This undo cannot be "
 "performed."
@@ -672,7 +651,6 @@ msgid ""
 msgstr ""
 
 #: app/etl_modules/arches_json_importer.py:1534
-#, python-brace-format
 msgid "Not undone: {}"
 msgstr ""
 
@@ -682,12 +660,10 @@ msgid "Delegating load reversal to Celery task"
 msgstr ""
 
 #: app/etl_modules/base_data_editor.py:162
-#, python-brace-format
 msgid "Unable to initialize load: {}"
 msgstr ""
 
 #: app/etl_modules/base_data_editor.py:207
-#, python-brace-format
 msgid "Unable to stage data: {}"
 msgstr ""
 
@@ -738,7 +714,6 @@ msgstr ""
 #: app/etl_modules/base_data_editor.py:275
 #: app/etl_modules/bulk_edit_concept.py:419
 #: app/etl_modules/bulk_edit_concept.py:433
-#, python-brace-format
 msgid "Unable to edit staged data: {}"
 msgstr ""
 
@@ -780,7 +755,7 @@ msgstr ""
 #: app/templates/views/rdm/modals/import-concept-form.htm:40
 #: app/views/etl_manager.py:155 app/views/graph.py:570
 #: extensions/controlled_lists/etl_modules/migrate_to_reference_datatype.py:338
-#: management/commands/validate.py:171
+#: management/commands/validate.py:175
 msgid "Error"
 msgstr ""
 
@@ -789,7 +764,6 @@ msgid "Unexpected Error Occurred"
 msgstr ""
 
 #: app/etl_modules/base_import_module.py:147
-#, python-brace-format
 msgid "Invalid {} Format"
 msgstr ""
 
@@ -824,13 +798,11 @@ msgstr ""
 
 #: app/etl_modules/base_import_module.py:539
 #: app/etl_modules/import_single_csv.py:109
-#, python-brace-format
 msgid "Unexpected error while reading file(s): {}"
 msgstr ""
 
 #: app/etl_modules/base_import_module.py:552
 #: app/etl_modules/import_single_csv.py:119
-#, python-brace-format
 msgid "Unexpected error while processing file(s): {}"
 msgstr ""
 
@@ -848,17 +820,14 @@ msgid "Unable to bulk delete resources as no graphid or resourceids specified."
 msgstr ""
 
 #: app/etl_modules/bulk_data_deletion.py:185
-#, python-brace-format
 msgid "Successfully deleted {} resources"
 msgstr ""
 
 #: app/etl_modules/bulk_data_deletion.py:190
-#, python-brace-format
 msgid "Unable to delete resources: {}"
 msgstr ""
 
 #: app/etl_modules/bulk_data_deletion.py:214
-#, python-brace-format
 msgid "Unable to delete tiles: {}"
 msgstr ""
 
@@ -1075,20 +1044,19 @@ msgstr ""
 #, python-brace-format
 msgid ""
 "You must specify an ontology property. Your graph isn't semantically "
-"valid.                                 Entity domain "
-"'{edge.domainnode.ontologyclass}' and                                 Entity "
-"range '{edge.rangenode.ontologyclass}' can not be related via Property "
-"'{edge.ontologyproperty}'."
+"valid.                                 Entity domain '{edge.domainnode."
+"ontologyclass}' and                                 Entity range '{edge."
+"rangenode.ontologyclass}' can not be related via Property '{edge."
+"ontologyproperty}'."
 msgstr ""
 
 #: app/models/graph.py:2363
 #, python-brace-format
 msgid ""
-"Your graph isn't semantically valid. Entity domain "
-"'{edge.domainnode.ontologyclass}' and                                 Entity "
-"range '{edge.rangenode.ontologyclass}' "
-"cannot                                 be related via Property "
-"'{edge.ontologyproperty}'."
+"Your graph isn't semantically valid. Entity domain '{edge.domainnode."
+"ontologyclass}' and                                 Entity range '{edge."
+"rangenode.ontologyclass}' cannot                                 be related "
+"via Property '{edge.ontologyproperty}'."
 msgstr ""
 
 #: app/models/graph.py:2372
@@ -1192,7 +1160,6 @@ msgid "Image Service Validation Error"
 msgstr ""
 
 #: app/models/models.py:2533
-#, python-brace-format
 msgid ""
 "This image service cannot be deleted because the following canvases have "
 "resource annotations: {}"
@@ -1394,7 +1361,6 @@ msgid "files_deleted"
 msgstr ""
 
 #: app/tasks.py:103
-#, python-brace-format
 msgid ""
 "Hello,\n"
 "Your request to download a set of search results is now ready. You have "
@@ -1410,7 +1376,6 @@ msgid "Download Now"
 msgstr ""
 
 #: app/tasks.py:121
-#, python-brace-format
 msgid ""
 "Your search '{}' is ready for download. You have until {} to access this "
 "file, after which we'll automatically remove it."
@@ -1448,32 +1413,26 @@ msgid "Completed"
 msgstr ""
 
 #: app/tasks.py:262
-#, python-brace-format
 msgid "{}: {} [{}]"
 msgstr ""
 
 #: app/tasks.py:337
-#, python-brace-format
 msgid "Excel Export: {}"
 msgstr ""
 
 #: app/tasks.py:433
-#, python-brace-format
 msgid "Single CSV Import: {} [{}]"
 msgstr ""
 
 #: app/tasks.py:462
-#, python-brace-format
 msgid "JSON-LD Import: {} [{}]"
 msgstr ""
 
 #: app/tasks.py:479
-#, python-brace-format
 msgid "Failed: {}"
 msgstr ""
 
 #: app/tasks.py:483
-#, python-brace-format
 msgid "Arches JSON Undo: {} [{}]"
 msgstr ""
 
@@ -1482,27 +1441,22 @@ msgid "Cancelled"
 msgstr ""
 
 #: app/tasks.py:528
-#, python-brace-format
 msgid "Arches JSON Import: {} [{}]"
 msgstr ""
 
 #: app/tasks.py:574
-#, python-brace-format
 msgid "Bulk Data Edit: {} [{}]"
 msgstr ""
 
 #: app/tasks.py:616
-#, python-brace-format
 msgid "Bulk Concept Editor: [{}]"
 msgstr ""
 
 #: app/tasks.py:642
-#, python-brace-format
 msgid "Bulk Data Deletion: [{}]"
 msgstr ""
 
 #: app/tasks.py:695
-#, python-brace-format
 msgid "{}: {}"
 msgstr ""
 
@@ -1517,7 +1471,6 @@ msgid ""
 msgstr ""
 
 #: app/tasks.py:881
-#, python-brace-format
 msgid ""
 "Resource data has been updated to the current version of the graph. {} "
 "Resource Instances updated. Reindex this resource model so search results "
@@ -1830,9 +1783,9 @@ msgstr ""
 
 #: app/templates/help/arches-designer-help.htm:25
 msgid ""
-"You will need a Mapping File if you plan to <a href=\"https://"
-"arches.readthedocs.io/en/stable/import-export\" target=\"_blank\">bulk "
-"import resources</a> from a CSV file."
+"You will need a Mapping File if you plan to <a href=\"https://arches."
+"readthedocs.io/en/stable/import-export\" target=\"_blank\">bulk import "
+"resources</a> from a CSV file."
 msgstr ""
 
 #: app/templates/help/arches-designer-help.htm:28
@@ -2685,7 +2638,7 @@ msgstr ""
 #: app/templates/views/graph/graph-designer/node-form.htm:162
 #: extensions/controlled_lists/models.py:690
 #: extensions/controlled_lists/templates/views/components/widgets/reference-checkbox.htm:82
-#: management/commands/validate.py:174
+#: management/commands/validate.py:178
 msgid "Description"
 msgstr ""
 
@@ -2946,8 +2899,8 @@ msgstr ""
 msgid ""
 "Stores one of a series of concepts from the Reference Data Manager. Users "
 "will choose a concept in a dropdown list or set of radio buttons. You'll "
-"further be prompted to choose a <strong>Concept Collection</"
-"strong>&mdash;this controls which concepts the user is able to choose from."
+"further be prompted to choose a <strong>Concept Collection</strong>&mdash;"
+"this controls which concepts the user is able to choose from."
 msgstr ""
 
 #: app/templates/help/graph-tab-help.htm:183
@@ -3936,8 +3889,8 @@ msgstr ""
 msgid ""
 "<strong>Color Ramp</strong> - <em>not currently implemented</em> The color "
 "ramp for the time wheel. For further reference, check out the <a "
-"href='https://github.com/d3/d3-3.x-api-reference/blob/master/Ordinal-"
-"Scales.md' target=\"_blank\">d3 API reference</a>."
+"href='https://github.com/d3/d3-3.x-api-reference/blob/master/Ordinal-Scales."
+"md' target=\"_blank\">d3 API reference</a>."
 msgstr ""
 
 #: app/templates/help/system-settings-help.htm:80
@@ -5834,10 +5787,10 @@ msgstr ""
 #: app/templates/javascript.htm:492
 #, python-brace-format
 msgid ""
-"Arches is currently running without Celery. Exports will be limited to $"
-"{SEARCH_EXPORT_IMMEDIATE_DOWNLOAD_THRESHOLD} records. The html option is "
-"only allowed with a selection of up to $"
-"{SEARCH_EXPORT_IMMEDIATE_DOWNLOAD_THRESHOLD_HTML_FORMAT} resources."
+"Arches is currently running without Celery. Exports will be limited to "
+"${SEARCH_EXPORT_IMMEDIATE_DOWNLOAD_THRESHOLD} records. The html option is "
+"only allowed with a selection of up to "
+"${SEARCH_EXPORT_IMMEDIATE_DOWNLOAD_THRESHOLD_HTML_FORMAT} resources."
 msgstr ""
 
 #: app/templates/javascript.htm:493
@@ -6628,8 +6581,8 @@ msgstr ""
 #: app/templates/javascript.htm:685
 #, python-brace-format
 msgid ""
-"Expand relationship of relationship type: ${relationshipType}, between $"
-"{currentResource} and ${relatedResource}"
+"Expand relationship of relationship type: ${relationshipType}, between "
+"${currentResource} and ${relatedResource}"
 msgstr ""
 
 #: app/templates/javascript.htm:686
@@ -7489,7 +7442,7 @@ msgstr ""
 msgid "Showing All"
 msgstr ""
 
-#: app/templates/javascript.htm:909 management/commands/validate.py:172
+#: app/templates/javascript.htm:909 management/commands/validate.py:176
 msgid "Rows"
 msgstr ""
 
@@ -8077,8 +8030,8 @@ msgstr ""
 #: app/templates/javascript.htm:1055
 #, python-brace-format
 msgid ""
-"Expand relationship ontology options between ${resource} and $"
-"{relatedResource}"
+"Expand relationship ontology options between ${resource} and "
+"${relatedResource}"
 msgstr ""
 
 #: app/templates/javascript.htm:1056
@@ -10108,7 +10061,7 @@ msgstr ""
 #: app/templates/views/rdm/entitytype-report.htm:189
 #: extensions/vue_components/management/commands/validate.py:80
 #: extensions/vue_components/management/commands/validate.py:100
-#: management/commands/validate.py:330 management/commands/validate.py:350
+#: management/commands/validate.py:381 management/commands/validate.py:401
 msgid "No"
 msgstr ""
 
@@ -10116,8 +10069,8 @@ msgstr ""
 #: app/templates/views/rdm/entitytype-report.htm:190
 #: extensions/vue_components/management/commands/validate.py:78
 #: extensions/vue_components/management/commands/validate.py:110
-#: management/commands/validate.py:328 management/commands/validate.py:361
-#: management/commands/validate.py:376 management/commands/validate.py:387
+#: management/commands/validate.py:379 management/commands/validate.py:412
+#: management/commands/validate.py:427 management/commands/validate.py:438
 msgid "Yes"
 msgstr ""
 
@@ -10976,7 +10929,6 @@ msgid "Unsafe zip file contents"
 msgstr ""
 
 #: app/utils/file_validator.py:108
-#, python-brace-format
 msgid "Unsafe file type {}"
 msgstr ""
 
@@ -11164,7 +11116,6 @@ msgid "canvases must hold at least one canvas id"
 msgstr ""
 
 #: app/views/api/iiif.py:144
-#, python-brace-format
 msgid "canvases must hold at most {} canvas ids"
 msgstr ""
 
@@ -11469,7 +11420,6 @@ msgid "User signup has been disabled. Please contact your administrator."
 msgstr ""
 
 #: app/views/auth.py:272
-#, python-brace-format
 msgid ""
 "Thanks for your interest in {}. Click on link below                     to "
 "confirm your email address! Use your email address to login."
@@ -11483,12 +11433,10 @@ msgid ""
 msgstr ""
 
 #: app/views/auth.py:280
-#, python-brace-format
 msgid "Signup for {}"
 msgstr ""
 
 #: app/views/auth.py:295
-#, python-brace-format
 msgid "Welcome to {}!"
 msgstr ""
 
@@ -11818,7 +11766,6 @@ msgid "Not Found"
 msgstr ""
 
 #: app/views/manifest_manager.py:138
-#, python-brace-format
 msgid ""
 "The following canvases cannot be deleted because they have resource "
 "annotations: {}"
@@ -12018,21 +11965,18 @@ msgid "Profile Editing"
 msgstr ""
 
 #: app/views/user.py:189
-#, python-brace-format
 msgid ""
 "Your {} profile was just changed. If this was unexpected, please contact "
 "your administrator at {}"
 msgstr ""
 
 #: app/views/user.py:193
-#, python-brace-format
 msgid ""
 "Your {} profile was just changed. If this was unexpected, please contact "
 "your administrator."
 msgstr ""
 
 #: app/views/user.py:210
-#, python-brace-format
 msgid "Your {} Profile Has Changed!"
 msgstr ""
 
@@ -12259,12 +12203,10 @@ msgid "Unknown error"
 msgstr ""
 
 #: extensions/controlled_lists/datatypes/datatypes.py:157
-#, python-brace-format
 msgid "Missing required value(s): {}"
 msgstr ""
 
 #: extensions/controlled_lists/datatypes/datatypes.py:161
-#, python-brace-format
 msgid "Unexpected value: {}"
 msgstr ""
 
@@ -12510,8 +12452,8 @@ msgstr ""
 #: extensions/controlled_lists/management/commands/packages.py:45
 msgid ""
 "A comma-separated list of controlled list names to export. If not provided, "
-"all controlled lists will be exported. For SKOS/RDF-XML, use the "
-"-single_file flag to export all controlled lists to a single file."
+"all controlled lists will be exported. For SKOS/RDF-XML, use the -"
+"single_file flag to export all controlled lists to a single file."
 msgstr ""
 
 #: extensions/controlled_lists/management/commands/packages.py:73
@@ -12628,7 +12570,6 @@ msgid "Only one metadata entry per language and metadata type is permitted."
 msgstr ""
 
 #: extensions/controlled_lists/tasks.py:44
-#, python-brace-format
 msgid "Migrate to Reference Datatype: [{}]"
 msgstr ""
 
@@ -13071,30 +13012,30 @@ msgstr ""
 #: extensions/vue_components/management/commands/validate.py:83
 #: extensions/vue_components/management/commands/validate.py:92
 #: extensions/vue_components/management/commands/validate.py:117
-#: management/commands/validate.py:333 management/commands/validate.py:342
-#: management/commands/validate.py:422
+#: management/commands/validate.py:384 management/commands/validate.py:393
+#: management/commands/validate.py:493
 msgid "N/A"
 msgstr ""
 
 #: extensions/vue_components/management/commands/validate.py:95
-#: management/commands/validate.py:345
+#: management/commands/validate.py:396
 #, python-brace-format
 msgid "Requested fixing unfixable - {value}: {check}"
 msgstr ""
 
 #: extensions/vue_components/management/commands/validate.py:120
-#: management/commands/validate.py:425
+#: management/commands/validate.py:496
 #, python-brace-format
 msgid "Nothing to fix - {value}: {check}"
 msgstr ""
 
 #: extensions/vue_components/management/commands/validate.py:130
-#: management/commands/validate.py:435
+#: management/commands/validate.py:506
 msgid "FAIL"
 msgstr ""
 
 #: extensions/vue_components/management/commands/validate.py:130
-#: management/commands/validate.py:435
+#: management/commands/validate.py:506
 msgid "PASS"
 msgstr ""
 
@@ -13287,7 +13228,6 @@ msgid "The name of the widget to unregister"
 msgstr ""
 
 #: management/commands/card_component.py:85
-#, python-brace-format
 msgid "Registering card component with componentid: {}"
 msgstr ""
 
@@ -13374,8 +13314,8 @@ msgstr ""
 #: management/commands/es.py:145
 msgid ""
 "Whether to remove all target resources from the index before reindexing. "
-"Accepts 'true'/'false', 'yes'/'no', 'y'/'n', 't'/'f', 'on'/'off', or '1'/'0' "
-"(case-insensitive). Default is True."
+"Accepts 'true'/'false', 'yes'/'no', 'y'/'n', 't'/'f', 'on'/'off', or "
+"'1'/'0' (case-insensitive). Default is True."
 msgstr ""
 
 #: management/commands/es.py:156
@@ -13594,7 +13534,6 @@ msgid "The name of the function to unregister"
 msgstr ""
 
 #: management/commands/fn.py:85
-#, python-brace-format
 msgid "Registering function with functionid: {}"
 msgstr ""
 
@@ -13640,19 +13579,16 @@ msgid ""
 msgstr ""
 
 #: management/commands/graph.py:106
-#, python-brace-format
 msgid "Graph {} already has a draft_graph. Skipping..."
 msgstr ""
 
 #: management/commands/graph.py:112
-#, python-brace-format
 msgid ""
 "\n"
 "Creating draft_graph for {}..."
 msgstr ""
 
 #: management/commands/graph.py:116
-#, python-brace-format
 msgid "{} has been updated! Creating a new publication for {}."
 msgstr ""
 
@@ -14026,12 +13962,10 @@ msgid "You must supply a version number using the -vn/--version argument."
 msgstr ""
 
 #: management/commands/load_ontology.py:132
-#, python-brace-format
 msgid "Loading Source Ontology: \"{}\""
 msgstr ""
 
 #: management/commands/load_ontology.py:157
-#, python-brace-format
 msgid "Loading Extension: \"{}\""
 msgstr ""
 
@@ -15060,7 +14994,6 @@ msgid "Cannot save layer: {0} already exists"
 msgstr ""
 
 #: management/commands/packages.py:1893
-#, python-brace-format
 msgid "error: no mapbox layer named \"{}\""
 msgstr ""
 
@@ -15090,7 +15023,6 @@ msgid "{group} group does not exist"
 msgstr ""
 
 #: management/commands/plugin.py:84
-#, python-brace-format
 msgid "Registering plugin with pluginid: {}"
 msgstr ""
 
@@ -15115,7 +15047,6 @@ msgid "The name of the report template to unregister"
 msgstr ""
 
 #: management/commands/report.py:85
-#, python-brace-format
 msgid "Registering report template with templateid: {}"
 msgstr ""
 
@@ -15235,7 +15166,6 @@ msgid "The js component name of the search component"
 msgstr ""
 
 #: management/commands/search.py:84
-#, python-brace-format
 msgid "Registering the search component, {}, with componentid: {}"
 msgstr ""
 
@@ -15407,71 +15337,71 @@ msgstr ""
 msgid "operation cancelled."
 msgstr ""
 
-#: management/commands/validate.py:81
+#: management/commands/validate.py:85
 msgid ""
 "Validate an Arches database against a set of data integrity checks, and opt-"
 "in to remediation."
 msgstr ""
 
-#: management/commands/validate.py:92
+#: management/commands/validate.py:96
 msgid "Apply all fix actions."
 msgstr ""
 
-#: management/commands/validate.py:101
+#: management/commands/validate.py:105
 msgid "List the error codes to fix, e.g. --fix 1012 1013 ..."
 msgstr ""
 
-#: management/commands/validate.py:110
+#: management/commands/validate.py:114
 msgid "List the error codes to validate, e.g. --codes 1012 1013 ..."
 msgstr ""
 
-#: management/commands/validate.py:116
+#: management/commands/validate.py:120
 msgid "Maximum number of rows to print; does not affect fix actions"
 msgstr ""
 
-#: management/commands/validate.py:124
+#: management/commands/validate.py:128
 msgid ""
 "After fixing, export modified graphs as JSON. Only applies when used with --"
 "fix or --fix-all."
 msgstr ""
 
-#: management/commands/validate.py:134
+#: management/commands/validate.py:138
 msgid ""
 "Directory to export modified graphs to as JSON. Defaults to the current "
 "working directory. Only applies when used with --export and --fix or --fix-"
 "all."
 msgstr ""
 
-#: management/commands/validate.py:144
+#: management/commands/validate.py:148
 msgid "Limit must be a positive integer."
 msgstr ""
 
-#: management/commands/validate.py:151
+#: management/commands/validate.py:155
 msgid "Fixed?"
 msgstr ""
 
-#: management/commands/validate.py:154
+#: management/commands/validate.py:158
 msgid "Fixable?"
 msgstr ""
 
-#: management/commands/validate.py:158
+#: management/commands/validate.py:162
 msgid "Arches integrity report"
 msgstr ""
 
-#: management/commands/validate.py:160
+#: management/commands/validate.py:164
 #, python-brace-format
 msgid "Prepared by Arches {version} on {date}"
 msgstr ""
 
-#: management/commands/validate.py:165
+#: management/commands/validate.py:169
 msgid "Run with --verbosity=2 for more details or --help"
 msgstr ""
 
-#: management/commands/validate.py:385
+#: management/commands/validate.py:436
 msgid "Partial"
 msgstr ""
 
-#: management/commands/validate.py:463
+#: management/commands/validate.py:534
 msgid "(truncated...)"
 msgstr ""
 
@@ -15501,7 +15431,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: management/commands/widget.py:84
-#, python-brace-format
 msgid "Registering widget with widgetid: {}"
 msgstr ""
 
