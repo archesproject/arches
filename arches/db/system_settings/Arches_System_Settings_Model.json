@@ -543,7 +543,7 @@
                         "en": "Map"
                     },
                     "node_id": "0e8fdef0-4148-11e7-8330-c4b301baab9f",
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "visible": true,
                     "widget_id": "10000000-0000-0000-0000-000000000007"
@@ -1583,7 +1583,7 @@
                     "nodeid": "0e8fe457-4148-11e7-9c10-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 2,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1606,7 +1606,7 @@
                     "nodeid": "0e8fe87a-4148-11e7-aa8b-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 3,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1629,7 +1629,7 @@
                     "nodeid": "0e8ff31c-4148-11e7-998a-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 4,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1652,7 +1652,7 @@
                     "nodeid": "0e8ff675-4148-11e7-9c88-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1675,7 +1675,7 @@
                     "nodeid": "0e8ff9d1-4148-11e7-90ed-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1767,7 +1767,7 @@
                     "nodeid": "0e8ffcab-4148-11e7-a571-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1790,7 +1790,7 @@
                     "nodeid": "0e8fff21-4148-11e7-ba78-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 2,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1813,7 +1813,7 @@
                     "nodeid": "0e9000b0-4148-11e7-bd19-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1859,7 +1859,7 @@
                     "nodeid": "0e900254-4148-11e7-9902-c4b301baab9f",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 2,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1905,7 +1905,7 @@
                     "nodeid": "32f2d663-fae4-11e6-83ad-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 3,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -1928,7 +1928,7 @@
                     "nodeid": "32f2dc66-fae4-11e6-9556-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2008,7 +2008,7 @@
                     "nodeid": "c5a2a2e8-fadd-11e6-9849-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2031,7 +2031,7 @@
                     "nodeid": "c5a2a914-fadd-11e6-8f8f-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 2,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2054,7 +2054,7 @@
                     "nodeid": "c5a2b1dc-fadd-11e6-a726-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 2,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2100,7 +2100,7 @@
                     "nodeid": "c5a2b94a-fadd-11e6-a029-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2192,7 +2192,7 @@
                     "nodeid": "d0987880-fad8-11e6-8cce-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2238,7 +2238,7 @@
                     "nodeid": "d0987de3-fad8-11e6-a434-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2261,7 +2261,7 @@
                     "nodeid": "d0987ec0-fad8-11e6-aad3-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 2,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2307,7 +2307,7 @@
                     "nodeid": "feb95eae-fa14-11e6-9683-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 2,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2334,7 +2334,7 @@
                     "nodeid": "feb96005-fa14-11e6-aa8d-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 3,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
@@ -2357,7 +2357,7 @@
                     "nodeid": "feb96126-fa14-11e6-9f19-6c4008b05c4c",
                     "ontologyclass": null,
                     "parentproperty": null,
-                    "sortorder": 0,
+                    "sortorder": 1,
                     "source_identifier_id": null,
                     "sourcebranchpublication_id": null
                 },
