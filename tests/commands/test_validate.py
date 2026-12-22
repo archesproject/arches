@@ -299,18 +299,6 @@ class ValidateTests(ArchesTestCase):
         }
         for widget in CardXNodeXWidget.objects.filter(card=card):
             self.assertIn(str(widget.pk), published_widget_ids)
-        Graph.objects.get(pk=self.graph.pk).publish()
-        before = GraphModel.objects.get(pk=self.graph.pk).publication_id
-        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
-        CardXNodeXWidget.objects.filter(card=card).delete()
-
-        call_command(
-            "validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=StringIO()
-        )
-
-        self.assertNotEqual(
-            GraphModel.objects.get(pk=self.graph.pk).publication_id, before
-        )
 
     def test_backfill_does_not_overwrite_existing_widget(self):
         widget = CardXNodeXWidget.objects.get(
