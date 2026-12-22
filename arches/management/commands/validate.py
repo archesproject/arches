@@ -693,7 +693,7 @@ def fix_widget_sortorders(problem_widgets):
         models.CardXNodeXWidget.objects.filter(
             card_id__in=affected_card_ids,
             card__source_identifier=None,
-        ).select_related("node", "card")
+        ).select_related("node")
     )
 
     card_groups: dict = defaultdict(list)
