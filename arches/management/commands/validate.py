@@ -24,7 +24,7 @@ from django.conf import settings
 from django.contrib.postgres.aggregates import ArrayAgg
 from django.core.management import BaseCommand, CommandError, call_command
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, Max, OuterRef, Q, Subquery
 from django.utils.translation import gettext as _
 
 from arches import __version__
@@ -45,6 +45,7 @@ class FixActions(StrEnum):
     like delete(), or values(), or prefetch_related() that generate clones.)
     """
 
+    BACKFILL_MISSING_WIDGETS = auto()
     DELETE_QUERYSET = auto()
     DEDUPLICATE_WIDGETS = auto()
     UPDATE_GRAPH_PUBLICATIONS = auto()
@@ -113,6 +114,27 @@ class Command(BaseCommand):
             action="store",
             type=int,
             help=_("Maximum number of rows to print; does not affect fix actions"),
+        )
+        parser.add_argument(
+            "--export",
+            action="store_true",
+            dest="export",
+            default=False,
+            help=_(
+                "After fixing, export modified graphs as JSON. "
+                "Only applies when used with --fix or --fix-all."
+            ),
+        )
+        parser.add_argument(
+            "--export-dir",
+            default=".",
+            dest="export_dir",
+            metavar="DIR",
+            help=_(
+                "Directory to export modified graphs to as JSON. "
+                "Defaults to the current working directory. "
+                "Only applies when used with --export and --fix or --fix-all."
+            ),
         )
 
     def handle(self, *args, **options):
@@ -225,14 +247,18 @@ class Command(BaseCommand):
             queryset=self.get_invalid_default_values(),
             fix_action=None,
         )
-        # This is not currently an error condition, so don't show it.
-        # self.check_integrity(
-        #     check=IntegrityCheck.NO_WIDGETS,  # 1017
-        #     queryset=models.Node.objects.exclude(datatype="semantic")
-        #     .annotate(widget_count=Count("cardxnodexwidget"))
-        #     .filter(widget_count__lt=1),
-        #     fix_action=None,
-        # )
+        self.check_integrity(
+            check=IntegrityCheck.NO_WIDGETS,  # 1017
+            queryset=models.Node.objects.filter(source_identifier=None)
+            .filter(
+                datatype__in=models.DDataType.objects.filter(
+                    defaultwidget__isnull=False
+                ).values("datatype")
+            )
+            .annotate(widget_count=Count("cardxnodexwidget"))
+            .filter(widget_count__lt=1),
+            fix_action=FixActions.BACKFILL_MISSING_WIDGETS,
+        )
 
     def get_invalid_default_values(self):
         invalid_defaults = ValidationResultList()
@@ -251,6 +277,42 @@ class Command(BaseCommand):
                 invalid_defaults.append(InvalidNodeDefaultValue(node, errors))
 
         return invalid_defaults
+
+    @staticmethod
+    def _graph_slugs(graph_ids):
+        slug_by_id = dict(
+            models.GraphModel.objects.filter(pk__in=graph_ids).values_list("pk", "slug")
+        )
+        return {
+            graph_id: slug_by_id.get(graph_id) or str(graph_id)
+            for graph_id in graph_ids
+        }
+
+    def _export_graphs(self, graph_ids):
+        if self.options.get("export"):
+            export_dir = self.options["export_dir"]
+            self.stdout.write(f"\tExporting modified graphs to {export_dir!r}:")
+            call_command(
+                "packages",
+                operation="export_graphs",
+                dest_dir=export_dir,
+                graphs=",".join(
+                    str(pk)
+                    for pk in models.GraphModel.objects.filter(
+                        pk__in=graph_ids, source_identifier=None
+                    ).values_list("pk", flat=True)
+                ),
+                verbosity=self.options["verbosity"],
+                stdout=self.stdout,
+                stderr=self.stderr,
+            )
+        else:
+            self.stdout.write(
+                "\tThese graphs were modified in the database only."
+                " Re-export each to persist the changes:"
+            )
+            for slug in sorted(self._graph_slugs(graph_ids).values()):
+                self.stdout.write(f"\t  {slug}")
 
     def check_integrity(self, check, queryset, fix_action):
         # 500 not set as a default earlier:
@@ -288,24 +350,34 @@ class Command(BaseCommand):
                 fix_status = self.style.ERROR(_("No"))  # until actually fixed below
                 # Perform fix action
                 if fix_action == FixActions.DELETE_QUERYSET:
+                    graph_ids = set(
+                        models.GraphModel.objects.filter(
+                            cardmodel__nodegroup__in=queryset,
+                            source_identifier=None,
+                        ).values_list("pk", flat=True)
+                    )
                     with transaction.atomic():
                         queryset.delete()
                     fix_status = self.style.SUCCESS(_("Yes"))
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
                 elif fix_action == FixActions.UPDATE_GRAPH_PUBLICATIONS:
+                    graph_ids = set(queryset.values_list("pk", flat=True))
                     call_command(
                         "graph",
                         "publish",
                         "--update",
                         "-g",
-                        ",".join(
-                            str(pk) for pk in queryset.values_list("pk", flat=True)
-                        ),
+                        ",".join(str(pk) for pk in graph_ids),
                         verbosity=self.options["verbosity"],
                         stdout=self.stdout,
                         stderr=self.stderr,
                     )
                     fix_status = self.style.SUCCESS(_("Yes"))
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
                 elif fix_action == FixActions.DEDUPLICATE_WIDGETS:
+                    graph_ids = set(queryset.values_list("graph_id", flat=True))
                     problems_remain = deduplicate_widgets(
                         queryset.prefetch_related("nodegroup__cardmodel_set")
                     )
@@ -314,6 +386,34 @@ class Command(BaseCommand):
                         if problems_remain
                         else self.style.SUCCESS(_("Yes"))
                     )
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
+                elif fix_action == FixActions.BACKFILL_MISSING_WIDGETS:
+                    changes, skipped = backfill_missing_widgets(queryset)
+                    fix_status = (
+                        self.style.ERROR("No") if skipped else self.style.SUCCESS("Yes")
+                    )
+                    if skipped and self.options["verbosity"] > 0:
+                        self.stdout.write()
+                        self.stdout.write("\tCould not backfill:")
+                        for node, reason in skipped:
+                            self.stdout.write(f"\t  {node} ({reason})")
+                    if changes and self.options["verbosity"] > 0:
+                        self.stdout.write()
+                        self.stdout.write("\tBackfilled CXNxW records:")
+                        slugs = self._graph_slugs(changes)
+                        for graph_id, nodes_changed in sorted(
+                            changes.items(), key=lambda item: slugs[item[0]]
+                        ):
+                            self.stdout.write(
+                                f"\t  {slugs[graph_id]}: {len(nodes_changed)} node(s)"
+                            )
+                            if self.options["verbosity"] > 1:
+                                for alias, nodeid in nodes_changed:
+                                    self.stdout.write(f"\t    {alias} ({nodeid})")
+                        self.stdout.write()
+                    if changes:
+                        self._export_graphs(changes)
                 else:
                     raise NotImplementedError
             else:
@@ -364,6 +464,87 @@ class Command(BaseCommand):
                             break
 
             self.stdout.write()
+
+
+def backfill_missing_widgets(nodes):
+    widget_by_datatype = {
+        dt.datatype: dt.defaultwidget
+        for dt in models.DDataType.objects.filter(
+            defaultwidget__isnull=False
+        ).select_related("defaultwidget")
+    }
+    graph_ids_to_republish: set[uuid.UUID] = set()
+    # graph_id → [(alias, nodeid)] for every record created
+    changes: dict[uuid.UUID, list[tuple[str, uuid.UUID]]] = {}
+    # (node, reason) for every node that could not be backfilled
+    skipped: list[tuple[models.Node, str]] = []
+    with transaction.atomic():
+        card_by_nodegroup = {
+            card.nodegroup_id: card
+            for card in models.CardModel.objects.filter(
+                nodegroup_id__in=nodes.values("nodegroup_id"),
+                source_identifier=None,
+            )
+        }
+        next_sortorder_by_card = {
+            card_id: (0 if max_so is None else max_so + 1)
+            for card_id, max_so in models.CardXNodeXWidget.objects.filter(
+                card__in=card_by_nodegroup.values()
+            )
+            .values("card_id")
+            .annotate(max_so=Max("sortorder"))
+            .values_list("card_id", "max_so")
+        }
+        # Promoting a draft would discard a backfill; leave these graphs alone.
+        graph_ids_with_drafts = set(
+            models.GraphModel.objects.filter(
+                source_identifier__isnull=False
+            ).values_list("source_identifier_id", flat=True)
+        )
+        # Iterate a clone so the caller's queryset is not cached.
+        for node in nodes.all():
+            if node.graph_id in graph_ids_with_drafts:
+                skipped.append((node, "graph has a draft"))
+                continue
+            card = card_by_nodegroup.get(node.nodegroup_id)
+            if not card:
+                skipped.append((node, "no card for nodegroup"))
+                continue
+            defaultwidget = widget_by_datatype.get(node.datatype)
+            if not defaultwidget:
+                skipped.append((node, "no default widget for datatype"))
+                continue
+
+            next_sortorder = next_sortorder_by_card.get(card.pk, 0)
+            # Keyed on node alone (matches the unique constraint) so an
+            # existing record is never overwritten.
+            _, created = models.CardXNodeXWidget.objects.get_or_create(
+                node=node,
+                defaults={
+                    "card": card,
+                    "widget_id": defaultwidget.pk,
+                    "config": defaultwidget.defaultconfig or {},
+                    "label": node.name,
+                    "sortorder": next_sortorder,
+                },
+            )
+            if created:
+                next_sortorder_by_card[card.pk] = next_sortorder + 1
+                graph_ids_to_republish.add(node.graph_id)
+                changes.setdefault(node.graph_id, []).append((node.alias, node.pk))
+
+        # Only refresh existing publications; never publish for the
+        # first time as a side effect of this fix.
+        for graph in models.Graph.objects.filter(
+            pk__in=graph_ids_to_republish,
+            source_identifier=None,
+            publication__isnull=False,
+        ):
+            graph.update_published_graphs(
+                notes="Backfilled missing card_x_node_x_widgets"
+            )
+
+    return changes, skipped
 
 
 def deduplicate_widgets(nodes):

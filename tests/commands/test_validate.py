@@ -2,6 +2,7 @@
 # python manage.py test tests.commands.test_validate --settings="tests.test_settings"
 
 from io import StringIO
+from unittest.mock import patch
 
 from django.core.management import call_command
 
@@ -11,9 +12,11 @@ from arches.app.models.models import (
     CardModel,
     CardXNodeXWidget,
     DDataType,
+    GraphModel,
     Node,
     NodeGroup,
 )
+from arches.management.commands.validate import backfill_missing_widgets
 from tests.base_test import ArchesTestCase
 
 
@@ -115,3 +118,210 @@ class ValidateTests(ArchesTestCase):
             "validate", codes=[IntegrityCheck.TOO_MANY_WIDGETS.value], stdout=out
         )
         self.assertEqual(out.getvalue().count("PASS"), 1)
+
+    # --- 1017: NO_WIDGETS ---
+
+    def test_no_widgets_pass(self):
+        """Nodes whose datatypes have a default widget, and that already have a
+        widget record, do not trigger the check."""
+        out = StringIO()
+        call_command("validate", codes=[IntegrityCheck.NO_WIDGETS.value], stdout=out)
+        self.assertIn("PASS", out.getvalue())
+
+    def test_no_widgets_reported(self):
+        """Nodes missing a widget record are reported as failures."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+        out = StringIO()
+        call_command("validate", codes=[IntegrityCheck.NO_WIDGETS.value], stdout=out)
+        self.assertIn("FAIL", out.getvalue())
+
+    def test_backfill_creates_widgets_with_correct_datatype(self):
+        """Fix action creates a widget record using the datatype's default widget."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+
+        call_command(
+            "validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=StringIO()
+        )
+
+        datatypes_with_widgets = DDataType.objects.filter(
+            defaultwidget__isnull=False
+        ).select_related("defaultwidget")
+        for dt in datatypes_with_widgets:
+            node = Node.objects.filter(
+                nodegroup=self.nodegroup_1, datatype=dt.pk, source_identifier=None
+            ).first()
+            if node is None:
+                continue
+            widget = CardXNodeXWidget.objects.filter(node=node, card=card).first()
+            self.assertIsNotNone(
+                widget, f"No widget created for node with datatype {dt.pk}"
+            )
+            self.assertEqual(widget.widget_id, dt.defaultwidget_id)
+
+    def test_backfill_sortorder_sequential_from_zero(self):
+        """When a card has no existing widgets, backfilled widgets get
+        consecutive sortorders starting at 0."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+
+        call_command(
+            "validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=StringIO()
+        )
+
+        sortorders = sorted(
+            CardXNodeXWidget.objects.filter(card=card).values_list(
+                "sortorder", flat=True
+            )
+        )
+        self.assertFalse(
+            any(s is None for s in sortorders), "NULL sortorder after backfill"
+        )
+        self.assertEqual(sortorders, list(range(len(sortorders))))
+
+    def test_backfill_sortorder_continues_after_existing(self):
+        """When a card already has widgets with explicit sortorders, backfilled
+        widgets are appended after the current maximum."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        existing = list(CardXNodeXWidget.objects.filter(card=card))
+        for i, widget in enumerate(existing):
+            widget.sortorder = i
+        CardXNodeXWidget.objects.bulk_update(existing, ["sortorder"])
+
+        # Delete the last widget to create a gap to fill.
+        deleted = existing[-1]
+        deleted_node = deleted.node
+        deleted.delete()
+        expected_sortorder = len(existing) - 1  # max remaining + 1
+
+        call_command(
+            "validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=StringIO()
+        )
+
+        new_widget = CardXNodeXWidget.objects.get(node=deleted_node, card=card)
+        self.assertEqual(new_widget.sortorder, expected_sortorder)
+
+    def test_backfill_suggests_reexport_without_export_flag(self):
+        """Without --export, the fix outputs a message suggesting manual re-export."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+        out = StringIO()
+        call_command("validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=out)
+        self.assertIn("modified in the database only", out.getvalue())
+        self.assertIn("datatype_lookups", out.getvalue())
+
+    def test_backfill_export_runs_regardless_of_verbosity(self):
+        """Export suggestion appears even at --verbosity=0."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+        out = StringIO()
+        call_command(
+            "validate",
+            fix=[IntegrityCheck.NO_WIDGETS.value],
+            verbosity=0,
+            stdout=out,
+        )
+        self.assertIn("modified in the database only", out.getvalue())
+
+    def test_backfill_export_flag_triggers_export(self):
+        """With --export, packages export_graphs is invoked for the modified graph."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+        with patch("arches.management.commands.validate.call_command") as mock_cc:
+            call_command(
+                "validate",
+                fix=[IntegrityCheck.NO_WIDGETS.value],
+                export=True,
+                export_dir=".",
+                stdout=StringIO(),
+            )
+        packages_calls = [
+            c for c in mock_cc.call_args_list if c.args and c.args[0] == "packages"
+        ]
+        self.assertEqual(len(packages_calls), 1)
+        self.assertEqual(packages_calls[0].kwargs["operation"], "export_graphs")
+
+    def test_backfill_report_passes_after_fix(self):
+        """The post-fix report reflects the repaired state."""
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+        out = StringIO()
+        call_command("validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=out)
+        self.assertIn("PASS", out.getvalue())
+        self.assertNotIn("FAIL", out.getvalue())
+
+    def test_backfill_skips_graphs_with_drafts(self):
+        """Graphs with a draft are not backfilled, since promoting the draft
+        would discard the change."""
+        GraphModel.objects.create(
+            name="Datatype Lookups draft",
+            isresource=True,
+            source_identifier_id=self.graph.pk,
+        )
+        source_node = Node.objects.get(nodegroup=self.nodegroup_1, datatype="string")
+        CardXNodeXWidget.objects.filter(node=source_node).delete()
+        out = StringIO()
+
+        call_command("validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=out)
+
+        self.assertFalse(CardXNodeXWidget.objects.filter(node=source_node).exists())
+        self.assertIn("graph has a draft", out.getvalue())
+        self.assertIn("FAIL", out.getvalue())
+
+    def test_backfill_does_not_publish_unpublished_graph(self):
+        GraphModel.objects.filter(pk=self.graph.pk).update(publication=None)
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+
+        call_command(
+            "validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=StringIO()
+        )
+
+        self.assertIsNone(GraphModel.objects.get(pk=self.graph.pk).publication_id)
+
+    def test_backfill_updates_existing_publication(self):
+        Graph.objects.get(pk=self.graph.pk).publish()
+        before = GraphModel.objects.get(pk=self.graph.pk).publication_id
+        card = CardModel.objects.get(graph=self.graph, nodegroup=self.nodegroup_1)
+        CardXNodeXWidget.objects.filter(card=card).delete()
+
+        call_command(
+            "validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=StringIO()
+        )
+
+        graph = GraphModel.objects.get(pk=self.graph.pk)
+        self.assertEqual(graph.publication_id, before)
+        published_graph = graph.publication.publishedgraph_set.first()
+        published_widget_ids = {
+            widget["id"]
+            for widget in published_graph.serialized_graph["cards_x_nodes_x_widgets"]
+        }
+        for widget in CardXNodeXWidget.objects.filter(card=card):
+            self.assertIn(str(widget.pk), published_widget_ids)
+
+    def test_backfill_does_not_overwrite_existing_widget(self):
+        widget = CardXNodeXWidget.objects.get(
+            node__nodegroup=self.nodegroup_1, node__datatype="string"
+        )
+        widget.sortorder = 99
+        widget.label = "custom"
+        widget.save()
+
+        changes, skipped = backfill_missing_widgets(
+            Node.objects.filter(pk=widget.node_id)
+        )
+
+        widget.refresh_from_db()
+        self.assertEqual(widget.sortorder, 99)
+        self.assertEqual(str(widget.label), "custom")
+        self.assertEqual(changes, {})
+        self.assertEqual(skipped, [])
+
+    def test_backfill_reports_unfixable_nodes(self):
+        """Nodes without a card can't be backfilled and are not reported as fixed."""
+        CardModel.objects.filter(graph=self.graph, nodegroup=self.nodegroup_1).delete()
+        out = StringIO()
+        call_command("validate", fix=[IntegrityCheck.NO_WIDGETS.value], stdout=out)
+        self.assertIn("Could not backfill", out.getvalue())
+        self.assertIn("FAIL", out.getvalue())
