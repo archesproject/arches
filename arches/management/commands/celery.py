@@ -51,7 +51,7 @@ class Command(BaseCommand):
     def start_worker(self, beat):
         app = apps.get_containing_app_config(settings.SETTINGS_MODULE).name
         if beat is True:
-            cmd = f"celery -A {app} worker -B -l info"
+            cmd = f"celery -A {app} worker beat -l info"
         else:
             cmd = f"celery -A {app} worker -l info"
         cmd_process = cmd.split()
