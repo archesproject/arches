@@ -16,6 +16,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
+import logging
 import uuid
 from django.db import transaction, connection
 from django.db.models import Q
@@ -55,6 +56,8 @@ from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializ
 from arches.app.utils.response import JSONResponse, JSONErrorResponse
 from arches.app.utils.skos import SKOSWriter, SKOSReader
 from arches.app.views.base import BaseManagerView
+
+logger = logging.getLogger(__name__)
 
 
 @method_decorator(group_required("RDM Administrator"), name="dispatch")
@@ -608,8 +611,11 @@ def add_concepts_from_sparql_endpoint(request, conceptid):
             provider = get_sparql_providers(data["endpoint"])
             try:
                 parentconcept.subconcepts = provider.get_concepts(data["ids"])
-            except Exception as e:
-                return HttpResponseServerError(str(e))
+            except Exception:
+                logger.exception("Failed to import concepts from SPARQL endpoint")
+                return HttpResponseServerError(
+                    _("Unable to import concepts from the SPARQL endpoint.")
+                )
 
             for subconcept in parentconcept.subconcepts:
                 subconcept.relationshiptype = relationshiptype
