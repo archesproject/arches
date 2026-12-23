@@ -3,6 +3,7 @@ Tests for arches.app.functions.multicard_resource_descriptor
 """
 
 import uuid
+from unittest.mock import patch
 
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
@@ -10,6 +11,7 @@ from django.test.utils import CaptureQueriesContext
 from arches.app.functions.multicard_resource_descriptor import (
     MulticardResourceDescriptor,
 )
+from arches.app.functions.primary_descriptors import PrimaryDescriptorsFunction
 from arches.app.models import models
 from arches.app.models.graph import Graph
 from arches.app.models.resource import Resource
@@ -146,3 +148,54 @@ class MulticardResourceDescriptorTests(ArchesTestCase):
             0,
             "A TileModel query should be issued when resource.tiles is empty.",
         )
+
+    def test_node_without_a_display_value_adds_nothing(self):
+        resource = self._make_resource()
+        resource.tiles = [self._make_tile(resource, "Colosseum")]
+        config = {
+            **self.descriptor_config,
+            "string_template": "Place: <test_place_name>",
+        }
+
+        with patch(
+            "arches.app.functions.multicard_resource_descriptor.DataTypeFactory"
+        ) as datatype_factory:
+            datatype_factory.return_value.get_instance.return_value.get_display_value.return_value = (
+                None
+            )
+            result = MulticardResourceDescriptor().get_primary_descriptor_from_nodes(
+                resource, config, context={"language": "en"}
+            )
+
+        self.assertEqual(result, "Place: ")
+
+
+class PrimaryDescriptorsFunctionTests(ArchesTestCase):
+    """
+    Tests for what PrimaryDescriptorsFunction stores when a template has
+    nothing in it.
+    """
+
+    def _make_resource(self):
+        resource = Resource()
+        resource.resourceinstanceid = uuid.uuid4()
+        resource.descriptors = {}
+        return resource
+
+    def _descriptor_for_blank_template(self, descriptor):
+        return PrimaryDescriptorsFunction().get_primary_descriptor_from_nodes(
+            self._make_resource(),
+            {"nodegroup_id": "", "string_template": ""},
+            context={"language": "en"},
+            descriptor=descriptor,
+        )
+
+    def test_blank_map_popup_is_empty(self):
+        self.assertEqual(self._descriptor_for_blank_template("map_popup"), "")
+
+    def test_blank_name_and_description_read_undefined(self):
+        for descriptor in ("name", "description"):
+            with self.subTest(descriptor=descriptor):
+                self.assertEqual(
+                    self._descriptor_for_blank_template(descriptor), "Undefined"
+                )

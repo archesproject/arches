@@ -513,6 +513,52 @@ class ResourceViewTests(ArchesTestCase):
             str(resource.resource_instance_lifecycle_state.name),
         )
 
+    def test_resource_descriptors_give_no_map_popup_text_when_there_is_none(self):
+        self.client.login(username="admin", password="admin")
+        resource = ResourceInstance.objects.get(pk=self.resource_instance_id)
+        url = reverse(
+            "resource_descriptors", kwargs={"resourceid": self.resource_instance_id}
+        )
+
+        with self.subTest(elasticsearch_enabled=True):
+            document = {
+                "_source": {
+                    "graph_id": str(resource.graph_id),
+                    "displayname": [],
+                    "displaydescription": [],
+                    "map_popup": [],
+                    "geometries": [],
+                    "permissions": {},
+                }
+            }
+            with patch(
+                "arches.app.views.resource.SearchEngineFactory.create"
+            ) as create_search_engine:
+                create_search_engine.return_value.search.return_value = document
+                descriptors = self.client.get(url).json()
+            self.assertEqual(descriptors["map_popup"], "")
+            self.assertEqual(descriptors["displayname"], "Undefined")
+
+        with self.subTest(elasticsearch_enabled=False):
+            # What PrimaryDescriptorsFunction stored for a blank template before
+            # it left map popups empty
+            resource.descriptors = {
+                "en": {
+                    "name": "Value",
+                    "description": "Undefined",
+                    "map_popup": "Undefined",
+                }
+            }
+            resource.save()
+            with (
+                self.settings(ELASTICSEARCH_ENABLED=False),
+                sync_overridden_test_settings_to_arches(),
+            ):
+                descriptors = self.client.get(url).json()
+            self.assertEqual(descriptors["map_popup"], "")
+            self.assertEqual(descriptors["displayname"], "Value")
+            self.assertEqual(descriptors["displaydescription"], "Undefined")
+
     def test_resource_descriptors_omit_geometries_the_user_cannot_read(self):
         self.resource.index()
         sync_es(SearchEngineFactory().create())

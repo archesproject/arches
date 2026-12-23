@@ -950,10 +950,12 @@ class ResourceCards(View):
 
 @method_decorator(can_read_resource_instance, name="dispatch")
 class ResourceDescriptors(View):
-    def get_localized_descriptor(self, document, descriptor_type):
+    def get_localized_descriptor(self, document, descriptor_type, fallback=None):
         language_codes = (translation.get_language(), settings.LANGUAGE_CODE)
         descriptor = document["_source"][descriptor_type]
-        result = descriptor[0] if len(descriptor) > 0 else {"value": _("Undefined")}
+        if fallback is None:
+            fallback = _("Undefined")
+        result = descriptor[0] if len(descriptor) > 0 else {"value": fallback}
         for language_code in language_codes:
             for entry in descriptor:
                 if entry["language"] == language_code and entry["value"] != "":
@@ -974,7 +976,9 @@ class ResourceDescriptors(View):
         for language, values in (resource.descriptors or {}).items():
             for document_key, descriptor_key in descriptor_keys.items():
                 value = values.get(descriptor_key)
-                if value:
+                # mirrors Resource.get_documents_to_index(), which leaves out the
+                # "Undefined" stored for a descriptor its template had nothing for
+                if value and value != "Undefined":
                     source[document_key].append({"value": value, "language": language})
 
         # mirrors the permissions section built by Resource.get_documents_to_index()
@@ -1046,8 +1050,10 @@ class ResourceDescriptors(View):
                         "displaydescription": self.get_localized_descriptor(
                             document, "displaydescription"
                         ),
+                        # A resource with no popup text gets none, so maps can
+                        # leave the popup body out rather than show "Undefined"
                         "map_popup": self.get_localized_descriptor(
-                            document, "map_popup"
+                            document, "map_popup", fallback=""
                         ),
                         "displayname": self.get_localized_descriptor(
                             document, "displayname"
