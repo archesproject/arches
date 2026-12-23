@@ -83,7 +83,7 @@ def check_legacy_application_paths(app_configs, **kwargs):
                 "module paths elsewhere in your settings."
             ),
             obj=entry,
-            id="arches.W002",
+            id="arches.W005",
         )
         for entry in getattr(settings, "INSTALLED_APPS", ())
         if entry in MOVED_MODULES
