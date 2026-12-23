@@ -44,7 +44,9 @@ def reprocess_tiles_aliased_data(
         tile._as_representation = as_representation
         tile._provisional_edits_user = provisional_edits_user
 
-        provisional_data = get_provisional_edits_for_user(tile, provisional_edits_user)
+        provisional_data = get_provisional_edits_for_user(
+            tile, provisional_edits_user, resource=tile.resourceinstance
+        )
         if provisional_data is not None:
             data_overrides[tile.pk] = tile.data
             tile.data = provisional_data
@@ -378,7 +380,9 @@ class TileTreeQuerySet(NodeAliasValuesMixin, models.QuerySet):
                 return  # already set
             tile.sync_private_attributes(self)
 
-            provisional_data = get_provisional_edits_for_user(tile, user)
+            provisional_data = get_provisional_edits_for_user(
+                tile, user, resource=tile.resourceinstance
+            )
             if provisional_data is not None:
                 data_overrides[tile.pk] = tile.data
                 tile.data = provisional_data

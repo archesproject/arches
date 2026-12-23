@@ -390,6 +390,39 @@ class TileTreeProvisionalEditsTests(GraphTestCase):
             self.AUTHORITATIVE_NUMBER,
         )
 
+    def test_reviewer_of_only_this_resource_is_not_shown_their_pending_edit(self):
+        """A permission framework may make a user a reviewer of some resources
+        only, so each check has to say which resource it is about."""
+
+        def reviews_this_resource(user, *, resource=None, graph=None):
+            return resource == self.cardinality_1_tile.resourceinstance
+
+        request = HttpRequest()
+        request.user = self.provisional_editor
+        with patch(
+            "arches.app.utils.permission_backend._get_permission_framework"
+        ) as get_permission_framework:
+            framework = get_permission_framework.return_value
+            framework.user_is_resource_reviewer.side_effect = reviews_this_resource
+            tile = self._fetch(provisional_edits_user=self.provisional_editor)
+            self.assertEqual(tile.aliased_data.number_alias, self.AUTHORITATIVE_NUMBER)
+
+            tile._tile_trees = []
+            reprocess_tiles_aliased_data(
+                [tile],
+                as_representation=False,
+                grouping_node_lookup={},
+                provisional_edits_user=self.provisional_editor,
+            )
+            self.assertEqual(tile.aliased_data.number_alias, self.AUTHORITATIVE_NUMBER)
+
+            original_tile = TileModel.objects.filter(pk=tile.pk).values().get()
+            tile._request = request
+            tile.data = original_tile["provisionaledits"][
+                str(self.provisional_editor.pk)
+            ]["value"]
+            self.assertFalse(tile._tile_update_is_noop(original_tile))
+
 
 # ---------------------------------------------------------------------------
 # Integration tests — ResourceTileTreeQuerySet.get_tiles()
