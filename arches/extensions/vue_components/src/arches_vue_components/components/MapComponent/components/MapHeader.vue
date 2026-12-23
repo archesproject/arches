@@ -165,7 +165,10 @@ function focusTool(toolName: string): void {
     font-size: 1.2rem;
 }
 
+/* OpenVue's hover rule sets a 1px border, wider than 0.1rem where the root
+   font is under 10px, which nudged the label on hover */
 .map-header-button.map-header-expand-button:not(:disabled):hover {
+    border-width: 0.1rem;
     border-color: var(--p-primary-color);
     background: var(--p-content-background);
     color: var(--p-primary-color);
