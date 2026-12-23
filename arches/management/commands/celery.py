@@ -23,6 +23,9 @@ from django.apps import apps
 from django.core.management.base import BaseCommand, CommandError
 from django.utils.translation import gettext as _
 
+# Seconds to wait for celery beat to exit early before assuming it started.
+BEAT_STARTUP_TIMEOUT = 3
+
 
 class Command(BaseCommand):
     """
@@ -50,9 +53,12 @@ class Command(BaseCommand):
 
     def start_worker(self, beat):
         app = apps.get_containing_app_config(settings.SETTINGS_MODULE).name
+        beat_process = None
         if beat is True:
-            cmd = f"celery -A {app} worker beat -l info"
-        else:
-            cmd = f"celery -A {app} worker -l info"
-        cmd_process = cmd.split()
-        subprocess.call(cmd_process)
+            beat_process = subprocess.Popen(["celery", "-A", app, "beat", "-l", "info"])
+        try:
+            subprocess.call(["celery", "-A", app, "worker", "-l", "info"])
+        finally:
+            if beat_process is not None:
+                beat_process.terminate()
+                beat_process.wait()
