@@ -65,10 +65,15 @@ var WidgetViewModel = function(params) {
     }
 
     this.nodeCssClasses = ko.pureComputed(function() {
-        return [ko.unwrap(self.node?.alias),
-            self.node?.graph?.attributes?.slug,
-            self.widget?.widgetLookup[ko.unwrap(self.widget?.widget_id)].name
-            ].join(" ").trim();
+        const alias = ko.unwrap(self.node?.alias);
+        const slug = self.node?.graph?.attributes?.slug;
+        const widgetName = self.widget?.widgetLookup[ko.unwrap(self.widget?.widget_id)].name;
+        
+        return [
+            alias && `node-alias-${alias}`,
+            slug && `graph-slug-${slug}`,
+            widgetName
+        ].filter(Boolean).join(" ");
     });
 
     this.disposables = [];
