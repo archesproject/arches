@@ -1057,7 +1057,9 @@ class TileTree(TileModel, AliasedDataMixin):
         # tile.data against their provisional values rather than the authoritative
         # data.
         user = user or getattr(self._request, "user", None)
-        provisional_data = get_provisional_edits_for_user(original_tile, user)
+        provisional_data = get_provisional_edits_for_user(
+            original_tile, user, resource=self.resourceinstance
+        )
         existing_data = provisional_data or original_tile["data"]
 
         for node in self.nodegroup.node_set.all():
