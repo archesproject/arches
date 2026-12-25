@@ -6,7 +6,6 @@ from django.contrib.gis.geos import GEOSGeometry, GeometryCollection
 from django.db import connection
 
 from arches.app.models import models
-from arches.app.models.system_settings import settings
 from arches.app.utils.geo_utils import GeoUtils as ArchesGeoUtils
 
 TILE_EXTENT_ROUNDING_TOLERANCE_METERS = 0.001
@@ -48,17 +47,28 @@ class GeoUtils(ArchesGeoUtils):
         return {"type": "FeatureCollection", "features": buffered_features}
 
     def buffer_geometry(self, geometry, distance_meters):
+        """
+        Buffer by a distance in true meters. Each piece is buffered in an
+        azimuthal equidistant projection centred on it, where distances from
+        the centre are true at any latitude; Web Mercator stretches them by
+        1/cos(latitude), so a buffer made there falls short away from the
+        equator (a 1 km buffer reaches about 720 m at 44 degrees).
+        """
         piece_buffers = []
         for piece in self._parts_of(self.normalize_to_world(geometry)):
-            west, _south, east, _north = piece.extent
+            centre = piece.centroid
+            local_srs = SpatialReference(
+                f"+proj=aeqd +lat_0={centre.y} +lon_0={centre.x} "
+                "+x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
+            )
             piece_buffer = piece.transform(
-                settings.ANALYSIS_COORDINATE_SYSTEM_SRID, clone=True
+                CoordTransform(SpatialReference(WGS84_SRID), local_srs), clone=True
             ).buffer(distance_meters)
             piece_buffer.transform(
                 CoordTransform(
-                    SpatialReference(settings.ANALYSIS_COORDINATE_SYSTEM_SRID),
+                    local_srs,
                     SpatialReference(
-                        f"+proj=longlat +datum=WGS84 +lon_wrap={(west + east) / 2} +no_defs"
+                        f"+proj=longlat +datum=WGS84 +lon_wrap={centre.x} +no_defs"
                     ),
                 )
             )
