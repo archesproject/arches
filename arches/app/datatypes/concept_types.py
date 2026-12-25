@@ -265,7 +265,7 @@ class ConceptDataType(BaseConceptDataType):
                     value = self.lookup_labelid_from_label(value, kwargs)
                 except:
                     logger.warning(
-                        _("Unable to convert {0} to concept label".format(value))
+                        _("Unable to convert {0} to concept label").format(value)
                     )
         return value
 
@@ -387,7 +387,7 @@ class ConceptDataType(BaseConceptDataType):
                             return str(hits[0].pk)
                         label = None
                     else:
-                        print("No Concept ID URI supplied for rdf")
+                        print(_("No Concept ID URI supplied for rdf"))
         else:
             label = None
 
@@ -399,7 +399,11 @@ class ConceptDataType(BaseConceptDataType):
                 if arbitrary_value := models.Value.objects.first():
                     return str(arbitrary_value.pk)
                 else:
-                    print(f"No labels for concept: {concept_id}!")
+                    print(
+                        _("No labels for concept: {concept_id}!").format(
+                            concept_id=concept_id
+                        )
+                    )
                     return None
         else:
             # No concept_id means not in RDM at all
@@ -450,7 +454,7 @@ class ConceptListDataType(BaseConceptDataType):
                         except:
                             ret.append(v)
                             logger.warning(
-                                _("Unable to convert {0} to concept label".format(v))
+                                _("Unable to convert {0} to concept label").format(v)
                             )
         return ret
 
@@ -486,7 +490,11 @@ class ConceptListDataType(BaseConceptDataType):
     def get_rdf_uri(self, node, data, which="r"):
         c = ConceptDataType()
         if not data:
-            print(f"concept-list got data without values: {node}, {data}")
+            print(
+                _("concept-list got data without values: {node}, {data}").format(
+                    node=node, data=data
+                )
+            )
             return []
         return [c.get_rdf_uri(node, d, which) for d in data]
 

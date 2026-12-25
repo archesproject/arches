@@ -1,6 +1,7 @@
 from enum import auto, Enum, StrEnum, unique
 
 from django.core.management import CommandError
+from django.utils.translation import gettext as _, gettext_noop as _noop
 
 from arches.app.const import IntegrityCheck as BaseIntegrityCheck
 from arches.management.commands.validate import Command as BaseValidateCommand
@@ -12,7 +13,7 @@ from arches.extensions.vue_components.utils.widget_synchronizer import (
 )
 
 IntegrityCheckDescriptions = {
-    2001: "Widgets without a mapping to an Arches Vue Components Vue component",
+    2001: _noop("Widgets without a mapping to an Arches Vue Components Vue component"),
 }
 
 
@@ -23,7 +24,7 @@ class IntegrityCheck(Enum):
     MISSING_WIDGET_MAPPINGS = 2001
 
     def __str__(self):
-        return IntegrityCheckDescriptions[self.value]
+        return _(IntegrityCheckDescriptions[self.value])
 
 
 class FixActions(StrEnum):
@@ -74,12 +75,12 @@ class Command(BaseValidateCommand):
                 return
             # Fixable?
             fix_status = (
-                self.style.MIGRATE_HEADING("Yes")
+                self.style.MIGRATE_HEADING(_("Yes"))
                 if fix_action
-                else self.style.NOTICE("No")
+                else self.style.NOTICE(_("No"))
             )
             if not queryset.exists():
-                fix_status = self.style.MIGRATE_HEADING("N/A")
+                fix_status = self.style.MIGRATE_HEADING(_("N/A"))
         else:
             if not self.options["fix_all"] and check.value not in self.options["fix"]:
                 # User didn't request this specific check.
@@ -88,13 +89,15 @@ class Command(BaseValidateCommand):
             # Fixed?
             if fix_action is None:
                 if self.options["fix_all"]:
-                    fix_status = self.style.MIGRATE_HEADING("N/A")
+                    fix_status = self.style.MIGRATE_HEADING(_("N/A"))
                 else:
                     raise CommandError(
-                        f"Requested fixing unfixable - {check.value}: {check}"
+                        _("Requested fixing unfixable - {value}: {check}").format(
+                            value=check.value, check=check
+                        )
                     )
             elif queryset.exists():
-                fix_status = self.style.ERROR("No")  # until actually fixed below
+                fix_status = self.style.ERROR(_("No"))  # until actually fixed below
 
                 ##### Arches Vue Components Specific Fix Logic
                 if fix_action == FixActions.CREATE_WIDGET_MAPPINGS:
@@ -104,17 +107,28 @@ class Command(BaseValidateCommand):
                         mappings.append(synchronizer.add_mapping(widget.name))
 
                     if len(mappings):
-                        fix_status = self.style.SUCCESS("Yes")
+                        fix_status = self.style.SUCCESS(_("Yes"))
                 #####
 
                 else:
-                    raise NotImplementedError
+                    return super().check_integrity(check, queryset, fix_action)
+            else:
+                if self.options["fix_all"]:
+                    fix_status = self.style.MIGRATE_HEADING(_("N/A"))
+                else:
+                    raise CommandError(
+                        _("Nothing to fix - {value}: {check}").format(
+                            value=check.value, check=check
+                        )
+                    )
 
         # Print the report (after any requested fixes are made)
         if self.options["verbosity"] > 0:
             # len() works if the FixAction didn't inadvertently evaluate the qs.
             count = len(queryset)
-            result = self.style.ERROR("FAIL") if count else self.style.SUCCESS("PASS")
+            result = (
+                self.style.ERROR(_("FAIL")) if count else self.style.SUCCESS(_("PASS"))
+            )
             # Fix status takes two "columns" so add a tab
             self.stdout.write(
                 "\t".join(

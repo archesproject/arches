@@ -49,6 +49,21 @@ var GraphDesignerView = BaseManagerView.extend({
         viewModel.publicationResourceInstanceCount = ko.observable(data['publication_resource_instance_count']);
         viewModel.isGraphActive = ko.observable();
         viewModel.shouldShowPublishModal = ko.observable(false);
+        viewModel.draftNodeChanges = ko.observable();
+        viewModel.shouldShowPublishModal.subscribe(function(shouldShowPublishModal) {
+            if (!shouldShowPublishModal || !viewModel.graph.source_identifier_id()) {
+                return;
+            }
+
+            viewModel.draftNodeChanges(null);
+            $.ajax({
+                type: "GET",
+                url: arches.urls.graph_node_changes(viewModel.graph.graphid()),
+                success: function(nodeChanges) {
+                    viewModel.draftNodeChanges(nodeChanges);
+                },
+            });
+        });
         viewModel.shouldUpdateResourceInstanceData = ko.observable(false);
 
         const url = new URL(window.location);
@@ -101,8 +116,8 @@ var GraphDesignerView = BaseManagerView.extend({
                 else {
                     viewModel.alert(new AlertViewModel(
                         'ep-alert-red', 
-                        _("Could not obtain the Resource Model active status"),
-                        _('Please contact your System Administrator'),
+                        arches.translations.resourceModelStatusUnavailable,
+                        arches.translations.contactSystemAdministrator,
                         null,
                         function(){},
                     ));
@@ -208,8 +223,8 @@ var GraphDesignerView = BaseManagerView.extend({
             if (viewModel.isDirty() || viewModel.graphHasUnpublishedChanges()) {
                 viewModel.alert(new AlertViewModel(
                     'ep-alert-red',
-                    _("Cannot create a draft."),
-                    _("You must save all changes before creating a draft. If you want to create a draft without saving, please discard your changes first."),
+                    arches.translations.cannotCreateDraft,
+                    arches.translations.saveBeforeCreatingDraft,
                     null,
                     function(){},
                 ));

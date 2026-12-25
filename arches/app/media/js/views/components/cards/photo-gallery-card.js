@@ -51,7 +51,7 @@ const viewModel = function(params) {
     this.fileListNodeId = getfileListNode();
 
     this.maxFilesize = ko.computed(function(){
-        var mfs = "Missing maxFilesize";
+        var mfs = arches.translations.missingMaxFilesize;
         self.card.widgets().forEach(function(widget){
             if (widget.node_id() === self.fileListNodeId) {
                 mfs = widget.config.maxFilesize() || "--";

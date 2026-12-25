@@ -100,10 +100,8 @@ class ArchesJsonImporter(BaseImportModule):
         except User.DoesNotExist:
             raise User.DoesNotExist(
                 _(
-                    "The userid {} does not exist. Probably DEFAULT_RESOURCE_IMPORT_USER is not configured correctly in settings.py.".format(
-                        self.userid
-                    )
-                )
+                    "The userid {} does not exist. Probably DEFAULT_RESOURCE_IMPORT_USER is not configured correctly in settings.py."
+                ).format(self.userid)
             )
         if not request and params:
             request = HttpRequest()
@@ -1229,9 +1227,8 @@ class ArchesJsonImporter(BaseImportModule):
                     resourceinstanceid=resourceid,
                     graph_id=graphid,
                     legacyid=instance.get("legacyid"),
-                    # staging_to_tile leaves this null; without it
-                    # reverse_edit_log_entries raises "Graph Has Different
-                    # Publication" and the load cannot be undone.
+                    # Without it reverse_edit_log_entries raises "Graph Has
+                    # Different Publication" and the load cannot be undone.
                     graph_publication_id=graph["publication_id"],
                     resource_instance_lifecycle_state_id=graph["lifecycle_state_id"],
                 )

@@ -126,14 +126,14 @@
                 <h3>
                     <label for="old-text-input" data-bind="text: $root.translations.from"></label>
                 </h3>
-                <input id="old-text-input" type="text" class="form-control" placeholder="Old Text" data-bind="textInput: oldText">
+                <input id="old-text-input" type="text" class="form-control" placeholder="{% trans "Old Text" %}" data-bind="textInput: oldText">
             </div>
             <i class="fa fa-arrow-right" style="margin: 0px 2px;"></i>
             <div class="etl-from-to">
                 <h3>
                     <label for="new-text-input" data-bind="text: $root.translations.to"></label>
                 </h3>
-                <input id="new-text-input" type="text" class="form-control" placeholder="New Text" data-bind="textInput: newText">
+                <input id="new-text-input" type="text" class="form-control" placeholder="{% trans "New Text" %}" data-bind="textInput: newText">
             </div>
             <div>
                 <span class="form-check">

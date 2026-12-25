@@ -731,6 +731,40 @@ class Tile(models.TileModel):
         return tile
 
     @staticmethod
+    def find_tile_without_value(nodeid, resourceinstanceid):
+        """
+        The resource's first tile in the node's nodegroup that has no value (null) for
+        the node, as left when a value is cleared or a card is saved without it. A value
+        in a provisional edit awaiting review counts, since a provisionally created
+        tile keeps its values there and leaves its data empty.
+
+        """
+        if not resourceinstanceid:
+            return None
+        node = models.Node.objects.only("nodegroup_id").get(pk=nodeid)
+        candidate_tiles = Tile.objects.filter(
+            resourceinstance_id=resourceinstanceid, nodegroup_id=node.nodegroup_id
+        ).order_by("sortorder")
+        return next(
+            (
+                tile
+                for tile in candidate_tiles
+                if not tile.has_value_or_pending_value(nodeid)
+            ),
+            None,
+        )
+
+    def has_value_or_pending_value(self, nodeid):
+        pending_edit_values = (
+            provisional_edit["value"]
+            for provisional_edit in (self.provisionaledits or {}).values()
+        )
+        return any(
+            tile_values.get(str(nodeid)) is not None
+            for tile_values in (self.data, *pending_edit_values)
+        )
+
+    @staticmethod
     def update_node_value(
         nodeid,
         value,
@@ -741,8 +775,9 @@ class Tile(models.TileModel):
         transaction_id=None,
     ):
         """
-        Updates the value of a node in a tile. Creates the tile and parent tiles if they do not yet
-        exist.
+        Updates the value of a node in a tile. Without a tileid, fills the resource's tile
+        that has no value for the node yet, if there is one. Creates the tile and parent
+        tiles if they do not yet exist.
 
         """
         if tileid and models.TileModel.objects.filter(pk=tileid).exists():
@@ -758,6 +793,9 @@ class Tile(models.TileModel):
             tile = Tile.objects.filter(
                 Q(resourceinstance_id=resourceinstanceid), Q(nodegroup_id=nodegroupid)
             )[0]
+            tile.data[nodeid] = value
+            tile.save(request=request, transaction_id=transaction_id)
+        elif tile := Tile.find_tile_without_value(nodeid, resourceinstanceid):
             tile.data[nodeid] = value
             tile.save(request=request, transaction_id=transaction_id)
         else:

@@ -39,7 +39,7 @@ class Command(BaseCommand):
             action="store",
             dest="source",
             default="",
-            help="Extension file to be loaded",
+            help=_("Extension file to be loaded"),
         )
         parser.add_argument(
             "-c",
@@ -47,7 +47,7 @@ class Command(BaseCommand):
             action="store",
             dest="config",
             default="",
-            help="The configuration for the etl-module to run",
+            help=_("The configuration for the etl-module to run"),
         )
         parser.add_argument(
             "-ow",
@@ -55,8 +55,10 @@ class Command(BaseCommand):
             action="store_true",
             dest="overwrite",
             default=False,
-            help="Overwrite existing resources: each one in the file completely "
-            "replaces the existing one, and its tiles not in the file are deleted",
+            help=_(
+                "Overwrite existing resources: each one in the file completely "
+                "replaces the existing one, and its tiles not in the file are deleted"
+            ),
         )
         parser.add_argument(
             "-mp",
@@ -64,7 +66,7 @@ class Command(BaseCommand):
             action="store_true",
             dest="use_multiprocessing",
             default=False,
-            help="Use multiprocessing to index resources after loading",
+            help=_("Use multiprocessing to index resources after loading"),
         )
         parser.add_argument(
             "-mxp",
@@ -73,14 +75,16 @@ class Command(BaseCommand):
             type=int,
             dest="max_subprocesses",
             default=0,
-            help="Sets the process pool size when using multiprocessing. Default is ceil(cpu_count()/2)",
+            help=_(
+                "Sets the process pool size when using multiprocessing. Default is ceil(cpu_count()/2)"
+            ),
         )
         parser.add_argument(
             "--no-index",
             action="store_false",
             dest="index",
             default=True,
-            help="Skip indexing resources after loading",
+            help=_("Skip indexing resources after loading"),
         )
 
     def handle(self, *args, **options):

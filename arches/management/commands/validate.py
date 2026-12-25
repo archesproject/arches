@@ -24,12 +24,15 @@ from django.conf import settings
 from django.contrib.postgres.aggregates import ArrayAgg
 from django.core.management import BaseCommand, CommandError, call_command
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef, Q, Subquery
+from django.db.models import Count, Exists, Max, OuterRef, Q, Subquery
+from django.utils.translation import gettext as _
 
 from arches import __version__
 from arches.app.const import IntegrityCheck
 from arches.app.datatypes.datatypes import DataTypeFactory
 from arches.app.models import models
+
+from collections import defaultdict
 
 
 class CommandModes(StrEnum):
@@ -44,8 +47,11 @@ class FixActions(StrEnum):
     like delete(), or values(), or prefetch_related() that generate clones.)
     """
 
+    BACKFILL_MISSING_WIDGETS = auto()
     DELETE_QUERYSET = auto()
     DEDUPLICATE_WIDGETS = auto()
+    FIX_CARD_SORTORDERS = auto()
+    FIX_WIDGET_SORTORDERS = auto()
     UPDATE_GRAPH_PUBLICATIONS = auto()
 
 
@@ -73,7 +79,11 @@ class Command(BaseCommand):
     Example: python manage.py validate --fix-all
     """
 
-    help = "Validate an Arches database against a set of data integrity checks, and opt-in to remediation."
+    @property
+    def help(self):
+        return _(
+            "Validate an Arches database against a set of data integrity checks, and opt-in to remediation."
+        )
 
     def add_arguments(self, parser):
         choices = [check.value for check in IntegrityCheck]
@@ -83,7 +93,7 @@ class Command(BaseCommand):
             action="store_true",
             dest="fix_all",
             default=False,
-            help="Apply all fix actions.",
+            help=_("Apply all fix actions."),
         )
         parser.add_argument(
             "--fix",
@@ -92,7 +102,7 @@ class Command(BaseCommand):
             type=int,
             default=[],
             choices=choices,
-            help="List the error codes to fix, e.g. --fix 1012 1013 ...",
+            help=_("List the error codes to fix, e.g. --fix 1012 1013 ..."),
         )
         parser.add_argument(
             "--codes",
@@ -101,42 +111,73 @@ class Command(BaseCommand):
             type=int,
             default=[],
             choices=choices,
-            help="List the error codes to validate, e.g. --codes 1012 1013 ...",
+            help=_("List the error codes to validate, e.g. --codes 1012 1013 ..."),
         )
         parser.add_argument(
             "--limit",
             action="store",
             type=int,
-            help="Maximum number of rows to print; does not affect fix actions",
+            help=_("Maximum number of rows to print; does not affect fix actions"),
+        )
+        parser.add_argument(
+            "--export",
+            action="store_true",
+            dest="export",
+            default=False,
+            help=_(
+                "After fixing, export modified graphs as JSON. "
+                "Only applies when used with --fix or --fix-all."
+            ),
+        )
+        parser.add_argument(
+            "--export-dir",
+            default=".",
+            dest="export_dir",
+            metavar="DIR",
+            help=_(
+                "Directory to export modified graphs to as JSON. "
+                "Defaults to the current working directory. "
+                "Only applies when used with --export and --fix or --fix-all."
+            ),
         )
 
     def handle(self, *args, **options):
         self.options = options
         limit = self.options["limit"]
         if limit is not None and limit < 1:
-            raise CommandError("Limit must be a positive integer.")
+            raise CommandError(_("Limit must be a positive integer."))
         if limit and self.options["verbosity"] < 2:
             # Limit is meaningless w/o the higher verbosity output
             self.options["verbosity"] = 2
 
         if self.options["fix_all"] or self.options["fix"]:
             self.mode = CommandModes.FIX
-            fix_heading = "Fixed?\t"  # Lengthen to match wider "Fixable?" heading
+            fix_heading = _("Fixed?") + "\t"
         else:
             self.mode = CommandModes.VALIDATE
-            fix_heading = "Fixable?"
+            fix_heading = _("Fixable?")
 
         if self.options["verbosity"] > 0:
             self.stdout.write()
-            self.stdout.write("Arches integrity report")
+            self.stdout.write(_("Arches integrity report"))
             self.stdout.write(
-                f"Prepared by Arches {__version__} on {datetime.today().strftime('%c')}"
+                _("Prepared by Arches {version} on {date}").format(
+                    version=__version__, date=datetime.today().strftime("%c")
+                )
             )
             self.stdout.write()
-            self.stdout.write("Run with --verbosity=2 for more details or --help")
+            self.stdout.write(_("Run with --verbosity=2 for more details or --help"))
             self.stdout.write()
             self.stdout.write(
-                "\t".join(["", "Error", "Rows", fix_heading, "Description"])
+                "\t".join(
+                    [
+                        "",
+                        _("Error"),
+                        _("Rows"),
+                        fix_heading,
+                        _("Description"),
+                    ]
+                )
             )
             self.stdout.write()
 
@@ -210,14 +251,65 @@ class Command(BaseCommand):
             queryset=self.get_invalid_default_values(),
             fix_action=None,
         )
-        # This is not currently an error condition, so don't show it.
-        # self.check_integrity(
-        #     check=IntegrityCheck.NO_WIDGETS,  # 1017
-        #     queryset=models.Node.objects.exclude(datatype="semantic")
-        #     .annotate(widget_count=Count("cardxnodexwidget"))
-        #     .filter(widget_count__lt=1),
-        #     fix_action=None,
-        # )
+        self.check_integrity(
+            check=IntegrityCheck.NO_WIDGETS,  # 1017
+            queryset=models.Node.objects.filter(source_identifier=None)
+            .filter(
+                datatype__in=models.DDataType.objects.filter(
+                    defaultwidget__isnull=False
+                ).values("datatype")
+            )
+            .annotate(widget_count=Count("cardxnodexwidget"))
+            .filter(widget_count__lt=1),
+            fix_action=FixActions.BACKFILL_MISSING_WIDGETS,
+        )
+        # Cards with NULL sortorder, or a duplicate sortorder among their siblings
+        # (siblings share the same parentnodegroup within the same graph).
+        # The null-parent and non-null-parent cases are handled with separate
+        # subqueries because SQL cannot equate NULL = NULL.
+        _dup_card_nonnull = models.CardModel.objects.filter(
+            source_identifier=None,
+            sortorder=OuterRef("sortorder"),
+            sortorder__isnull=False,
+            nodegroup__parentnodegroup_id=OuterRef("nodegroup__parentnodegroup_id"),
+            graph_id=OuterRef("graph_id"),
+        ).exclude(cardid=OuterRef("cardid"))
+        _dup_card_null = models.CardModel.objects.filter(
+            source_identifier=None,
+            sortorder=OuterRef("sortorder"),
+            sortorder__isnull=False,
+            nodegroup__parentnodegroup_id__isnull=True,
+            graph_id=OuterRef("graph_id"),
+        ).exclude(cardid=OuterRef("cardid"))
+        self.check_integrity(
+            check=IntegrityCheck.NULL_OR_DUPLICATE_CARD_SORTORDER,  # 1018
+            queryset=models.CardModel.objects.filter(source_identifier=None).filter(
+                Q(sortorder=None)
+                | (
+                    Q(nodegroup__parentnodegroup_id__isnull=False)
+                    & Exists(_dup_card_nonnull)
+                )
+                | (
+                    Q(nodegroup__parentnodegroup_id__isnull=True)
+                    & Exists(_dup_card_null)
+                )
+            ),
+            fix_action=FixActions.FIX_CARD_SORTORDERS,
+        )
+        # CXNxW records with NULL sortorder, or a duplicate sortorder within
+        # the same card.
+        _dup_widget = models.CardXNodeXWidget.objects.filter(
+            card_id=OuterRef("card_id"),
+            sortorder=OuterRef("sortorder"),
+            sortorder__isnull=False,
+        ).exclude(pk=OuterRef("pk"))
+        self.check_integrity(
+            check=IntegrityCheck.NULL_OR_DUPLICATE_WIDGET_SORTORDER,  # 1021
+            queryset=models.CardXNodeXWidget.objects.filter(
+                card__source_identifier=None
+            ).filter(Q(sortorder=None) | Exists(_dup_widget)),
+            fix_action=FixActions.FIX_WIDGET_SORTORDERS,
+        )
 
     def get_invalid_default_values(self):
         invalid_defaults = ValidationResultList()
@@ -237,6 +329,42 @@ class Command(BaseCommand):
 
         return invalid_defaults
 
+    @staticmethod
+    def _graph_slugs(graph_ids):
+        slug_by_id = dict(
+            models.GraphModel.objects.filter(pk__in=graph_ids).values_list("pk", "slug")
+        )
+        return {
+            graph_id: slug_by_id.get(graph_id) or str(graph_id)
+            for graph_id in graph_ids
+        }
+
+    def _export_graphs(self, graph_ids):
+        if self.options.get("export"):
+            export_dir = self.options["export_dir"]
+            self.stdout.write(f"\tExporting modified graphs to {export_dir!r}:")
+            call_command(
+                "packages",
+                operation="export_graphs",
+                dest_dir=export_dir,
+                graphs=",".join(
+                    str(pk)
+                    for pk in models.GraphModel.objects.filter(
+                        pk__in=graph_ids, source_identifier=None
+                    ).values_list("pk", flat=True)
+                ),
+                verbosity=self.options["verbosity"],
+                stdout=self.stdout,
+                stderr=self.stderr,
+            )
+        else:
+            self.stdout.write(
+                "\tThese graphs were modified in the database only."
+                " Re-export each to persist the changes:"
+            )
+            for slug in sorted(self._graph_slugs(graph_ids).values()):
+                self.stdout.write(f"\t  {slug}")
+
     def check_integrity(self, check, queryset, fix_action):
         # 500 not set as a default earlier:
         # None distinguishes whether verbose output implied.
@@ -248,12 +376,12 @@ class Command(BaseCommand):
                 return
             # Fixable?
             fix_status = (
-                self.style.MIGRATE_HEADING("Yes")
+                self.style.MIGRATE_HEADING(_("Yes"))
                 if fix_action
-                else self.style.NOTICE("No")
+                else self.style.NOTICE(_("No"))
             )
             if not queryset.exists():
-                fix_status = self.style.MIGRATE_HEADING("N/A")
+                fix_status = self.style.MIGRATE_HEADING(_("N/A"))
         else:
             if not self.options["fix_all"] and check.value not in self.options["fix"]:
                 # User didn't request this specific check.
@@ -262,55 +390,121 @@ class Command(BaseCommand):
             # Fixed?
             if fix_action is None:
                 if self.options["fix_all"]:
-                    fix_status = self.style.MIGRATE_HEADING("N/A")
+                    fix_status = self.style.MIGRATE_HEADING(_("N/A"))
                 else:
                     raise CommandError(
-                        f"Requested fixing unfixable - {check.value}: {check}"
+                        _("Requested fixing unfixable - {value}: {check}").format(
+                            value=check.value, check=check
+                        )
                     )
             elif queryset.exists():
-                fix_status = self.style.ERROR("No")  # until actually fixed below
+                fix_status = self.style.ERROR(_("No"))  # until actually fixed below
                 # Perform fix action
                 if fix_action == FixActions.DELETE_QUERYSET:
+                    graph_ids = set(
+                        models.GraphModel.objects.filter(
+                            cardmodel__nodegroup__in=queryset,
+                            source_identifier=None,
+                        ).values_list("pk", flat=True)
+                    )
                     with transaction.atomic():
                         queryset.delete()
-                    fix_status = self.style.SUCCESS("Yes")
+                    fix_status = self.style.SUCCESS(_("Yes"))
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
                 elif fix_action == FixActions.UPDATE_GRAPH_PUBLICATIONS:
+                    graph_ids = set(queryset.values_list("pk", flat=True))
                     call_command(
                         "graph",
                         "publish",
                         "--update",
                         "-g",
-                        ",".join(
-                            str(pk) for pk in queryset.values_list("pk", flat=True)
-                        ),
+                        ",".join(str(pk) for pk in graph_ids),
                         verbosity=self.options["verbosity"],
                         stdout=self.stdout,
                         stderr=self.stderr,
                     )
-                    fix_status = self.style.SUCCESS("Yes")
+                    fix_status = self.style.SUCCESS(_("Yes"))
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
                 elif fix_action == FixActions.DEDUPLICATE_WIDGETS:
+                    graph_ids = set(queryset.values_list("graph_id", flat=True))
                     problems_remain = deduplicate_widgets(
                         queryset.prefetch_related("nodegroup__cardmodel_set")
                     )
                     fix_status = (
-                        self.style.MIGRATE_HEADING("Partial")
+                        self.style.MIGRATE_HEADING(_("Partial"))
                         if problems_remain
-                        else self.style.SUCCESS("Yes")
+                        else self.style.SUCCESS(_("Yes"))
                     )
+                    if graph_ids:
+                        self._export_graphs(graph_ids)
+                elif fix_action == FixActions.BACKFILL_MISSING_WIDGETS:
+                    changes, skipped = backfill_missing_widgets(queryset)
+                    fix_status = (
+                        self.style.ERROR("No") if skipped else self.style.SUCCESS("Yes")
+                    )
+                    if skipped and self.options["verbosity"] > 0:
+                        self.stdout.write()
+                        self.stdout.write("\tCould not backfill:")
+                        for node, reason in skipped:
+                            self.stdout.write(f"\t  {node} ({reason})")
+                    if changes and self.options["verbosity"] > 0:
+                        self.stdout.write()
+                        self.stdout.write("\tBackfilled CXNxW records:")
+                        slugs = self._graph_slugs(changes)
+                        for graph_id, nodes_changed in sorted(
+                            changes.items(), key=lambda item: slugs[item[0]]
+                        ):
+                            self.stdout.write(
+                                f"\t  {slugs[graph_id]}: {len(nodes_changed)} node(s)"
+                            )
+                            if self.options["verbosity"] > 1:
+                                for alias, nodeid in nodes_changed:
+                                    self.stdout.write(f"\t    {alias} ({nodeid})")
+                        self.stdout.write()
+                    if changes:
+                        self._export_graphs(changes)
+                elif fix_action in _SORTORDER_FIX_ACTIONS:
+                    fix_fn, label = _SORTORDER_FIX_ACTIONS[fix_action]
+                    changes = fix_fn(queryset)
+                    fix_status = self.style.SUCCESS("Yes")
+                    if changes and self.options["verbosity"] > 0:
+                        self.stdout.write()
+                        self.stdout.write(f"\t{label}:")
+                        slugs = self._graph_slugs(changes)
+                        for graph_id, items_changed in sorted(
+                            changes.items(), key=lambda item: slugs[item[0]]
+                        ):
+                            self.stdout.write(
+                                f"\t  {slugs[graph_id]}: {len(items_changed)} item(s)"
+                            )
+                            if self.options["verbosity"] > 1:
+                                for name, item_id in items_changed:
+                                    self.stdout.write(f"\t    {name} ({item_id})")
+                        self.stdout.write()
+                    if changes:
+                        self._export_graphs(changes)
                 else:
                     raise NotImplementedError
             else:
                 # Nothing to do.
                 if self.options["fix_all"]:
-                    fix_status = self.style.MIGRATE_HEADING("N/A")
+                    fix_status = self.style.MIGRATE_HEADING(_("N/A"))
                 else:
-                    raise CommandError(f"Nothing to fix - {check.value}: {check}")
+                    raise CommandError(
+                        _("Nothing to fix - {value}: {check}").format(
+                            value=check.value, check=check
+                        )
+                    )
 
         # Print the report (after any requested fixes are made)
         if self.options["verbosity"] > 0:
             # len() works if the FixAction didn't inadvertently evaluate the qs.
             count = len(queryset)
-            result = self.style.ERROR("FAIL") if count else self.style.SUCCESS("PASS")
+            result = (
+                self.style.ERROR(_("FAIL")) if count else self.style.SUCCESS(_("PASS"))
+            )
             # Fix status takes two "columns" so add a tab
             self.stdout.write(
                 "\t".join(
@@ -337,10 +531,215 @@ class Command(BaseCommand):
                             else:
                                 self.stdout.write(f"\t{n}")
                         else:
-                            self.stdout.write("\t\t(truncated...)")
+                            self.stdout.write("\t\t" + _("(truncated...)"))
                             break
 
             self.stdout.write()
+
+
+def backfill_missing_widgets(nodes):
+    widget_by_datatype = {
+        dt.datatype: dt.defaultwidget
+        for dt in models.DDataType.objects.filter(
+            defaultwidget__isnull=False
+        ).select_related("defaultwidget")
+    }
+    graph_ids_to_republish: set[uuid.UUID] = set()
+    # graph_id → [(alias, nodeid)] for every record created
+    changes: dict[uuid.UUID, list[tuple[str, uuid.UUID]]] = {}
+    # (node, reason) for every node that could not be backfilled
+    skipped: list[tuple[models.Node, str]] = []
+    with transaction.atomic():
+        card_by_nodegroup = {
+            card.nodegroup_id: card
+            for card in models.CardModel.objects.filter(
+                nodegroup_id__in=nodes.values("nodegroup_id"),
+                source_identifier=None,
+            )
+        }
+        next_sortorder_by_card = {
+            card_id: (0 if max_so is None else max_so + 1)
+            for card_id, max_so in models.CardXNodeXWidget.objects.filter(
+                card__in=card_by_nodegroup.values()
+            )
+            .values("card_id")
+            .annotate(max_so=Max("sortorder"))
+            .values_list("card_id", "max_so")
+        }
+        # Promoting a draft would discard a backfill; leave these graphs alone.
+        graph_ids_with_drafts = set(
+            models.GraphModel.objects.filter(
+                source_identifier__isnull=False
+            ).values_list("source_identifier_id", flat=True)
+        )
+        # Iterate a clone so the caller's queryset is not cached.
+        for node in nodes.all():
+            if node.graph_id in graph_ids_with_drafts:
+                skipped.append((node, "graph has a draft"))
+                continue
+            card = card_by_nodegroup.get(node.nodegroup_id)
+            if not card:
+                skipped.append((node, "no card for nodegroup"))
+                continue
+            defaultwidget = widget_by_datatype.get(node.datatype)
+            if not defaultwidget:
+                skipped.append((node, "no default widget for datatype"))
+                continue
+
+            next_sortorder = next_sortorder_by_card.get(card.pk, 0)
+            # Keyed on node alone (matches the unique constraint) so an
+            # existing record is never overwritten.
+            _, created = models.CardXNodeXWidget.objects.get_or_create(
+                node=node,
+                defaults={
+                    "card": card,
+                    "widget_id": defaultwidget.pk,
+                    "config": defaultwidget.defaultconfig or {},
+                    "label": node.name,
+                    "sortorder": next_sortorder,
+                },
+            )
+            if created:
+                next_sortorder_by_card[card.pk] = next_sortorder + 1
+                graph_ids_to_republish.add(node.graph_id)
+                changes.setdefault(node.graph_id, []).append((node.alias, node.pk))
+
+        # Only refresh existing publications; never publish for the
+        # first time as a side effect of this fix.
+        for graph in models.Graph.objects.filter(
+            pk__in=graph_ids_to_republish,
+            source_identifier=None,
+            publication__isnull=False,
+        ):
+            graph.update_published_graphs(
+                notes="Backfilled missing card_x_node_x_widgets"
+            )
+
+    return changes, skipped
+
+
+def fix_card_sortorders(problem_cards):
+    """Assign 0-based sequential sortorders to source cards within sibling
+    groups that have NULL or duplicate sortorders.
+
+    Groups cards by (graph_id, parentnodegroup_id) and re-sequences using the
+    same sort key as graph serialization — (sortorder or 0, cardid) — so the
+    result matches the order users already see. Republishes affected graphs.
+    Returns {graph_id: [(card_name, card_id), ...]} for each updated card.
+    """
+
+    affected_pairs = set(
+        problem_cards.values_list("graph_id", "nodegroup__parentnodegroup_id")
+    )
+    affected_graph_ids = {pair[0] for pair in affected_pairs}
+    all_cards = list(
+        models.CardModel.objects.filter(
+            source_identifier=None,
+            graph_id__in=affected_graph_ids,
+        ).select_related("nodegroup")
+    )
+
+    groups: dict = defaultdict(list)
+    for card in all_cards:
+        key = (card.graph_id, card.nodegroup.parentnodegroup_id)
+        groups[key].append(card)
+
+    graph_ids_to_republish: set[uuid.UUID] = set()
+    changes: dict[uuid.UUID, list[tuple[str, uuid.UUID]]] = {}
+
+    with transaction.atomic():
+        for key, group in groups.items():
+            if key not in affected_pairs:
+                continue
+            sorted_group = sorted(
+                group,
+                key=lambda c: (c.sortorder or 0, str(c.cardid)),
+            )
+            db_updates = []
+            for new_so, card in enumerate(sorted_group):
+                if card.sortorder != new_so:
+                    card.sortorder = new_so
+                    db_updates.append(card)
+            if db_updates:
+                models.CardModel.objects.bulk_update(db_updates, ["sortorder"])
+                graph_id = key[0]
+                graph_ids_to_republish.add(graph_id)
+                for card in db_updates:
+                    changes.setdefault(graph_id, []).append(
+                        (str(card.name), card.cardid)
+                    )
+
+        for graph in models.Graph.objects.filter(
+            pk__in=graph_ids_to_republish,
+            source_identifier=None,
+        ):
+            graph.publish(notes="Fixed card sortorders")
+
+    return changes
+
+
+def fix_widget_sortorders(problem_widgets):
+    """Assign 0-based sequential sortorders to CXNxW records within cards
+    that have NULL or duplicate widget sortorders.
+
+    Groups widgets by card and re-sequences using the same sort key as graph
+    serialization — (sortorder or 0, pk) — so the result matches the order
+    users already see. Republishes affected graphs.
+    Returns {graph_id: [(node_name, widget_id), ...]} for each updated widget.
+    """
+
+    affected_card_ids = set(problem_widgets.values_list("card_id", flat=True))
+    all_widgets = list(
+        models.CardXNodeXWidget.objects.filter(
+            card_id__in=affected_card_ids,
+            card__source_identifier=None,
+        ).select_related("node")
+    )
+
+    card_groups: dict = defaultdict(list)
+    for widget in all_widgets:
+        card_groups[widget.card_id].append(widget)
+
+    graph_ids_to_republish: set[uuid.UUID] = set()
+    changes: dict[uuid.UUID, list[tuple[str, uuid.UUID]]] = {}
+
+    with transaction.atomic():
+        for card_widgets in card_groups.values():
+            sorted_widgets = sorted(
+                card_widgets,
+                key=lambda w: (w.sortorder or 0, str(w.pk)),
+            )
+            db_updates = []
+            for new_so, widget in enumerate(sorted_widgets):
+                if widget.sortorder != new_so:
+                    widget.sortorder = new_so
+                    db_updates.append(widget)
+            if db_updates:
+                models.CardXNodeXWidget.objects.bulk_update(db_updates, ["sortorder"])
+                for widget in db_updates:
+                    graph_id = widget.node.graph_id
+                    graph_ids_to_republish.add(graph_id)
+                    changes.setdefault(graph_id, []).append(
+                        (str(widget.node.name), widget.pk)
+                    )
+
+        for graph in models.Graph.objects.filter(
+            pk__in=graph_ids_to_republish,
+            source_identifier=None,
+        ):
+            graph.publish(notes="Fixed widget sortorders")
+
+    return changes
+
+
+# Maps FixActions to (function, log label) for sortorder-fixing actions.
+_SORTORDER_FIX_ACTIONS = {
+    FixActions.FIX_CARD_SORTORDERS: (fix_card_sortorders, "Fixed card sortorders"),
+    FixActions.FIX_WIDGET_SORTORDERS: (
+        fix_widget_sortorders,
+        "Fixed widget sortorders",
+    ),
+}
 
 
 def deduplicate_widgets(nodes):

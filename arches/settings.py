@@ -25,9 +25,15 @@ from arches.settings_utils import *
 
 try:
     from django.utils.translation import gettext_lazy as _
+
+    # Keep renderer settings as strings while making their labels extractable.
+    from django.utils.translation import gettext_noop as _noop
     from corsheaders.defaults import default_headers
 except ImportError:  # unable to import prior to installing requirements
-    pass
+
+    def _noop(message):
+        return message
+
 
 #########################################
 ###          STATIC SETTINGS          ###
@@ -152,6 +158,8 @@ MIN_FILE_SIZE_T0_GENERATE_THUMBNAIL = (
 PUBLIC_SERVER_ADDRESS = "http://localhost:8000/"
 
 KIBANA_URL = "http://localhost:5601/"
+# Groups allowed to use the Kibana proxy; superusers always allowed. Members get unrestricted read and write on the search index.
+KIBANA_PROXY_GROUPS = []
 KIBANA_CONFIG_BASEPATH = "kibana"  # must match Kibana config.yml setting (server.basePath) but without the leading slash,
 # also make sure to set server.rewriteBasePath: true
 USE_SEMANTIC_RESOURCE_RELATIONSHIPS = True
@@ -302,9 +310,9 @@ LANGUAGE_CODE = "en"
 # a list of language codes can be found here http://www.i18nguy.com/unicode/language-identifiers.html
 LANGUAGES = [
     # ("de", _("German")),
-    ("en", "English"),
+    ("en", _noop("English")),
     # ("en-gb", _("British English")),
-    # ("es", _("Spanish")),
+    # ("es", _noop("Spanish")),
     # ("ar", _("Arabic")),
 ]
 
@@ -886,8 +894,8 @@ with suppress(NameError):  # need to suppress i18n NameError for test runner
 RENDERERS = [
     {
         "name": "imagereader",
-        "title": "Image Reader",
-        "description": "Displays most image file types",
+        "title": _noop("Image Reader"),
+        "description": _noop("Displays most image file types"),
         "id": "5e05aa2e-5db0-4922-8938-b4d2b7919733",
         "iconclass": "fa fa-camera",
         "component": "views/components/cards/file-renderers/imagereader",
@@ -897,8 +905,8 @@ RENDERERS = [
     },
     {
         "name": "pdfreader",
-        "title": "PDF Reader",
-        "description": "Displays pdf files",
+        "title": _noop("PDF Reader"),
+        "description": _noop("Displays pdf files"),
         "id": "09dec059-1ee8-4fbd-85dd-c0ab0428aa94",
         "iconclass": "fa fa-file",
         "component": "views/components/cards/file-renderers/pdfreader",

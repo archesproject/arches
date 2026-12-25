@@ -85,7 +85,7 @@ ELASTICSEARCH_CUSTOM_INDEXES = [
     {
         'module': 'arches.extensions.controlled_lists.search_indexes.reference_index.ReferenceIndex',
         'name': REFERENCES_INDEX_NAME,
-        'should_update_asynchronously': True,
+        'should_update_asynchronously': False,
     },
 ]
 # Append your own custom indexes alongside it:
@@ -106,6 +106,8 @@ TERM_SEARCH_TYPES = list(TERM_SEARCH_TYPES) + [
 ]
 
 KIBANA_URL = "http://localhost:5601/"
+# Groups allowed to use the Kibana proxy (superusers always allowed)
+# KIBANA_PROXY_GROUPS = []
 KIBANA_CONFIG_BASEPATH = "kibana"  # must match Kibana config.yml setting (server.basePath) but without the leading slash,
 # also make sure to set server.rewriteBasePath: true
 

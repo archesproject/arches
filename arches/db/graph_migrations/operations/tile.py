@@ -6,6 +6,7 @@ import json
 
 from django.db.models import F, JSONField, Q
 from django.db.models.expressions import RawSQL
+from django.utils.translation import gettext as _
 
 from arches.app.models import models
 from arches.db.graph_migrations.operations.base import (
@@ -73,7 +74,9 @@ class AddNodeToTiles(_ChunkedTileOperation):
         return self._drop_key(schema_editor)
 
     def describe(self):
-        return f"Add node {self.nodeid} to tiles in nodegroup {self.nodegroup_id}"
+        return _("Add node {node} to tiles in nodegroup {nodegroup}").format(
+            node=self.nodeid, nodegroup=self.nodegroup_id
+        )
 
     @property
     def migration_name_fragment(self):
@@ -140,7 +143,9 @@ class RemoveNodeFromTiles(_ChunkedTileOperation):
         return 0
 
     def describe(self):
-        return f"Remove node {self.nodeid} from tiles in nodegroup {self.nodegroup_id}"
+        return _("Remove node {node} from tiles in nodegroup {nodegroup}").format(
+            node=self.nodeid, nodegroup=self.nodegroup_id
+        )
 
     @property
     def migration_name_fragment(self):
@@ -175,7 +180,9 @@ class DeleteTilesForNodeGroup(_ChunkedTileOperation):
         return 0
 
     def describe(self):
-        return f"Delete tiles for nodegroup {self.nodegroup_id}"
+        return _("Delete tiles for nodegroup {nodegroup}").format(
+            nodegroup=self.nodegroup_id
+        )
 
     @property
     def migration_name_fragment(self):
@@ -219,7 +226,9 @@ class DeleteMisparentedTiles(_ChunkedTileOperation):
         return 0
 
     def describe(self):
-        return f"Delete misparented tiles in nodegroup {self.nodegroup_id}"
+        return _("Delete misparented tiles in nodegroup {nodegroup}").format(
+            nodegroup=self.nodegroup_id
+        )
 
     @property
     def migration_name_fragment(self):

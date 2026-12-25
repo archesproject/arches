@@ -14,6 +14,7 @@ from arches.app.etl_modules.staging_to_tile import (
 from arches.app.models.models import (
     EditLog,
     File,
+    GraphModel,
     LoadEvent,
     LoadStaging,
     ResourceInstance,
@@ -138,6 +139,16 @@ class StagingToTileTests(ArchesTestCase):
             ResourceInstance.objects.filter(
                 resourceinstanceid=self.resource_id
             ).exists()
+        )
+
+    def test_new_resource_gets_graph_publication(self):
+        self._staging_record()
+        self._run()
+        self.assertEqual(
+            ResourceInstance.objects.get(
+                resourceinstanceid=self.resource_id
+            ).graph_publication_id,
+            GraphModel.objects.get(graphid=self.graph_id).publication_id,
         )
 
     def test_does_not_create_duplicate_resource_instance(self):

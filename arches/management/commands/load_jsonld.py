@@ -24,6 +24,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from arches.app.models import models as archesmodels
 from arches.app.models.resource import Resource
@@ -62,7 +63,7 @@ class Command(BaseCommand):
             default="data/",
             action="store",
             dest="source",
-            help="the directory in which the data files are to be found",
+            help=_("the directory in which the data files are to be found"),
         )
 
         parser.add_argument(
@@ -71,7 +72,9 @@ class Command(BaseCommand):
             default="ignore",
             action="store",
             dest="force",
-            help="if overwrite, overwrite records that exist; if ignore, then skip; if error, then halt",
+            help=_(
+                "if overwrite, overwrite records that exist; if ignore, then skip; if error, then halt"
+            ),
         )
 
         parser.add_argument(
@@ -80,7 +83,7 @@ class Command(BaseCommand):
             type=int,
             action="store",
             dest="toobig",
-            help="Do not attempt to load records > n kb",
+            help=_("Do not attempt to load records > n kb"),
         )
 
         parser.add_argument(
@@ -89,7 +92,7 @@ class Command(BaseCommand):
             default="",
             action="store",
             dest="model",
-            help="the name of the model path to load (eg auction_of_lot)",
+            help=_("the name of the model path to load (eg auction_of_lot)"),
         )
 
         parser.add_argument(
@@ -98,7 +101,9 @@ class Command(BaseCommand):
             default="",
             action="store",
             dest="block",
-            help="the name of the block in the model path to load (eg 00), or slice in the form this,total (eg 1,5)",
+            help=_(
+                "the name of the block in the model path to load (eg 00), or slice in the form this,total (eg 1,5)"
+            ),
         )
 
         parser.add_argument(
@@ -107,7 +112,9 @@ class Command(BaseCommand):
             default="",
             action="store",
             dest="default_timezone",
-            help="Sets the default timezone for data that does not contain a timezone.",
+            help=_(
+                "Sets the default timezone for data that does not contain a timezone."
+            ),
         )
 
         parser.add_argument(
@@ -116,7 +123,7 @@ class Command(BaseCommand):
             type=int,
             action="store",
             dest="max",
-            help="Maximum number of records to load per model",
+            help=_("Maximum number of records to load per model"),
         )
 
         parser.add_argument(
@@ -125,7 +132,7 @@ class Command(BaseCommand):
             action="store",
             type=int,
             dest="fast",
-            help="Use bulk_save to store n records at a time",
+            help=_("Use bulk_save to store n records at a time"),
         )
 
         parser.add_argument(
@@ -134,7 +141,7 @@ class Command(BaseCommand):
             default=False,
             action="store_true",
             dest="quiet",
-            help="Don't announce every record",
+            help=_("Don't announce every record"),
         )
 
         parser.add_argument(
@@ -143,7 +150,7 @@ class Command(BaseCommand):
             type=int,
             action="store",
             dest="skip",
-            help="Number of records to skip before starting to load",
+            help=_("Number of records to skip before starting to load"),
         )
 
         parser.add_argument(
@@ -151,7 +158,7 @@ class Command(BaseCommand):
             default="json",
             action="store",
             dest="suffix",
-            help="file suffix to load if not .json",
+            help=_("file suffix to load if not .json"),
         )
 
         parser.add_argument(
@@ -159,7 +166,7 @@ class Command(BaseCommand):
             default=False,
             action="store_true",
             dest="ignore_errors",
-            help="Log but do not terminate on errors",
+            help=_("Log but do not terminate on errors"),
         )
 
         parser.add_argument(
@@ -167,7 +174,9 @@ class Command(BaseCommand):
             default=False,
             action="store_true",
             dest="strip_search",
-            help="If a node is set to not be exposed to advanced search, then don't even index it",
+            help=_(
+                "If a node is set to not be exposed to advanced search, then don't even index it"
+            ),
         )
 
         parser.add_argument(
@@ -175,7 +184,9 @@ class Command(BaseCommand):
             default=False,
             action="store_true",
             dest="dry_run",
-            help="Neither save nor index resources, but run all validation with requested logging.",
+            help=_(
+                "Neither save nor index resources, but run all validation with requested logging."
+            ),
         )
 
         parser.add_argument(
@@ -183,38 +194,50 @@ class Command(BaseCommand):
             default=False,
             action="store_true",
             dest="use_storage",
-            help="Resolve filepaths against Django default_storage.",
+            help=_("Resolve filepaths against Django default_storage."),
         )
 
     def handle(self, *args, **options):
 
-        self.stdout.write("Starting JSON-LD load")
+        self.stdout.write(_("Starting JSON-LD load"))
         if options["model"]:
-            self.stdout.write(f"Only loading {options['model']}")
+            self.stdout.write(_("Only loading {value}").format(value=options["model"]))
         if options["block"]:
-            self.stdout.write(f"Only loading {options['block']}")
+            self.stdout.write(_("Only loading {value}").format(value=options["block"]))
         if options["force"] == "overwrite":
-            self.stdout.write("Overwriting existing records")
+            self.stdout.write(_("Overwriting existing records"))
         if options["toobig"]:
-            self.stdout.write(f"Not loading records > {options['toobig']}kb")
+            self.stdout.write(
+                _("Not loading records > {size}kb").format(size=options["toobig"])
+            )
         if options["quiet"]:
-            self.stdout.write("Only announcing timing data")
+            self.stdout.write(_("Only announcing timing data"))
         if options["default_timezone"]:
             self.stdout.write(
-                f"Setting default timezone to: {options['default_timezone']}"
+                _("Setting default timezone to: {timezone}").format(
+                    timezone=options["default_timezone"]
+                )
             )
         if options["verbosity"] > 1:
             self.stdout.write(
-                "Logging detailed error information: set log level to DEBUG to view messages"
+                _(
+                    "Logging detailed error information: set log level to DEBUG to view messages"
+                )
             )
             self.stdout.write(
-                "Verbosity level 2 will log based on the application's LOGGING settings in settings.py"
+                _(
+                    "Verbosity level 2 will log based on the application's LOGGING settings in settings.py"
+                )
             )
             self.stdout.write(
-                "Verbosity level 3 will include level 2 logging as well as logging to the console"
+                _(
+                    "Verbosity level 3 will include level 2 logging as well as logging to the console"
+                )
             )
             resp = input(
-                "Logging detailed information can slow down the import process.  Continue anyway? (y/n)"
+                _(
+                    "Logging detailed information can slow down the import process.  Continue anyway? (y/n)"
+                )
             )
 
             if "n" in resp.lower():
@@ -222,13 +245,17 @@ class Command(BaseCommand):
 
         if options["strip_search"] and not options["fast"]:
             self.stderr.write(
-                "ERROR: stripping fields not exposed to advanced search only works in fast mode"
+                _(
+                    "ERROR: stripping fields not exposed to advanced search only works in fast mode"
+                )
             )
             return
 
         if options["dry_run"]:
             self.stdout.write(
-                "Running in --dry-run mode. Validating only (no saving, no indexing)."
+                _(
+                    "Running in --dry-run mode. Validating only (no saving, no indexing)."
+                )
             )
 
         self.resources = []
@@ -259,7 +286,7 @@ class Command(BaseCommand):
                 models = os.listdir(source)
             models.sort()
             models = [m for m in models if m[0] not in ["_", "."]]
-        self.stdout.write(f"Found possible models: {models}")
+        self.stdout.write(_("Found possible models: {models}").format(models=models))
 
         # This is boilerplate for any use of get_documents_to_index()
         # Need to add issearchable for strip_search option
@@ -289,7 +316,7 @@ class Command(BaseCommand):
         loaded = 0
 
         for m in models:
-            self.stdout.write(f"Loading {m}")
+            self.stdout.write(_("Loading {model}").format(model=m))
             model_path = Path(source) / m
             graphid = graph_uuid_map.get(m, None)
             if not graphid:
@@ -300,7 +327,9 @@ class Command(BaseCommand):
                     ).pk
                 except:
                     self.stderr.write(
-                        f"Couldn't find a model definition for {m}; skipping"
+                        _(
+                            "Couldn't find a model definition for {model}; skipping"
+                        ).format(model=m)
                     )
                     continue
             # We have a good model, so build the pre-processed tree once
@@ -347,13 +376,17 @@ class Command(BaseCommand):
                         fn = block_path / f
                         # Check file size of record
                         if not options["quiet"]:
-                            self.stdout.write(f"About to import {fn}")
+                            self.stdout.write(
+                                _("About to import {file}").format(file=fn)
+                            )
                         if options["toobig"]:
                             sz = os.os.path.getsize(fn)
                             if sz > options["toobig"]:
                                 if not options["quiet"]:
                                     self.stdout.write(
-                                        f" ... Skipping due to size:  {sz} > {options['toobig']}"
+                                        _(
+                                            " ... Skipping due to size:  {size} > {limit}"
+                                        ).format(size=sz, limit=options["toobig"])
                                     )
                                 continue
                         uu = f.replace(f".{options['suffix']}", "")
@@ -397,17 +430,25 @@ class Command(BaseCommand):
                                 loaded_model += l
                             except Exception as e:
                                 self.stderr.write(
-                                    f"*** Failed to load {fn}:\n     {e}\n"
+                                    _(
+                                        "*** Failed to load {file}:\n     {error}\n"
+                                    ).format(file=fn, error=e)
                                 )
                                 if not options["ignore_errors"]:
                                     short_path_to_failing_file = f"{Path(m) / b / f}"
                                     e.add_note(short_path_to_failing_file)
                                     raise
                         else:
-                            self.stdout.write(" ... skipped due to bad data :(")
+                            self.stdout.write(_(" ... skipped due to bad data :("))
                         if not seen % 100:
                             self.stdout.write(
-                                f" ... seen {seen} / loaded {loaded} in {time.time()-start}"
+                                _(
+                                    " ... seen {seen} / loaded {loaded} in {elapsed}"
+                                ).format(
+                                    seen=seen,
+                                    loaded=loaded,
+                                    elapsed=time.time() - start,
+                                )
                             )
             except StopIteration as e:
                 break
@@ -419,7 +460,9 @@ class Command(BaseCommand):
             self.index_resources(options["strip_search"])
             self.resources = []
         self.stdout.write(
-            f"Total Time: seen {seen} / loaded {loaded} in {time.time()-start} seconds"
+            _("Total Time: seen {seen} / loaded {loaded} in {elapsed} seconds").format(
+                seen=seen, loaded=loaded, elapsed=time.time() - start
+            )
         )
 
     def fast_import_resource(
@@ -437,11 +480,13 @@ class Command(BaseCommand):
             resource_instance = Resource.objects.get(pk=resourceid)
             if reload == "ignore":
                 if not quiet:
-                    self.stdout.write(f" ... already loaded")
+                    self.stdout.write(_(" ... already loaded"))
                 return 0
             elif reload == "error":
                 self.stderr.write(
-                    f"*** Record exists for {resourceid}, and -ow is error"
+                    _("*** Record exists for {resourceid}, and -ow is error").format(
+                        resourceid=resourceid
+                    )
                 )
                 raise FileExistsError(resourceid)
             elif not dry_run:
@@ -453,7 +498,11 @@ class Command(BaseCommand):
             self.reader.read_resource(data, resourceid=resourceid, graphid=graphid)
             self.resources.extend(self.reader.resources)
         except:
-            self.stderr.write(f"Exception raised while reading {resourceid}...")
+            self.stderr.write(
+                _("Exception raised while reading {resourceid}...").format(
+                    resourceid=resourceid
+                )
+            )
             raise
         if not dry_run and len(self.resources) >= n:
             self.save_resources()
@@ -469,11 +518,13 @@ class Command(BaseCommand):
                 resource_instance = Resource.objects.get(pk=resourceid)
                 if reload == "ignore":
                     if not quiet:
-                        self.stdout.write(f" ... already loaded")
+                        self.stdout.write(_(" ... already loaded"))
                     return 0
                 elif reload == "error":
                     self.stdout.write(
-                        f"*** Record exists for {resourceid}, and -ow is error"
+                        _(
+                            "*** Record exists for {resourceid}, and -ow is error"
+                        ).format(resourceid=resourceid)
                     )
                     raise FileExistsError(resourceid)
                 else:
@@ -489,7 +540,9 @@ class Command(BaseCommand):
                 for resource in self.reader.resources:
                     resource.save(request=None)
             except archesmodels.ResourceInstance.DoesNotExist:
-                self.stderr.write(f"*** Could not find model: {graphid}")
+                self.stderr.write(
+                    _("*** Could not find model: {graphid}").format(graphid=graphid)
+                )
                 return 0
             except Exception as e:
                 raise
@@ -505,6 +558,7 @@ class Command(BaseCommand):
                 resource.resource_instance_lifecycle_state = (
                     resource.get_initial_resource_instance_lifecycle_state()
                 )
+            resource.graph_publication_id = resource.graph.publication_id
 
         Resource.objects.bulk_create(self.resources)
         TileModel.objects.bulk_create(tiles)

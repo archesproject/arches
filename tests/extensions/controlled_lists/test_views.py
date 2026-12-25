@@ -153,7 +153,21 @@ class ListTests(TestCase):
         admin = User.objects.get(username="admin")
         cls.graph.publish(user=admin)
 
-        cls.nodegroup = NodeGroup.objects.get(pk="20000000-0000-0000-0000-100000000000")
+        grouping_node = Node(
+            pk=uuid.UUID("a3c5b7d3-ef2c-4f8b-afd5-f8d4636b8830"),
+            graph=cls.draft_graph,
+            name="Nodegroup root",
+            datatype="semantic",
+            istopnode=False,
+        )
+        cls.nodegroup = NodeGroup.objects.create(
+            pk=grouping_node.pk,
+            grouping_node=grouping_node,
+            cardinality="n",
+        )
+        grouping_node.nodegroup = cls.nodegroup
+        grouping_node.save()
+
         cls.node_using_list1 = Node(
             pk=uuid.UUID("a3c5b7d3-ef2c-4f8b-afd5-f8d4636b8834"),
             graph=cls.draft_graph,

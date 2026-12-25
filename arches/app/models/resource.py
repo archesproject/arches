@@ -361,6 +361,11 @@ class Resource(models.ResourceInstance):
 
         for resource in resources:
             resource.tiles = resource.get_flattened_tiles()
+            resource.graph_publication_id = resource.graph.publication_id
+            if not resource.resource_instance_lifecycle_state_id:
+                resource.resource_instance_lifecycle_state = (
+                    resource.get_initial_resource_instance_lifecycle_state()
+                )
             tiles.extend(resource.tiles)
 
         # need to save the models first before getting the documents for index
@@ -444,7 +449,13 @@ class Resource(models.ResourceInstance):
                 se.index_data("terms", body=term["_source"], id=term["_id"])
 
             if len(settings.ELASTICSEARCH_CUSTOM_INDEXES) > 0:
-                celery_worker_running = task_management.check_if_celery_available()
+                celery_worker_running = (
+                    any(
+                        index.get("should_update_asynchronously")
+                        for index in settings.ELASTICSEARCH_CUSTOM_INDEXES
+                    )
+                    and task_management.check_if_celery_available()
+                )
 
                 for index in settings.ELASTICSEARCH_CUSTOM_INDEXES:
                     if celery_worker_running and index.get(

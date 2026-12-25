@@ -20,6 +20,7 @@ from django.core.management.base import BaseCommand
 from arches.app.models.graph import Graph
 from django.contrib.auth.models import User
 from django.db import connection, transaction
+from django.utils.translation import gettext as _
 
 
 class Command(BaseCommand):
@@ -30,13 +31,13 @@ class Command(BaseCommand):
             "operation",
             nargs="?",
             choices=["publish", "create_draft_graphs"],
-            help="""
+            help=_("""
             Operation Type
                 'publish' publishes resource models indicated using the --graphs arg.
                 'create_draft_graphs' creates an draft_graph for resource models indicated using the --graphs arg.
 
                 Operations apply to all resource models if a --graphs value is not provided,
-            """,
+            """),
         )
         parser.add_argument(
             "-g",
@@ -44,7 +45,9 @@ class Command(BaseCommand):
             action="store",
             dest="graphs",
             default=False,
-            help="A comma separated list of graphids to which an operation will be applied.",
+            help=_(
+                "A comma separated list of graphids to which an operation will be applied."
+            ),
         )
         parser.add_argument(
             "-u",
@@ -52,20 +55,24 @@ class Command(BaseCommand):
             action="store",
             dest="username",
             default="admin",
-            help="A username required for the publication of graphs.",
+            help=_("A username required for the publication of graphs."),
         )
         parser.add_argument(
             "--update",
             action="store_true",
             dest="update",
-            help="This will update PublishedGraph instances without creating a new GraphPublication.",
+            help=_(
+                "This will update PublishedGraph instances without creating a new GraphPublication."
+            ),
         )
         parser.add_argument(
             "-ui",
             "--update_instances",
             action="store_true",
             dest="update_instances",
-            help="Do you want to assign new graph publication ids to all corresponding resource instances?",
+            help=_(
+                "Do you want to assign new graph publication ids to all corresponding resource instances?"
+            ),
         )
 
     def handle(self, *args, **options):
@@ -90,34 +97,37 @@ class Command(BaseCommand):
             self.create_draft_graphs()
 
     def create_draft_graphs(self):
-        print("\nBEGIN Create draft_graphs...")
+        print(_("\nBEGIN Create draft_graphs..."))
 
         with transaction.atomic():
             for graph in self.graphs:
                 if graph.source_identifier_id:
                     print(
-                        "Graph %s already has a draft_graph. Skipping..." % graph.name
+                        _("Graph {} already has a draft_graph. Skipping...").format(
+                            graph.name
+                        )
                     )
                     continue
 
-                print("\nCreating draft_graph for %s..." % graph.name)
+                print(_("\nCreating draft_graph for {}...").format(graph.name))
                 graph.create_draft_graph()
 
                 print(
-                    "%s has been updated! Creating a new publication for %s."
-                    % (graph.name, graph.name)
+                    _("{} has been updated! Creating a new publication for {}.").format(
+                        graph.name, graph.name
+                    )
                 )
                 graph.publish()
 
-            print("\nEND Create draft_graphs. Success!")
+            print(_("\nEND Create draft_graphs. Success!"))
 
     def publish(self, username):
         user = User.objects.get(username=username)
 
         if self.update:
-            print("\nUpdating Publications...")
+            print(_("\nUpdating Publications..."))
         else:
-            print("\nPublishing ...")
+            print(_("\nPublishing ..."))
 
         graphids = []
         for graph in self.graphs:

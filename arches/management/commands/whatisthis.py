@@ -1,18 +1,21 @@
 import uuid
 
 from django.core.management.base import BaseCommand
+from django.utils.translation import gettext as _, ngettext
 import django.apps
 
 
 class Command(BaseCommand):
 
-    help = (
-        "finds any arches objects whose primary key is the input uuid and"
-        "returns these objects in the form of a list."
-    )
+    @property
+    def help(self):
+        return _(
+            "finds any arches objects whose primary key is the input uuid and"
+            "returns these objects in the form of a list."
+        )
 
     def add_arguments(self, parser):
-        parser.add_argument("uuid", help="input the uuid string to find")
+        parser.add_argument("uuid", help=_("input the uuid string to find"))
 
     def handle(self, *args, **options):
         self.find_uuid(options["uuid"])
@@ -23,7 +26,7 @@ class Command(BaseCommand):
         try:
             val = uuid.UUID(in_uuid, version=4)
         except ValueError:
-            self.stdout.write("  -- this is not a valid uuid")
+            self.stdout.write(_("  -- this is not a valid uuid"))
             return False
 
         ## search all models and see if the UUID matches an existing object
@@ -41,16 +44,18 @@ class Command(BaseCommand):
         ## return False if nothing was found
         if not objs:
             self.stdout.write(
-                "  -- this uuid doesn't match any objects in your database"
+                _("  -- this uuid doesn't match any objects in your database")
             )
             return False
 
         ## print summary of found objects
         self.stdout.write(80 * "=")
         self.stdout.write(
-            "This UUID is the primary key for {} object{}:".format(
-                len(objs), "s" if len(objs) > 1 else ""
-            )
+            ngettext(
+                "This UUID is the primary key for {count} object:",
+                "This UUID is the primary key for {count} objects:",
+                len(objs),
+            ).format(count=len(objs))
         )
         for o in objs:
             self.stdout.write(80 * "-")

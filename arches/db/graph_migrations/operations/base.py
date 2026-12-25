@@ -8,6 +8,7 @@ import inspect
 
 from django.db.migrations.operations.base import Operation
 from django.utils.inspect import get_func_args
+from django.utils.translation import gettext as _
 
 from arches.db.graph_migrations.state import collection_for, fields_for
 
@@ -131,7 +132,9 @@ class _AlterRowOperation(GraphOperation):
 
     def describe(self):
         changed = ", ".join(sorted(self.changes))
-        return f"Alter {self.verbose_name} {self._pk} ({changed})"
+        return _("Alter {kind} {pk} ({changed})").format(
+            kind=_(str(self.verbose_name)), pk=self._pk, changed=changed
+        )
 
     @property
     def migration_name_fragment(self):
@@ -180,9 +183,13 @@ class _RowOperation(GraphOperation):
                 missing_required.append(name)
         if missing_required:
             raise ValueError(
-                f"{type(self).__name__} is missing required field(s) "
-                f"{', '.join(sorted(missing_required))} for "
-                f"{self.model.__name__}. Supply them in fields."
+                _(
+                    "{operation} is missing required field(s) {fields} for {model}. Supply them in fields."
+                ).format(
+                    operation=type(self).__name__,
+                    fields=", ".join(sorted(missing_required)),
+                    model=self.model.__name__,
+                )
             )
         return completed
 
@@ -221,7 +228,9 @@ class _CreateRowOperation(_RowOperation):
     reversible = True
 
     def describe(self):
-        return f"Create {self.verbose_name} {self._label} on graph {self.graphid}"
+        return _("Create {kind} {label} on graph {graph}").format(
+            kind=_(str(self.verbose_name)), label=self._label, graph=self.graphid
+        )
 
     @property
     def migration_name_fragment(self):
@@ -259,7 +268,9 @@ class _DeleteRowOperation(_RowOperation):
         self._create_row(schema_editor)
 
     def describe(self):
-        return f"Delete {self.verbose_name} {self._pk} from graph {self.graphid}"
+        return _("Delete {kind} {pk} from graph {graph}").format(
+            kind=_(str(self.verbose_name)), pk=self._pk, graph=self.graphid
+        )
 
     @property
     def migration_name_fragment(self):

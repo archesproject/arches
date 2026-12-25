@@ -4,10 +4,10 @@
 <div class="etl-manager-container">
     <div class="etl-manager-tab-container">
         <div class="etl-manager-tabs" style="height: 50px;">
-            <div class="etl-manager-tab" data-bind="click: function(){activeTab('start')}, css: {active: activeTab() === 'start', 'disabled': false}, text: 'Start'"></div>
-            <div class="etl-manager-tab" data-bind="click: function(){activeTab('details')}, css: {active: activeTab() === 'details', 'disabled': !selectedModule()}, text: 'Task Details'"></div>
-            <div class="etl-manager-tab" data-bind="click: function(){activeTab('import');}, css: {active: activeTab() === 'import', 'disabled': false}, text: 'Task Status'"></div>
-            <div class="etl-manager-tab" data-bind="click: function(){activeTab('export')}, css: {active: activeTab() === 'export', 'disabled': true}, text: 'Templates'"></div>
+            <div class="etl-manager-tab" data-bind="click: function(){activeTab('start')}, css: {active: activeTab() === 'start', 'disabled': false}">{% trans "Start" %}</div>
+            <div class="etl-manager-tab" data-bind="click: function(){activeTab('details')}, css: {active: activeTab() === 'details', 'disabled': !selectedModule()}">{% trans "Task Details" %}</div>
+            <div class="etl-manager-tab" data-bind="click: function(){activeTab('import');}, css: {active: activeTab() === 'import', 'disabled': false}">{% trans "Task Status" %}</div>
+            <div class="etl-manager-tab" data-bind="click: function(){activeTab('export')}, css: {active: activeTab() === 'export', 'disabled': true}">{% trans "Templates" %}</div>
         </div>
     </div>
     <div data-bind="if: activeTab() === 'start'">

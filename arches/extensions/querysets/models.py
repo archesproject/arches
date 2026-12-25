@@ -744,8 +744,10 @@ class TileTree(TileModel, AliasedDataMixin):
         """
         if not isinstance(tile_dict, Mapping):
             raise TypeError(
-                f'Expected a mapping, got: "{tile_dict}". '
-                "Did you mistakenly provide node data directly under a nodegroup alias?"
+                _(
+                    'Expected a mapping, got: "{tile_dict}". '
+                    "Did you mistakenly provide node data directly under a nodegroup alias?"
+                ).format(tile_dict=tile_dict)
             )
         attrs = {**tile_dict}
         if (tile_id := attrs.pop("tileid", None)) and isinstance(tile_id, str):
@@ -830,7 +832,7 @@ class TileTree(TileModel, AliasedDataMixin):
         the new tile's aliased_data.
         """
         if not nodegroup and not nodegroup_alias:
-            raise ValueError("nodegroup or nodegroup_alias is required.")
+            raise ValueError(_("nodegroup or nodegroup_alias is required."))
         nodegroup, nodegroup_alias = cls.find_nodegroup_and_alias_from_alias_or_pk(
             nodegroup_alias,
             pk=nodegroup.pk if nodegroup else None,
@@ -1055,7 +1057,9 @@ class TileTree(TileModel, AliasedDataMixin):
         # tile.data against their provisional values rather than the authoritative
         # data.
         user = user or getattr(self._request, "user", None)
-        provisional_data = get_provisional_edits_for_user(original_tile, user)
+        provisional_data = get_provisional_edits_for_user(
+            original_tile, user, resource=self.resourceinstance
+        )
         existing_data = provisional_data or original_tile["data"]
 
         for node in self.nodegroup.node_set.all():

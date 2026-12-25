@@ -64,7 +64,9 @@ class TileTreeOperation:
             not self.partial and self.request.method == "PATCH"
         ):
             raise ValueError(
-                f"Expected partial={not self.partial} for {self.request.method} request."
+                _("Expected partial={partial} for {method} request.").format(
+                    partial=not self.partial, method=self.request.method
+                )
             )
 
         if isinstance(entry, TileModel):

@@ -1,3 +1,4 @@
+import copy
 import importlib
 import os
 import logging
@@ -7,7 +8,7 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.core import management
 from django.core.exceptions import ObjectDoesNotExist
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import F, Q
 from django.http import HttpRequest
 from django.utils import timezone
@@ -99,10 +100,8 @@ def export_search_results(self, userid, request_values, format, report_link):
 
     context = return_message_context(
         greeting=_(
-            "Hello,\nYour request to download a set of search results is now ready. You have until {} to access this download, after which time it'll be deleted.".format(
-                formatted_expiration_date
-            )
-        ),
+            "Hello,\nYour request to download a set of search results is now ready. You have until {} to access this download, after which time it'll be deleted."
+        ).format(formatted_expiration_date),
         closing_text=_("Thank you"),
         email=email,
         additional_context={
@@ -119,10 +118,8 @@ def export_search_results(self, userid, request_values, format, report_link):
     return {
         "taskid": self.request.id,
         "msg": _(
-            "Your search '{}' is ready for download. You have until {} to access this file, after which we'll automatically remove it.".format(
-                export_name, formatted_expiration_date
-            )
-        ),
+            "Your search '{}' is ready for download. You have until {} to access this file, after which we'll automatically remove it."
+        ).format(export_name, formatted_expiration_date),
         "notiftype_name": "Search Export Download Ready",
         "context": context,
     }
@@ -231,7 +228,7 @@ def log_error(request, exc, traceback, msg=None):
             msg = task_obj.status + ": " + task_obj.name
         notify_completion(msg, task_obj.user)
     except ObjectDoesNotExist:
-        print("No such UserXTask record exists. Notification aborted.")
+        print(_("No such UserXTask record exists. Notification aborted."))
 
 
 @shared_task
@@ -239,7 +236,9 @@ def on_chord_error(request, exc, traceback):
     logger = logging.getLogger(__name__)
     logger.warning(exc)
     logger.warning(traceback)
-    msg = f"Package Load erred on import_business_data. Exception: {exc}. See logs for details."
+    msg = _(
+        "Package Load erred on import_business_data. Exception: {error}. See logs for details."
+    ).format(error=exc)
     user = User.objects.get(id=1)
     notify_completion(msg, user)
 
@@ -708,8 +707,10 @@ def reverse_etl_load(loadid):
 
 @shared_task
 def update_resource_instance_data_based_on_graph_diff(
-    initial_graph, updated_graph, user_id
+    publication_id, user_id, from_publication_id=None
 ):
+    from arches.app.models.system_settings import settings
+
     logger = logging.getLogger(__name__)
     user = User.objects.get(id=user_id)
 
@@ -720,101 +721,165 @@ def update_resource_instance_data_based_on_graph_diff(
     )
 
     try:
-        # delete tiles whose nodegroups are no longer in the updated graph
-        updated_nodegroup_ids = {
-            nodegroup["nodegroupid"] for nodegroup in updated_graph["nodegroups"]
-        }
-        orphaned_nodegroup_ids = {
-            nodegroup["nodegroupid"]
-            for nodegroup in initial_graph["nodegroups"]
-            if nodegroup["nodegroupid"] not in updated_nodegroup_ids
-        }
-        models.TileModel.objects.filter(
-            nodegroup_id__in=orphaned_nodegroup_ids,
-            resourceinstance__graph_publication_id=initial_graph["publication_id"],
-        ).delete()
+        updated_graph = models.PublishedGraph.objects.get(
+            publication_id=publication_id, language=settings.LANGUAGE_CODE
+        ).serialized_graph
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_lock(hashtext(%s))", [updated_graph["graphid"]]
+            )
+        try:
+            if not models.GraphModel.objects.filter(
+                pk=updated_graph["graphid"], publication_id=publication_id
+            ).exists():
+                notify_completion(
+                    _(
+                        "Resource data was not updated because the graph has a newer version. Update the resources from Model History."
+                    ),
+                    user,
+                )
+                return
 
-        # delete tiles whose parent tile's nodegroup_id does not match the expected parent nodegroup_id
-        models.TileModel.objects.filter(
-            parenttile__isnull=False,
-            resourceinstance__graph_publication_id=initial_graph["publication_id"],
-        ).filter(
-            ~Q(parenttile__nodegroup_id=F("nodegroup__parentnodegroup_id"))
-        ).delete()
+            outdated_resource_instances = models.ResourceInstance.objects.filter(
+                Q(graph_publication__graph_id=updated_graph["graphid"])
+                | Q(graph_publication__isnull=True),
+                graph_id=updated_graph["graphid"],
+            ).exclude(graph_publication_id=publication_id)
+            if from_publication_id:
+                outdated_resource_instances = outdated_resource_instances.filter(
+                    graph_publication_id=from_publication_id
+                )
+            resource_instance_count = outdated_resource_instances.count()
+            initial_graphs = {
+                initial_publication_id: models.PublishedGraph.objects.get(
+                    publication_id=initial_publication_id,
+                    language=settings.LANGUAGE_CODE,
+                ).serialized_graph
+                for initial_publication_id in outdated_resource_instances.filter(
+                    graph_publication__isnull=False
+                )
+                .values_list("graph_publication_id", flat=True)
+                .distinct()
+            }
+            if outdated_resource_instances.filter(
+                graph_publication__isnull=True
+            ).exists():
+                initial_graphs[None] = updated_graph
 
-        # delete relationships and geometries of nodes that moved to a different nodegroup
-        initial_node_ids_to_nodegroup_ids = {
-            node["nodeid"]: node["nodegroup_id"] for node in initial_graph["nodes"]
-        }
-        moved_node_ids = [
-            node["nodeid"]
-            for node in updated_graph["nodes"]
-            if node["nodeid"] in initial_node_ids_to_nodegroup_ids
-            and node["nodegroup_id"]
-            != initial_node_ids_to_nodegroup_ids[node["nodeid"]]
-        ]
-        for dependent_model in (models.ResourceXResource, models.GeoJSONGeometry):
-            dependent_model.objects.filter(
-                node_id__in=moved_node_ids,
-                tile__resourceinstance__graph_publication_id=initial_graph[
-                    "publication_id"
-                ],
-            ).delete()
-
-        # add/remove nodes and change default values
-        resource_instances = models.ResourceInstance.objects.filter(
-            graph_publication_id=initial_graph["publication_id"]
-        )
-        resource_instance_count = resource_instances.count()
-
-        initial_node_ids_to_default_values = {
-            node["nodeid"]: (node.get("config") or {}).get("defaultValue")
-            for node in initial_graph["nodes"]
-        }
-
-        updated_node_ids_to_default_values = {
-            node["nodeid"]: (node.get("config") or {}).get("defaultValue")
-            for node in updated_graph["nodes"]
-        }
-
-        for tile in models.TileModel.objects.filter(
-            resourceinstance__in=resource_instances
-        ):
-            updated_node_ids = [
-                node["nodeid"]
+            updated_nodegroup_ids = {
+                nodegroup["nodegroupid"] for nodegroup in updated_graph["nodegroups"]
+            }
+            updated_node_ids_to_default_values = {
+                node["nodeid"]: (node.get("config") or {}).get("defaultValue")
                 for node in updated_graph["nodes"]
-                if node["nodegroup_id"] == str(tile.nodegroup_id)
-            ]
+            }
 
-            # delete nodes not in updated graph
-            for node_id in list(tile.data.keys()):
-                if node_id not in updated_node_ids:
-                    del tile.data[node_id]
+            for initial_publication_id, initial_graph in initial_graphs.items():
+                resource_instances = models.ResourceInstance.objects.filter(
+                    graph_id=updated_graph["graphid"],
+                    graph_publication_id=initial_publication_id,
+                )
 
-            # add nodes that only exist in updated graph
-            # or update nodes default value if changed
-            for node_id in updated_node_ids:
-                initial_default_value = initial_node_ids_to_default_values.get(node_id)
+                initial_node_ids_to_default_values = {
+                    node["nodeid"]: (node.get("config") or {}).get("defaultValue")
+                    for node in initial_graph["nodes"]
+                }
+                initial_node_ids_to_nodegroup_ids = {
+                    node["nodeid"]: node["nodegroup_id"]
+                    for node in initial_graph["nodes"]
+                }
+                moved_node_ids = [
+                    node["nodeid"]
+                    for node in updated_graph["nodes"]
+                    if node["nodeid"] in initial_node_ids_to_nodegroup_ids
+                    and node["nodegroup_id"]
+                    != initial_node_ids_to_nodegroup_ids[node["nodeid"]]
+                ]
 
-                if (
-                    node_id not in tile.data.keys()
-                    or tile.data[node_id] == initial_default_value
-                ):
-                    tile.data[node_id] = updated_node_ids_to_default_values.get(node_id)
+                with transaction.atomic():
+                    # delete tiles whose nodegroups are not in the updated graph
+                    models.TileModel.objects.filter(
+                        resourceinstance__in=resource_instances
+                    ).exclude(nodegroup_id__in=updated_nodegroup_ids).delete()
 
-            tile.save()
+                    # delete tiles whose parent tile's nodegroup_id does not match the expected parent nodegroup_id
+                    models.TileModel.objects.filter(
+                        parenttile__isnull=False,
+                        resourceinstance__in=resource_instances,
+                    ).filter(
+                        ~Q(parenttile__nodegroup_id=F("nodegroup__parentnodegroup_id"))
+                    ).delete()
 
-        # update resource_instance publication_id
-        for resource_instance in resource_instances:
-            resource_instance.graph_publication_id = updated_graph["publication_id"]
-            resource_instance.save()
+                    # delete relationships and geometries of nodes that moved to a different nodegroup
+                    for dependent_model in (
+                        models.ResourceXResource,
+                        models.GeoJSONGeometry,
+                    ):
+                        dependent_model.objects.filter(
+                            node_id__in=moved_node_ids,
+                            tile__resourceinstance__in=resource_instances,
+                        ).delete()
+
+                    # add/remove nodes and change default values
+                    for tile in models.TileModel.objects.filter(
+                        resourceinstance__in=resource_instances
+                    ).iterator():
+                        original_data = dict(tile.data)
+                        original_provisional_edits = copy.deepcopy(
+                            tile.provisionaledits
+                        )
+                        updated_node_ids = [
+                            node["nodeid"]
+                            for node in updated_graph["nodes"]
+                            if node["nodegroup_id"] == str(tile.nodegroup_id)
+                            and node["datatype"] != "semantic"
+                        ]
+
+                        # delete nodes not in updated graph
+                        for node_id in list(tile.data.keys()):
+                            if node_id not in updated_node_ids:
+                                del tile.data[node_id]
+                        for provisional_edit in (tile.provisionaledits or {}).values():
+                            provisional_edit["value"] = {
+                                node_id: value
+                                for node_id, value in provisional_edit["value"].items()
+                                if node_id in updated_node_ids
+                            }
+
+                        # add nodes that only exist in updated graph
+                        # or update nodes default value if changed
+                        for node_id in updated_node_ids:
+                            initial_default_value = (
+                                initial_node_ids_to_default_values.get(node_id)
+                            )
+
+                            if (
+                                node_id not in tile.data.keys()
+                                or tile.data[node_id] == initial_default_value
+                            ):
+                                tile.data[node_id] = (
+                                    updated_node_ids_to_default_values.get(node_id)
+                                )
+
+                        if (
+                            tile.data != original_data
+                            or tile.provisionaledits != original_provisional_edits
+                        ):
+                            tile.save()
+
+                    # update resource_instance publication_id
+                    resource_instances.update(graph_publication_id=publication_id)
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT pg_advisory_unlock(hashtext(%s))",
+                    [updated_graph["graphid"]],
+                )
 
         notify_completion(
             _(
-                "Business has been updated in concurrence with publishing the latest model. {} Resource Instances updated.".format(
-                    resource_instance_count
-                )
-            ),
+                "Resource data has been updated to the current version of the graph. {} Resource Instances updated. Reindex this resource model so search results reflect the changes."
+            ).format(resource_instance_count),
             user,
         )
 

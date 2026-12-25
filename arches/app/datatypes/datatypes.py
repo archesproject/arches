@@ -164,7 +164,9 @@ class StringDataType(BaseDataType):
                     }
                 except models.Language.DoesNotExist:
                     ValueError(
-                        "Language does not exist in Language table - cannot create string."
+                        _(
+                            "Language does not exist in Language table - cannot create string."
+                        )
                     )
             else:
                 incoming_value = {
@@ -1242,10 +1244,8 @@ class FileListDataType(BaseDataType):
 
             if value is not None and limit is not None and len(value) > limit:
                 message = _(
-                    "This node has a limit of {0} files. Please reduce files.".format(
-                        limit
-                    )
-                )
+                    "This node has a limit of {0} files. Please reduce files."
+                ).format(limit)
                 title = _("Exceeded Maximum Number of Files")
                 errors.append({"type": "ERROR", "message": message, "title": title})
 
@@ -1254,10 +1254,8 @@ class FileListDataType(BaseDataType):
                 for v in value:
                     if v["size"] > max_size:
                         message = _(
-                            "This node has a file-size limit of {0}. Please reduce file size or contact your sysadmin.".format(
-                                formatted_max_size
-                            )
-                        )
+                            "This node has a file-size limit of {0}. Please reduce file size or contact your sysadmin."
+                        ).format(formatted_max_size)
                         title = _("Exceed File Size Limit")
                         errors.append(
                             {"type": "ERROR", "message": message, "title": title}
@@ -1265,10 +1263,8 @@ class FileListDataType(BaseDataType):
             if path:
                 for file in value:
                     if not default_storage.exists(os.path.join(path, file["name"])):
-                        message = _(
-                            'The file "{0}" does not exist in "{1}"'.format(
-                                file["name"], path
-                            )
+                        message = _('The file "{0}" does not exist in "{1}"').format(
+                            file["name"], path
                         )
                         title = _("File Not Found")
                         errors.append(
@@ -1276,7 +1272,7 @@ class FileListDataType(BaseDataType):
                         )
         except Exception as e:
             dt = self.datatype_model.datatype
-            message = _("datatype: {0}, value: {1} - {2} .".format(dt, value, e))
+            message = _("datatype: {0}, value: {1} - {2} .").format(dt, value, e)
             title = _("Unexpected File Error")
             errors.append({"type": "ERROR", "message": message, "title": title})
         return errors
@@ -1804,10 +1800,8 @@ class BaseDomainDataType(BaseDataType):
             if option["id"] == option_id:
                 return get_localized_value(option["text"], return_lang=return_lang)
         raise Exception(
-            _(
-                "No domain option found for option id {0}, in node config: {1}".format(
-                    option_id, node.config["options"]
-                )
+            _("No domain option found for option id {0}, in node config: {1}").format(
+                option_id, node.config["options"]
             )
         )
 
@@ -2294,17 +2288,13 @@ class ResourceInstanceDataType(BaseDataType):
                                     raise ObjectDoesNotExist()
                         except ObjectDoesNotExist:
                             message = _(
-                                "The related resource with id '{0}' is not in the system.".format(
-                                    resourceid
-                                )
-                            )
+                                "The related resource with id '{0}' is not in the system."
+                            ).format(resourceid)
                             errors.append({"type": "ERROR", "message": message})
                 except (ValueError, TypeError):
                     message = _(
-                        "The related resource with id '{0}' is not a valid uuid.".format(
-                            str(value)
-                        )
-                    )
+                        "The related resource with id '{0}' is not a valid uuid."
+                    ).format(str(value))
                     title = _("Invalid Resource Instance Datatype")
                     error_message = self.create_error_message(
                         value, source, row_number, message, title
@@ -2661,10 +2651,8 @@ class NodeValueDataType(BaseDataType):
                 models.TileModel.objects.get(tileid=value)
             except ObjectDoesNotExist:
                 message = _(
-                    "{0} {1} is not a valid tile id. This data was not imported.".format(
-                        value, row_number
-                    )
-                )
+                    "{0} {1} is not a valid tile id. This data was not imported."
+                ).format(value, row_number)
                 title = _("Invalid Tile Id")
                 errors.append({"type": "ERROR", "message": message, "title": title})
         return errors
@@ -2682,11 +2670,13 @@ class NodeValueDataType(BaseDataType):
             return ""
 
         except models.TileModel.DoesNotExist:
-            return "Linked Tile Not Found"
+            return _("Linked Tile Not Found")
 
         except:
             raise Exception(
-                f'Node with name "{node.name}" is not configured correctly.'
+                _('Node with name "{name}" is not configured correctly.').format(
+                    name=node.name
+                )
             )
 
     def append_to_document(self, document, nodevalue, nodeid, tile, provisional=False):
@@ -2765,8 +2755,8 @@ class LanguageDataType(BaseExternalDomainDataType):
         return language.name
 
     def get_invalid_message(self, value):
-        message = _(
-            "The language '{0}' is not a valid language code or name.".format(value)
+        message = _("The language '{0}' is not a valid language code or name.").format(
+            value
         )
         title = _("Invalid Language Datatype")
         return message, title

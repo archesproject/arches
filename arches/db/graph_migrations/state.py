@@ -3,6 +3,7 @@ dict, keyed by graphid, so diffing two states is dict comparison.
 """
 
 from django.utils.functional import cached_property
+from django.utils.translation import gettext as _
 
 from arches.app.models import models
 
@@ -35,7 +36,7 @@ def collection_for(model):
     for state_key, _serialized_key, collection_model in COLLECTIONS:
         if collection_model is model:
             return state_key, collection_model._meta.pk.attname
-    raise KeyError(f"{model.__name__} holds no graph content")
+    raise KeyError(_("{model} holds no graph content").format(model=model.__name__))
 
 
 def fields_for(model):

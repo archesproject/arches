@@ -1,4 +1,5 @@
 import ko from 'knockout';
+import arches from 'arches';
 import dateDatatypeTemplate from 'templates/views/components/datatypes/date.htm';
 import 'bindings/datepicker';
 import 'bindings/select2-query';
@@ -13,16 +14,16 @@ const viewModel = function(params) {
         this.dateFormat = params.config.dateFormat;
         this.dateFormatOptions = ko.observableArray([{
             'id': 'YYYY-MM-DD HH:mm:ssZ',
-            'text': 'ISO 8601 Time (YYYY-MM-DD HH:mm:ssZ)'
+            'text': arches.translations.isoTimeFormat
         }, {
             'id': 'YYYY-MM-DD',
-            'text': 'ISO 8601 (YYYY-MM-DD)'
+            'text': arches.translations.isoDateFormat
         }, {
             'id': 'YYYY-MM',
-            'text': 'ISO 8601 Month (YYYY-MM)'
+            'text': arches.translations.isoMonthFormat
         }, {
             'id': 'YYYY',
-            'text': 'CE Year (YYYY)'
+            'text': arches.translations.ceYearFormat
         }]);
 
         this.onDateFormatSelection = function(val, e) {

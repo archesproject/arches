@@ -29,6 +29,19 @@ class BaseExternalDomainDataType(BaseDataType):
     def get_invalid_message(self, value):
         """Return a ``(message, title)`` tuple for a failed validation."""
 
+    def user_can_read_options(self, user):
+        """Return whether ``user`` may list this datatype's options."""
+        return True
+
+    def filter_options_for_user(self, queryset, user):
+        """Narrow the options listed to ``user``.
+
+        Validation and display read the unfiltered, cached ``_options_index``,
+        so restrict what a user may list here rather than in
+        ``get_options_queryset``.
+        """
+        return queryset
+
     @cached_property
     def _options_index(self):
         index = {}
@@ -42,7 +55,14 @@ class BaseExternalDomainDataType(BaseDataType):
             value = value[0]
         if not value:
             return None
-        return self._options_index.get(value)
+        record = self._options_index.get(value)
+        if record is None:
+            # Datatype instances last for the whole process, so an option added
+            # since the index was built, possibly by another process, is only
+            # found by rebuilding it.
+            self.__dict__.pop("_options_index", None)
+            record = self._options_index.get(value)
+        return record
 
     def validate(
         self,

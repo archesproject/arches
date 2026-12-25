@@ -126,10 +126,10 @@ const viewModel = BaseFilter.extend({
         });
 
         this.bufferUnits = [{
-            name: 'meters',
+            name: arches.translations.bufferUnitMeters,
             val: 'm'
         },{
-            name: 'feet',
+            name: arches.translations.bufferUnitFeet,
             val: 'ft'
         }];
 
@@ -165,7 +165,7 @@ const viewModel = BaseFilter.extend({
                 if (geoJSON.features.length > 1){
                     hint.push({
                         "level": 'warning',
-                        "message": 'Only one feature is allowed for search filtering.  Ignorning all all but the first feature.'
+                        "message": arches.translations.singleSearchFeatureWarning
                     });
                 }
                 var feature = geoJSON.features[0];
@@ -181,7 +181,7 @@ const viewModel = BaseFilter.extend({
                     catch {
                         hint.push({
                             "level": 'warning',
-                            "message": 'Buffer must be an integer between 0 and ' + this.maxBuffer
+                            "message": arches.translations.invalidBufferWidth(this.maxBuffer)
                         });
                     }
 
@@ -194,7 +194,7 @@ const viewModel = BaseFilter.extend({
                     catch {
                         hint.push({
                             "level": 'warning',
-                            "message": 'Buffer unit must be either "ft" of "m"'
+                            "message": arches.translations.invalidBufferUnit
                         });
                     }
                 }
@@ -210,7 +210,7 @@ const viewModel = BaseFilter.extend({
                     catch {
                         hint.push({
                             "level": 'warning',
-                            "message": 'Property "inverted" must be the boolean "true" or "false" (no quotes)'
+                            "message": arches.translations.invalidInvertedProperty
                         });
                     }
                 }
@@ -226,28 +226,28 @@ const viewModel = BaseFilter.extend({
 
         this.spatialFilterTypes = [{
             name: 'Point',
-            title: 'Draw a Marker',
+            title: arches.translations.drawAMarker,
             class: 'leaflet-draw-draw-marker',
             icon: 'ion-location',
             drawMode: 'draw_point',
             active: ko.observable(false)
         }, {
             name: 'Line',
-            title: 'Draw a Polyline',
+            title: arches.translations.drawAPolyline,
             icon: 'ion-steam',
             class: 'leaflet-draw-draw-polyline',
             drawMode: 'draw_line_string',
             active: ko.observable(false)
         }, {
             name: 'Polygon',
-            title: 'Draw a Polygon',
+            title: arches.translations.drawAPolygon,
             icon: 'fa fa-pencil-square-o',
             class: 'leaflet-draw-draw-polygon',
             drawMode: 'draw_polygon',
             active: ko.observable(false)
         }, {
             name: 'Extent',
-            title: 'Search by Map Extent',
+            title: arches.translations.searchByMapExtent,
             icon: 'fa fa-pencil-square-o',
             class: 'leaflet-draw-draw-polygon',
             drawMode: 'extent',
@@ -526,7 +526,7 @@ const viewModel = BaseFilter.extend({
         var queryObj = this.query();
         if (this.filter.feature_collection().features.length > 0) {
             if (this.getFilterByType('term-filter-type').hasTag(this.type) === false) {
-                this.getFilterByType('term-filter-type').addTag('Map Filter Enabled', this.name, this.filter.inverted);
+                this.getFilterByType('term-filter-type').addTag(arches.translations.mapFilterEnabled, this.name, this.filter.inverted);
             }
             this.filter.feature_collection().features[0].properties['inverted'] = this.filter.inverted();
             queryObj[componentName] = ko.toJSON(this.filter.feature_collection());
@@ -563,7 +563,7 @@ const viewModel = BaseFilter.extend({
         this.bufferUnit = ko.observable(bufferUnit).extend({ deferred: true });
         this.filter.inverted = ko.observable(inverted).extend({ deferred: true });
         if (hasSpatialFilter) {
-            this.getFilterByType('term-filter-type').addTag('Map Filter Enabled', this.name, this.filter.inverted);
+            this.getFilterByType('term-filter-type').addTag(arches.translations.mapFilterEnabled, this.name, this.filter.inverted);
         }
         this.updateResults();
         this.pageLoaded = true;
@@ -593,7 +593,7 @@ const viewModel = BaseFilter.extend({
                 "type": "FeatureCollection",
                 "features": []
             });
-            this.getFilterByType('term-filter-type').removeTag('Map Filter Enabled');
+            this.getFilterByType('term-filter-type').removeTag(arches.translations.mapFilterEnabled);
             this.draw.deleteAll();
             this.searchGeometries([]);
         }

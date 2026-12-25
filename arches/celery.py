@@ -5,7 +5,9 @@ from celery import Celery
 
 import platform
 
-if platform.system().lower() == "windows":
+# Windows and macOS start pool workers with "spawn" rather than "fork", so
+# celery must re-run its worker setup in each child process.
+if platform.system().lower() in ("windows", "darwin"):
     os.environ.setdefault("FORKED_BY_MULTIPROCESSING", "1")
 
 # Only takes effect if nothing has set DJANGO_SETTINGS_MODULE yet, which is the

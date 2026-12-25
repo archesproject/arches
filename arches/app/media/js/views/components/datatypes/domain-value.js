@@ -1,6 +1,7 @@
 import ko from 'knockout';
 import uuid from 'uuid';
 import _ from 'underscore';
+import arches from 'arches';
 import domainValueDatatypeTemplate from 'templates/views/components/datatypes/domain-value.htm';
 import 'bindings/sortable';
 import 'bindings/select2-query';
@@ -13,7 +14,7 @@ const viewModel = function(params) {
         
     if (this.search) {
         this.options = params.node.config.options;
-        this.options.unshift({id:"", selected:true, text:"Select an Option"});
+        this.options.unshift({id:"", selected:true, text:arches.translations.selectAnOption});
         var filter = params.filterValue();
         this.node = params.node;
         this.op = ko.observable(filter.op || 'eq');

@@ -16,6 +16,7 @@ You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 """
 
+import logging
 import uuid
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import ValidationError
@@ -53,9 +54,12 @@ from arches.app.search.elasticsearch_dsl_builder import (
 )
 from arches.app.search.mappings import CONCEPTS_INDEX
 from arches.app.utils.betterJSONSerializer import JSONSerializer, JSONDeserializer
+from arches.app.utils.decorators import group_required
 from arches.app.utils.response import JSONResponse, JSONErrorResponse
 from arches.app.utils.skos import SKOSWriter, SKOSReader
 from arches.app.views.base import BaseManagerView
+
+logger = logging.getLogger(__name__)
 
 
 @method_decorator(permission_required("models.manage_rdm"), name="dispatch")
@@ -595,6 +599,7 @@ def search(request):
     return JSONResponse(results)
 
 
+@group_required("RDM Administrator", raise_exception=True)
 def add_concepts_from_sparql_endpoint(request, conceptid):
     if request.method == "POST":
         json = request.body
@@ -613,8 +618,11 @@ def add_concepts_from_sparql_endpoint(request, conceptid):
             provider = get_sparql_providers(data["endpoint"])
             try:
                 parentconcept.subconcepts = provider.get_concepts(data["ids"])
-            except Exception as e:
-                return HttpResponseServerError(e.message)
+            except Exception:
+                logger.exception("Failed to import concepts from SPARQL endpoint")
+                return HttpResponseServerError(
+                    _("Unable to import concepts from the SPARQL endpoint.")
+                )
 
             for subconcept in parentconcept.subconcepts:
                 subconcept.relationshiptype = relationshiptype
@@ -630,6 +638,7 @@ def add_concepts_from_sparql_endpoint(request, conceptid):
     return HttpResponseNotFound()
 
 
+@group_required("RDM Administrator", raise_exception=True)
 def search_sparql_endpoint_for_concepts(request):
     provider = get_sparql_providers(request.GET.get("endpoint"))
     results = provider.search_for_concepts(request.GET.get("terms"))

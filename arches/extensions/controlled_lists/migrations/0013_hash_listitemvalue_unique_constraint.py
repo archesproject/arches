@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("arches_controlled_lists", "0012_fix_whitespace_v2"),
-        ("models", "13002_tile_and_resource_row_metadata"),
+        ("models", "8_2_0_migrations"),
     ]
 
     operations = [
