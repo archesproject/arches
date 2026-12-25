@@ -11225,6 +11225,16 @@ msgstr ""
 msgid "No nodegroup matching query parameters found."
 msgstr ""
 
+#: app/views/api/resource.py:57
+msgid "Resource not available"
+msgstr ""
+
+#: app/views/api/resource.py:59
+msgid ""
+"Either the resource you are looking for does not exist, or you do not have "
+"permission to access it."
+msgstr ""
+
 #: app/views/api/resource.py:95
 #, python-brace-format
 msgid "The specified resource '{0}' does not exist. Export failed."
