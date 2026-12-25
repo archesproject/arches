@@ -1,7 +1,7 @@
+import math
 from types import SimpleNamespace
 from unittest import mock
 from uuid import uuid4
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.gis.geos import GEOSGeometry
 from django.test import SimpleTestCase, TestCase
@@ -322,6 +322,20 @@ class ClusterResourcesAPITests(ArchesTestCase):
         self.assertEqual(response.json()["resourceinstanceids"], [self.PERMITTED_ID])
 
 
+MEAN_EARTH_RADIUS_METERS = 6371008.8
+
+
+def great_circle_meters(lon_a, lat_a, lon_b, lat_b):
+    lat_a_rad, lat_b_rad = math.radians(lat_a), math.radians(lat_b)
+    half_dlat = math.radians(lat_b - lat_a) / 2
+    half_dlon = math.radians(lon_b - lon_a) / 2
+    haversine = (
+        math.sin(half_dlat) ** 2
+        + math.cos(lat_a_rad) * math.cos(lat_b_rad) * math.sin(half_dlon) ** 2
+    )
+    return 2 * MEAN_EARTH_RADIUS_METERS * math.asin(math.sqrt(haversine))
+
+
 class AntimeridianGeoUtilsTests(TestCase):
     BOX_ACROSS_ANTIMERIDIAN = GEOSGeometry(
         "POLYGON((160 -40, 200 -40, 200 60, 160 60, 160 -40))", srid=4326
@@ -352,15 +366,34 @@ class AntimeridianGeoUtilsTests(TestCase):
 
         self.assertAlmostEqual(at_antimeridian.area, at_prime_meridian.area, places=6)
 
-    def test_buffer_inside_the_world_is_a_plain_projected_buffer(self):
-        geometry = GEOSGeometry(
-            "POLYGON((172 -44, 176 -44, 176 -40, 172 -40, 172 -44))", srid=4326
+    def assert_buffer_reaches(self, buffered, centre, distance_meters):
+        """
+        Each corner of the buffer is the distance from the centre in true
+        meters. The sphere this measures on differs from the WGS84 ellipsoid
+        by up to about half a percent, and the buffer's polygon cuts inside
+        its circle, so a percent of leeway.
+        """
+        polygons = (
+            list(buffered) if buffered.geom_type == "MultiPolygon" else [buffered]
         )
-        expected = geometry.clone()
-        expected.transform(settings.ANALYSIS_COORDINATE_SYSTEM_SRID)
-        expected = expected.buffer(50000)
-        expected.transform(4326)
+        for polygon in polygons:
+            for lon, lat in polygon.exterior_ring.coords:
+                reach = great_circle_meters(centre.x, centre.y, lon, lat)
+                self.assertAlmostEqual(reach / distance_meters, 1, delta=0.01)
 
-        buffered = GeoUtils().buffer_geometry(geometry, 50000)
+    def test_buffer_reaches_its_distance_far_from_the_equator(self):
+        # Buffered in Web Mercator, this reached half the distance: at 60
+        # degrees a Mercator meter is half a true meter
+        centre = GEOSGeometry("POINT(10 60)", srid=4326)
 
-        self.assertTrue(buffered.equals_exact(expected, 1e-9))
+        buffered = GeoUtils().buffer_geometry(centre, 2000)
+
+        self.assert_buffer_reaches(buffered, centre, 2000)
+
+    def test_buffer_reaches_its_distance_across_the_antimeridian(self):
+        centre = GEOSGeometry("POINT(179.99 60)", srid=4326)
+
+        buffered = GeoUtils().buffer_geometry(centre, 2000)
+
+        self.assertEqual(buffered.geom_type, "MultiPolygon")
+        self.assert_buffer_reaches(buffered, centre, 2000)
