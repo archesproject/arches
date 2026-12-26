@@ -24,7 +24,6 @@ export function useDefaultMapInteractionTools(): MapInteractionTool[] {
             header: $gettext("Map Tools"),
             component: MapToolsPanel,
             icon: "pi pi-pencil",
-            wide: true,
         },
         {
             name: $gettext("Basemap"),

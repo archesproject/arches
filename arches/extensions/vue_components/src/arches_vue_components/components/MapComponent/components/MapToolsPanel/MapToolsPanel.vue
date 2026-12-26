@@ -149,10 +149,12 @@ function closeCoordinateEditor(): void {
 </template>
 
 <style scoped>
+/* Sized to its content: the panel grows as geometries are added, and once it
+   reaches the map's height the geometry list scrolls. */
 .map-tools {
     display: flex;
+    flex: 0 1 auto;
     flex-direction: column;
-    height: 100%;
     min-height: 0;
 }
 
@@ -167,8 +169,8 @@ function closeCoordinateEditor(): void {
 }
 
 .map-tools-scroll-section {
-    flex: 1;
-    min-height: 12rem;
+    flex: 0 1 auto;
+    min-height: 0;
     overflow-y: auto;
     border-block-end: none;
 }
