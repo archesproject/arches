@@ -2,30 +2,43 @@ import { computed, ref, shallowRef, watch } from "vue";
 
 import * as maplibregl from "maplibre-gl";
 
-import { buffer } from "@turf/turf";
-import { partition, uniqBy } from "es-toolkit";
+import { uniqBy } from "es-toolkit";
 
 import {
-    FEATURE_HIGHLIGHT_BUFFER_METERS,
+    FEATURE_FOCUS_FILL_LAYER_ID,
+    FEATURE_FOCUS_OUTLINE_EDGE_LAYER_ID,
+    FEATURE_FOCUS_OUTLINE_LAYER_ID,
+    FEATURE_FOCUS_PIN_LAYER_ID,
+    FEATURE_FOCUS_PIN_SOURCE_ID,
+    FEATURE_FOCUS_POINT_LAYER_ID,
+    FEATURE_FOCUS_SOURCE_ID,
+    FEATURE_HIGHLIGHT_DOT_EDGE_WIDTH,
+    FEATURE_HIGHLIGHT_DOT_RADIUS,
+    FEATURE_HIGHLIGHT_FILL_LAYER_ID,
     FEATURE_HIGHLIGHT_OUTLINE_EDGE_LAYER_ID,
     FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID,
-    FEATURE_HIGHLIGHT_POINT_EDGE_LAYER_ID,
+    FEATURE_HIGHLIGHT_PIN_IMAGE_ID,
     FEATURE_HIGHLIGHT_POINT_LAYER_ID,
-    FEATURE_HIGHLIGHT_POINT_RADIUS,
     FEATURE_HIGHLIGHT_SOURCE_ID,
     SELECTION_COLOR,
     SELECTION_EDGE_COLOR,
     SELECTION_EDGE_OPACITY,
     SELECTION_EDGE_WIDTH,
+    SELECTION_FILL_OPACITY,
     SELECTION_LINE_WIDTH,
 } from "@/arches_vue_components/components/MapComponent/constants.ts";
 import { fetchClusterResourceIds } from "@/arches_vue_components/components/MapComponent/api.ts";
 import { geometriesToFeatureCollection } from "@/arches_vue_components/components/MapComponent/utils/feature-collection.ts";
+import {
+    createHighlightPinImage,
+    PIN_IMAGE_HEIGHT,
+    PIN_TIP_Y,
+} from "@/arches_vue_components/components/MapComponent/utils/highlight-pin-image.ts";
+import { getHighlightPinPositions } from "@/arches_vue_components/components/MapComponent/utils/highlight-pins.ts";
 
 import type { ComputedRef, Ref, ShallowRef } from "vue";
 import type { Feature, Geometry } from "geojson";
 import type {
-    CircleLayerSpecification,
     ExpressionSpecification,
     GeoJSONSource,
     LayerSpecification,
@@ -39,12 +52,59 @@ import type {
 import type { MapContext } from "@/arches_vue_components/components/MapComponent/types.ts";
 
 const POINT_GEOMETRY_TYPES = ["Point", "MultiPoint"];
+const POLYGON_GEOMETRY_TYPES = ["Polygon", "MultiPolygon"];
+
+interface Highlight {
+    sourceId: string;
+    fillLayerId: string;
+    outlineEdgeLayerId: string;
+    outlineLayerId: string;
+    pointLayerId: string;
+    lineWidth: number;
+    edgeWidth: number;
+    // A pin marks the feature however small it is at the current zoom
+    pin: { sourceId: string; layerId: string } | null;
+}
+
+// What a popup shows, or a map tool points at. No pin: the popup's tip
+// already points at it.
+const POPUP_HIGHLIGHT: Highlight = {
+    sourceId: FEATURE_HIGHLIGHT_SOURCE_ID,
+    fillLayerId: FEATURE_HIGHLIGHT_FILL_LAYER_ID,
+    outlineEdgeLayerId: FEATURE_HIGHLIGHT_OUTLINE_EDGE_LAYER_ID,
+    outlineLayerId: FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID,
+    pointLayerId: FEATURE_HIGHLIGHT_POINT_LAYER_ID,
+    lineWidth: SELECTION_LINE_WIDTH,
+    edgeWidth: SELECTION_EDGE_WIDTH,
+    pin: null,
+};
+
+// The feature a page asked to show, such as with "Show on map": kept until
+// the page clears it, whatever popups open and close over it
+const FOCUS_HIGHLIGHT: Highlight = {
+    sourceId: FEATURE_FOCUS_SOURCE_ID,
+    fillLayerId: FEATURE_FOCUS_FILL_LAYER_ID,
+    outlineEdgeLayerId: FEATURE_FOCUS_OUTLINE_EDGE_LAYER_ID,
+    outlineLayerId: FEATURE_FOCUS_OUTLINE_LAYER_ID,
+    pointLayerId: FEATURE_FOCUS_POINT_LAYER_ID,
+    lineWidth: SELECTION_LINE_WIDTH,
+    edgeWidth: SELECTION_EDGE_WIDTH,
+    pin: {
+        sourceId: FEATURE_FOCUS_PIN_SOURCE_ID,
+        layerId: FEATURE_FOCUS_PIN_LAYER_ID,
+    },
+};
+
+// Drawn bottom to top, so a popup's feature shows over the focused one
+const HIGHLIGHTS_IN_DRAW_ORDER = [FOCUS_HIGHLIGHT, POPUP_HIGHLIGHT];
 
 export interface UseFeaturePopupReturn
     extends Pick<
         MapContext,
         | "showFeatureHighlight"
         | "clearFeatureHighlight"
+        | "showFocusedFeature"
+        | "clearFocusedFeature"
         | "closeFeaturePopup"
         | "popupFeature"
     > {
@@ -219,127 +279,168 @@ export function useFeaturePopup(
     }
 
     function ensureHighlightLayers(): void {
-        if (!map.value!.getSource(FEATURE_HIGHLIGHT_SOURCE_ID)) {
-            map.value!.addSource(FEATURE_HIGHLIGHT_SOURCE_ID, {
-                type: "geojson",
-                data: geometriesToFeatureCollection([]),
-            });
+        // A new style drops images as well as layers
+        if (!map.value!.hasImage(FEATURE_HIGHLIGHT_PIN_IMAGE_ID)) {
+            const pixelRatio = window.devicePixelRatio || 1;
+            const pinImage = createHighlightPinImage(pixelRatio);
+            if (pinImage) {
+                map.value!.addImage(FEATURE_HIGHLIGHT_PIN_IMAGE_ID, pinImage, {
+                    pixelRatio,
+                });
+            }
         }
+
+        for (const highlight of HIGHLIGHTS_IN_DRAW_ORDER) {
+            for (const sourceId of getHighlightSourceIds(highlight)) {
+                if (!map.value!.getSource(sourceId)) {
+                    map.value!.addSource(sourceId, {
+                        type: "geojson",
+                        data: geometriesToFeatureCollection([]),
+                    });
+                }
+            }
+            for (const layer of buildHighlightLayers(highlight)) {
+                if (!map.value!.getLayer(layer.id)) {
+                    map.value!.addLayer(layer);
+                }
+            }
+        }
+    }
+
+    // The feature itself in the map's selection style (a magenta line on a
+    // dark edge, a magenta dot for a point, a magenta tint inside a polygon),
+    // with a pin on top when the highlight has one.
+    function buildHighlightLayers(highlight: Highlight): LayerSpecification[] {
         const isPoint = [
             "in",
             ["geometry-type"],
             ["literal", POINT_GEOMETRY_TYPES],
         ] as ExpressionSpecification;
         const isNotPoint = ["!", isPoint] as ExpressionSpecification;
+        const isPolygon = [
+            "in",
+            ["geometry-type"],
+            ["literal", POLYGON_GEOMETRY_TYPES],
+        ] as ExpressionSpecification;
 
-        // The map's selection style, drawn bottom up: a dark edge, then the
-        // magenta line. Shapes get it as an outline of their buffer; points as
-        // a ring, whose edge stroke is offset inward so it shows on both sides
-        // of the magenta.
-        const highlightLayers: LayerSpecification[] = [
+        const layers: LayerSpecification[] = [
             {
-                id: FEATURE_HIGHLIGHT_OUTLINE_EDGE_LAYER_ID,
+                id: highlight.fillLayerId,
+                type: "fill",
+                source: highlight.sourceId,
+                filter: isPolygon,
+                paint: {
+                    "fill-color": SELECTION_COLOR,
+                    "fill-opacity": SELECTION_FILL_OPACITY,
+                },
+            },
+            {
+                id: highlight.outlineEdgeLayerId,
                 type: "line",
-                source: FEATURE_HIGHLIGHT_SOURCE_ID,
+                source: highlight.sourceId,
                 filter: isNotPoint,
-                layout: { "line-join": "round" },
+                layout: { "line-cap": "round", "line-join": "round" },
                 paint: {
                     "line-color": SELECTION_EDGE_COLOR,
                     "line-opacity": SELECTION_EDGE_OPACITY,
-                    "line-width": SELECTION_EDGE_WIDTH,
+                    "line-width": highlight.edgeWidth,
                 },
             },
             {
-                id: FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID,
+                id: highlight.outlineLayerId,
                 type: "line",
-                source: FEATURE_HIGHLIGHT_SOURCE_ID,
+                source: highlight.sourceId,
                 filter: isNotPoint,
-                layout: { "line-join": "round" },
+                layout: { "line-cap": "round", "line-join": "round" },
                 paint: {
                     "line-color": SELECTION_COLOR,
-                    "line-width": SELECTION_LINE_WIDTH,
+                    "line-width": highlight.lineWidth,
                 },
             },
-            ringLayer(
-                FEATURE_HIGHLIGHT_POINT_EDGE_LAYER_ID,
-                isPoint,
-                SELECTION_EDGE_COLOR,
-                SELECTION_EDGE_WIDTH,
-                SELECTION_EDGE_OPACITY,
-            ),
-            ringLayer(
-                FEATURE_HIGHLIGHT_POINT_LAYER_ID,
-                isPoint,
-                SELECTION_COLOR,
-                SELECTION_LINE_WIDTH,
-            ),
-        ];
-        for (const layer of highlightLayers) {
-            if (!map.value!.getLayer(layer.id)) {
-                map.value!.addLayer(layer);
-            }
-        }
-    }
-
-    // A circle's stroke is drawn outside its radius, so a wider stroke gets a
-    // smaller radius to stay centred on the magenta ring.
-    function ringLayer(
-        id: string,
-        filter: ExpressionSpecification,
-        color: string,
-        width: number,
-        opacity = 1,
-    ): CircleLayerSpecification {
-        return {
-            id,
-            type: "circle",
-            source: FEATURE_HIGHLIGHT_SOURCE_ID,
-            filter,
-            paint: {
-                "circle-radius":
-                    FEATURE_HIGHLIGHT_POINT_RADIUS -
-                    (width - SELECTION_LINE_WIDTH) / 2,
-                "circle-color": "rgba(0, 0, 0, 0)",
-                "circle-stroke-color": color,
-                "circle-stroke-opacity": opacity,
-                "circle-stroke-width": width,
+            {
+                id: highlight.pointLayerId,
+                type: "circle",
+                source: highlight.sourceId,
+                filter: isPoint,
+                paint: {
+                    "circle-radius": FEATURE_HIGHLIGHT_DOT_RADIUS,
+                    "circle-color": SELECTION_COLOR,
+                    "circle-stroke-color": SELECTION_EDGE_COLOR,
+                    "circle-stroke-opacity": SELECTION_EDGE_OPACITY,
+                    "circle-stroke-width": FEATURE_HIGHLIGHT_DOT_EDGE_WIDTH,
+                },
             },
-        };
+        ];
+        if (highlight.pin) {
+            layers.push({
+                id: highlight.pin.layerId,
+                type: "symbol",
+                source: highlight.pin.sourceId,
+                layout: {
+                    "icon-image": FEATURE_HIGHLIGHT_PIN_IMAGE_ID,
+                    "icon-anchor": "bottom",
+                    // Puts the pin's tip, not the bottom of its shadow, on
+                    // the spot
+                    "icon-offset": [0, PIN_IMAGE_HEIGHT - PIN_TIP_Y],
+                    "icon-allow-overlap": true,
+                    "icon-ignore-placement": true,
+                },
+            });
+        }
+        return layers;
     }
 
     function showFeatureHighlight(geometries: Geometry[]): void {
+        showHighlight(POPUP_HIGHLIGHT, geometries);
+    }
+
+    function clearFeatureHighlight(): void {
+        clearHighlight(POPUP_HIGHLIGHT);
+    }
+
+    function showFocusedFeature(geometries: Geometry[]): void {
+        showHighlight(FOCUS_HIGHLIGHT, geometries);
+    }
+
+    function clearFocusedFeature(): void {
+        clearHighlight(FOCUS_HIGHLIGHT);
+    }
+
+    function showHighlight(highlight: Highlight, geometries: Geometry[]): void {
         if (!map.value) {
             return;
         }
 
-        const [pointGeometries, shapeGeometries] = partition(
-            geometries,
-            (geometry) => POINT_GEOMETRY_TYPES.includes(geometry.type),
-        );
-        const bufferedShapes = buffer(
-            geometriesToFeatureCollection(shapeGeometries),
-            FEATURE_HIGHLIGHT_BUFFER_METERS,
-            { units: "meters" },
-        );
-
         ensureHighlightLayers();
-        (
-            map.value.getSource(FEATURE_HIGHLIGHT_SOURCE_ID) as GeoJSONSource
-        ).setData({
-            type: "FeatureCollection",
-            features: [
-                ...geometriesToFeatureCollection(pointGeometries).features,
-                ...bufferedShapes.features,
-            ],
-        });
+        (map.value.getSource(highlight.sourceId) as GeoJSONSource).setData(
+            geometriesToFeatureCollection(geometries),
+        );
+        if (highlight.pin) {
+            (
+                map.value.getSource(highlight.pin.sourceId) as GeoJSONSource
+            ).setData(
+                geometriesToFeatureCollection(
+                    getHighlightPinPositions(geometries).map((coordinates) => ({
+                        type: "Point",
+                        coordinates,
+                    })),
+                ),
+            );
+        }
     }
 
-    function clearFeatureHighlight(): void {
-        (
-            map.value?.getSource(FEATURE_HIGHLIGHT_SOURCE_ID) as
-                | GeoJSONSource
-                | undefined
-        )?.setData(geometriesToFeatureCollection([]));
+    function getHighlightSourceIds(highlight: Highlight): string[] {
+        return highlight.pin
+            ? [highlight.sourceId, highlight.pin.sourceId]
+            : [highlight.sourceId];
+    }
+
+    function clearHighlight(highlight: Highlight): void {
+        for (const sourceId of getHighlightSourceIds(highlight)) {
+            (
+                map.value?.getSource(sourceId) as GeoJSONSource | undefined
+            )?.setData(geometriesToFeatureCollection([]));
+        }
     }
 
     return {
@@ -349,6 +450,8 @@ export function useFeaturePopup(
         popupContainer,
         showFeatureHighlight,
         clearFeatureHighlight,
+        showFocusedFeature,
+        clearFocusedFeature,
         closeFeaturePopup,
         isClickableOverlayFeatureAt,
     };

@@ -199,6 +199,8 @@ export function useMapContext(
         popupContainer,
         showFeatureHighlight,
         clearFeatureHighlight,
+        showFocusedFeature,
+        clearFocusedFeature,
         closeFeaturePopup,
         isClickableOverlayFeatureAt,
     } = useFeaturePopup(
@@ -388,6 +390,8 @@ export function useMapContext(
         setOverlayOpacity,
         showFeatureHighlight,
         clearFeatureHighlight,
+        showFocusedFeature,
+        clearFocusedFeature,
         closeFeaturePopup,
         popupFeature,
     };

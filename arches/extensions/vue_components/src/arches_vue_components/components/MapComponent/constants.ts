@@ -52,17 +52,32 @@ export const YARDS = "yards";
 export const BUFFER_INPUT_DEBOUNCE_MILLISECONDS = 300;
 export const DEFAULT_BUFFER_DISTANCE = 100;
 export const DEFAULT_OVERLAY_OPACITY_PERCENT = 100;
-export const FEATURE_HIGHLIGHT_BUFFER_METERS = 15;
+// Sizes another highlight around a point, such as a hovered result's ring
 export const FEATURE_HIGHLIGHT_POINT_RADIUS = 11;
+export const FEATURE_HIGHLIGHT_DOT_RADIUS = 5.5;
+export const FEATURE_HIGHLIGHT_DOT_EDGE_WIDTH = 1.2;
 export const FEATURE_HIGHLIGHT_SOURCE_ID = "map-component-feature-highlight";
 export const FEATURE_HIGHLIGHT_POINT_LAYER_ID =
     "map-component-feature-highlight-point";
-export const FEATURE_HIGHLIGHT_POINT_EDGE_LAYER_ID =
-    "map-component-feature-highlight-point-edge";
+export const FEATURE_HIGHLIGHT_FILL_LAYER_ID =
+    "map-component-feature-highlight-fill";
+export const FEATURE_HIGHLIGHT_PIN_IMAGE_ID =
+    "map-component-feature-highlight-pin-image";
 export const FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID =
     "map-component-feature-highlight-outline";
 export const FEATURE_HIGHLIGHT_OUTLINE_EDGE_LAYER_ID =
     "map-component-feature-highlight-outline-edge";
+// The feature chosen with "Show on map" keeps its own highlight, so a popup
+// opened or closed on the map leaves it in place
+export const FEATURE_FOCUS_SOURCE_ID = "map-component-feature-focus";
+export const FEATURE_FOCUS_PIN_SOURCE_ID = "map-component-feature-focus-pins";
+export const FEATURE_FOCUS_FILL_LAYER_ID = "map-component-feature-focus-fill";
+export const FEATURE_FOCUS_OUTLINE_EDGE_LAYER_ID =
+    "map-component-feature-focus-outline-edge";
+export const FEATURE_FOCUS_OUTLINE_LAYER_ID =
+    "map-component-feature-focus-outline";
+export const FEATURE_FOCUS_POINT_LAYER_ID = "map-component-feature-focus-point";
+export const FEATURE_FOCUS_PIN_LAYER_ID = "map-component-feature-focus-pin";
 // A selected drawn geometry and a highlighted feature ("Show on map", a map
 // popup) share one look: a magenta line with a thin dark edge. Magenta is
 // rare in basemaps and stands out on dark ones; the dark edge separates it
@@ -70,11 +85,13 @@ export const FEATURE_HIGHLIGHT_OUTLINE_EDGE_LAYER_ID =
 export const SELECTION_COLOR = "#d1007a";
 export const SELECTION_EDGE_COLOR = "#111827";
 export const SELECTION_EDGE_OPACITY = 0.9;
-export const SELECTION_LINE_WIDTH = 4;
-export const SELECTION_EDGE_WIDTH = 6;
-// Kept for code that sized its own map highlights from these.
+export const SELECTION_FILL_OPACITY = 0.18;
+export const SELECTION_LINE_WIDTH = 2.5;
+export const SELECTION_EDGE_WIDTH = 4;
+// Kept for code that sized its own map highlights from these, such as a
+// hovered result's ring.
 export const FEATURE_HIGHLIGHT_COLOR = SELECTION_COLOR;
-export const FEATURE_HIGHLIGHT_LINE_WIDTH = SELECTION_LINE_WIDTH;
+export const FEATURE_HIGHLIGHT_LINE_WIDTH = 4;
 export const COORDINATE_PREVIEW_SOURCE_ID = "map-component-coordinate-preview";
 export const COMPONENT_LAYER_ID_PREFIX = "map-component-";
 export const WGS84_SRID = "4326";
