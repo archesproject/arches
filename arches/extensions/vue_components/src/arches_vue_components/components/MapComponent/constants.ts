@@ -17,6 +17,11 @@ export const DIRECT_SELECT = "direct_select";
 export const DRAW_CREATE_EVENT = "draw.create";
 export const DRAW_DELETE_EVENT = "draw.delete";
 export const DRAW_LAYER_ID_PREFIX = "gl-draw-";
+// Drawn geometries use the drawing library's own teal, which legends elsewhere
+// name.
+export const DRAW_FEATURE_COLOR = "#3bb2d0";
+// Vertex and midpoint handles while a geometry is edited.
+export const DRAW_HANDLE_COLOR = "#ffffff";
 export const DRAW_LINE_STRING = "draw_line_string";
 export const DRAW_MODE_CHANGE_EVENT = "draw.modechange";
 export const DRAW_POINT = "draw_point";
@@ -48,14 +53,28 @@ export const BUFFER_INPUT_DEBOUNCE_MILLISECONDS = 300;
 export const DEFAULT_BUFFER_DISTANCE = 100;
 export const DEFAULT_OVERLAY_OPACITY_PERCENT = 100;
 export const FEATURE_HIGHLIGHT_BUFFER_METERS = 15;
-export const FEATURE_HIGHLIGHT_COLOR = "#e08a2b";
-export const FEATURE_HIGHLIGHT_LINE_WIDTH = 3;
 export const FEATURE_HIGHLIGHT_POINT_RADIUS = 11;
 export const FEATURE_HIGHLIGHT_SOURCE_ID = "map-component-feature-highlight";
 export const FEATURE_HIGHLIGHT_POINT_LAYER_ID =
     "map-component-feature-highlight-point";
+export const FEATURE_HIGHLIGHT_POINT_EDGE_LAYER_ID =
+    "map-component-feature-highlight-point-edge";
 export const FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID =
     "map-component-feature-highlight-outline";
+export const FEATURE_HIGHLIGHT_OUTLINE_EDGE_LAYER_ID =
+    "map-component-feature-highlight-outline-edge";
+// A selected drawn geometry and a highlighted feature ("Show on map", a map
+// popup) share one look: a magenta line with a thin dark edge. Magenta is
+// rare in basemaps and stands out on dark ones; the dark edge separates it
+// from light greyscale and colourful ones.
+export const SELECTION_COLOR = "#d1007a";
+export const SELECTION_EDGE_COLOR = "#111827";
+export const SELECTION_EDGE_OPACITY = 0.9;
+export const SELECTION_LINE_WIDTH = 4;
+export const SELECTION_EDGE_WIDTH = 6;
+// Kept for code that sized its own map highlights from these.
+export const FEATURE_HIGHLIGHT_COLOR = SELECTION_COLOR;
+export const FEATURE_HIGHLIGHT_LINE_WIDTH = SELECTION_LINE_WIDTH;
 export const COORDINATE_PREVIEW_SOURCE_ID = "map-component-coordinate-preview";
 export const COMPONENT_LAYER_ID_PREFIX = "map-component-";
 export const WGS84_SRID = "4326";

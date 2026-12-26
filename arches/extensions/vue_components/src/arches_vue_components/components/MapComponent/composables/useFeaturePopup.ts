@@ -7,12 +7,17 @@ import { partition, uniqBy } from "es-toolkit";
 
 import {
     FEATURE_HIGHLIGHT_BUFFER_METERS,
-    FEATURE_HIGHLIGHT_COLOR,
-    FEATURE_HIGHLIGHT_LINE_WIDTH,
+    FEATURE_HIGHLIGHT_OUTLINE_EDGE_LAYER_ID,
     FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID,
+    FEATURE_HIGHLIGHT_POINT_EDGE_LAYER_ID,
     FEATURE_HIGHLIGHT_POINT_LAYER_ID,
     FEATURE_HIGHLIGHT_POINT_RADIUS,
     FEATURE_HIGHLIGHT_SOURCE_ID,
+    SELECTION_COLOR,
+    SELECTION_EDGE_COLOR,
+    SELECTION_EDGE_OPACITY,
+    SELECTION_EDGE_WIDTH,
+    SELECTION_LINE_WIDTH,
 } from "@/arches_vue_components/components/MapComponent/constants.ts";
 import { fetchClusterResourceIds } from "@/arches_vue_components/components/MapComponent/api.ts";
 import { geometriesToFeatureCollection } from "@/arches_vue_components/components/MapComponent/utils/feature-collection.ts";
@@ -20,7 +25,10 @@ import { geometriesToFeatureCollection } from "@/arches_vue_components/component
 import type { ComputedRef, Ref, ShallowRef } from "vue";
 import type { Feature, Geometry } from "geojson";
 import type {
+    CircleLayerSpecification,
+    ExpressionSpecification,
     GeoJSONSource,
+    LayerSpecification,
     LngLat,
     Map as MaplibreMap,
     MapGeoJSONFeature,
@@ -217,43 +225,86 @@ export function useFeaturePopup(
                 data: geometriesToFeatureCollection([]),
             });
         }
-        if (!map.value!.getLayer(FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID)) {
-            map.value!.addLayer({
+        const isPoint = [
+            "in",
+            ["geometry-type"],
+            ["literal", POINT_GEOMETRY_TYPES],
+        ] as ExpressionSpecification;
+        const isNotPoint = ["!", isPoint] as ExpressionSpecification;
+
+        // The map's selection style, drawn bottom up: a dark edge, then the
+        // magenta line. Shapes get it as an outline of their buffer; points as
+        // a ring, whose edge stroke is offset inward so it shows on both sides
+        // of the magenta.
+        const highlightLayers: LayerSpecification[] = [
+            {
+                id: FEATURE_HIGHLIGHT_OUTLINE_EDGE_LAYER_ID,
+                type: "line",
+                source: FEATURE_HIGHLIGHT_SOURCE_ID,
+                filter: isNotPoint,
+                layout: { "line-join": "round" },
+                paint: {
+                    "line-color": SELECTION_EDGE_COLOR,
+                    "line-opacity": SELECTION_EDGE_OPACITY,
+                    "line-width": SELECTION_EDGE_WIDTH,
+                },
+            },
+            {
                 id: FEATURE_HIGHLIGHT_OUTLINE_LAYER_ID,
                 type: "line",
                 source: FEATURE_HIGHLIGHT_SOURCE_ID,
-                filter: [
-                    "!",
-                    [
-                        "in",
-                        ["geometry-type"],
-                        ["literal", POINT_GEOMETRY_TYPES],
-                    ],
-                ],
+                filter: isNotPoint,
+                layout: { "line-join": "round" },
                 paint: {
-                    "line-color": FEATURE_HIGHLIGHT_COLOR,
-                    "line-width": FEATURE_HIGHLIGHT_LINE_WIDTH,
+                    "line-color": SELECTION_COLOR,
+                    "line-width": SELECTION_LINE_WIDTH,
                 },
-            });
+            },
+            ringLayer(
+                FEATURE_HIGHLIGHT_POINT_EDGE_LAYER_ID,
+                isPoint,
+                SELECTION_EDGE_COLOR,
+                SELECTION_EDGE_WIDTH,
+                SELECTION_EDGE_OPACITY,
+            ),
+            ringLayer(
+                FEATURE_HIGHLIGHT_POINT_LAYER_ID,
+                isPoint,
+                SELECTION_COLOR,
+                SELECTION_LINE_WIDTH,
+            ),
+        ];
+        for (const layer of highlightLayers) {
+            if (!map.value!.getLayer(layer.id)) {
+                map.value!.addLayer(layer);
+            }
         }
-        if (!map.value!.getLayer(FEATURE_HIGHLIGHT_POINT_LAYER_ID)) {
-            map.value!.addLayer({
-                id: FEATURE_HIGHLIGHT_POINT_LAYER_ID,
-                type: "circle",
-                source: FEATURE_HIGHLIGHT_SOURCE_ID,
-                filter: [
-                    "in",
-                    ["geometry-type"],
-                    ["literal", POINT_GEOMETRY_TYPES],
-                ],
-                paint: {
-                    "circle-radius": FEATURE_HIGHLIGHT_POINT_RADIUS,
-                    "circle-color": "rgba(0, 0, 0, 0)",
-                    "circle-stroke-color": FEATURE_HIGHLIGHT_COLOR,
-                    "circle-stroke-width": FEATURE_HIGHLIGHT_LINE_WIDTH,
-                },
-            });
-        }
+    }
+
+    // A circle's stroke is drawn outside its radius, so a wider stroke gets a
+    // smaller radius to stay centred on the magenta ring.
+    function ringLayer(
+        id: string,
+        filter: ExpressionSpecification,
+        color: string,
+        width: number,
+        opacity = 1,
+    ): CircleLayerSpecification {
+        return {
+            id,
+            type: "circle",
+            source: FEATURE_HIGHLIGHT_SOURCE_ID,
+            filter,
+            paint: {
+                "circle-radius":
+                    FEATURE_HIGHLIGHT_POINT_RADIUS -
+                    (width - SELECTION_LINE_WIDTH) / 2,
+                "circle-color": "rgba(0, 0, 0, 0)",
+                "circle-stroke-color": color,
+                "circle-stroke-opacity": opacity,
+                "circle-stroke-width": width,
+            },
+        };
     }
 
     function showFeatureHighlight(geometries: Geometry[]): void {

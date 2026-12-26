@@ -36,6 +36,7 @@ import {
     toRfc7946Feature,
 } from "@/arches_vue_components/components/MapComponent/utils/antimeridian.ts";
 import { onDrawEvent } from "@/arches_vue_components/components/MapComponent/utils/draw-events.ts";
+import { DRAW_STYLES } from "@/arches_vue_components/components/MapComponent/utils/draw-styles.ts";
 import { getFitToFeaturesPadding } from "@/arches_vue_components/components/MapComponent/utils/fit-to-features-padding.ts";
 
 import type { MaybeRefOrGetter, Ref, ShallowRef } from "vue";
@@ -218,6 +219,7 @@ export function useDrawnFeatures(
                 ),
             },
             defaultMode: props.isReadOnly ? STATIC : SIMPLE_SELECT,
+            styles: DRAW_STYLES,
             displayControlsDefault: false,
             controls: {
                 point: false,
