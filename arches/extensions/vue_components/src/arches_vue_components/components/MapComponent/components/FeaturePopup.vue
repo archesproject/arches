@@ -196,6 +196,12 @@ function navigateToNextFeature(): void {
                     v-html="descriptor.map_popup"
                 />
                 <!-- eslint-enable vue/no-v-html -->
+                <p
+                    v-else
+                    class="popup-body popup-empty-text"
+                >
+                    {{ $gettext("No description available.") }}
+                </p>
             </template>
         </div>
 
@@ -316,6 +322,13 @@ function navigateToNextFeature(): void {
 
 .popup-html-content {
     overflow-wrap: break-word;
+}
+
+/* Muted and italic, so it does not read as the resource's own text */
+.popup-empty-text {
+    margin-block: 0;
+    color: var(--p-text-muted-color);
+    font-style: italic;
 }
 
 .popup-html-content > :deep(*) {
