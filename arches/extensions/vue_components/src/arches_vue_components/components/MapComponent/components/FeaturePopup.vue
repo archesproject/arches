@@ -8,10 +8,11 @@ import Skeleton from "openvue/skeleton";
 import Tag from "openvue/tag";
 
 import { generateArchesURL } from "@/arches_vue_components/application/generate-arches-url.ts";
+import { findClickedGeometry } from "@/arches_vue_components/components/MapComponent/utils/clicked-geometry.ts";
 import { fetchResourceDescriptor } from "@/arches_vue_components/components/MapComponent/api.ts";
 import { mapContextKey } from "@/arches_vue_components/components/MapComponent/composables/useMapContext.ts";
 
-import type { Feature } from "geojson";
+import type { Feature, Geometry } from "geojson";
 
 import type {
     MapContext,
@@ -25,6 +26,15 @@ const { features, context = undefined } = defineProps<{
 
 const index = defineModel<number>("index", { default: 0 });
 
+// Extra links beside Report, such as a page's own action on the feature
+defineSlots<{
+    "footer-actions"?: (slotProps: {
+        resourceId: string;
+        geometry: Geometry | null;
+        close: () => void;
+    }) => unknown;
+}>();
+
 const resolvedContext = context ?? inject(mapContextKey, null);
 
 const { $gettext } = useGettext();
@@ -37,6 +47,12 @@ const resourceId = computed(
     () => feature.value?.properties?.resourceinstanceid ?? null,
 );
 const total = computed(() => features.length);
+// The full geometry the user clicked on, once the resource's are loaded
+const clickedGeometry = computed<Geometry | null>(() =>
+    descriptor.value && feature.value
+        ? findClickedGeometry(descriptor.value.geometries, feature.value)
+        : null,
+);
 const isFirstLoad = computed(
     () => isLoading.value && descriptor.value === null,
 );
@@ -91,6 +107,10 @@ watch(
     },
     { immediate: true },
 );
+
+function closePopup(): void {
+    resolvedContext?.closeFeaturePopup();
+}
 
 function navigateToPreviousFeature(): void {
     index.value = (index.value - 1 + total.value) % total.value;
@@ -217,6 +237,12 @@ function navigateToNextFeature(): void {
                 :label="$gettext('Report')"
                 :link="true"
             />
+            <slot
+                name="footer-actions"
+                :resource-id="resourceId"
+                :geometry="clickedGeometry"
+                :close="closePopup"
+            />
         </div>
     </div>
 </template>
@@ -325,6 +351,7 @@ function navigateToNextFeature(): void {
 .popup-footer {
     display: flex;
     align-items: center;
+    gap: 1.2rem;
     padding-block: 0.6rem;
     padding-inline: 1.2rem;
     border-block-start: 0.1rem solid var(--p-content-border-color);
