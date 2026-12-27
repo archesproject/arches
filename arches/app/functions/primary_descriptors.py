@@ -104,7 +104,9 @@ class PrimaryDescriptorsFunction(AbstractPrimaryDescriptorsFunction):
                 ).format(config["nodegroup_id"])
             )
         if result.strip() == "":
-            result = _("Undefined")
+            # A map popup with nothing to show stays empty, so no popup text is
+            # shown for it; a missing name or description still reads "Undefined"
+            result = "" if descriptor == "map_popup" else _("Undefined")
         if not updated:
             try:
                 result = resource.descriptors[language][descriptor]
