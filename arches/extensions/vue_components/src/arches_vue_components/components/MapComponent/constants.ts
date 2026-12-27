@@ -6,9 +6,15 @@ import type {
     MapSettings,
 } from "@/arches_vue_components/components/MapComponent/types.ts";
 
-export const BUFFER_FILL_COLOR = "#ea7f08";
-export const BUFFER_FILL_OPACITY = 0.3;
+// Buffers are a lighter wash of the drawn-geometry teal, so they read as part
+// of the geometry they surround. The darker teal outline marks their edge where
+// they overlap that geometry's own fill.
+export const BUFFER_FILL_COLOR = "#3bb2d0";
+export const BUFFER_FILL_OPACITY = 0.12;
 export const BUFFER_LAYER_ID = "buffer-layer";
+export const BUFFER_OUTLINE_COLOR = "#1f7f99";
+export const BUFFER_OUTLINE_LAYER_ID = "buffer-layer-outline";
+export const BUFFER_OUTLINE_WIDTH = 1;
 export const DEFAULT_FEATURE_COLOR = "#c12";
 export const DEFAULT_FEATURE_LINE_WIDTH = 2;
 export const DEFAULT_FEATURE_POINT_FILL = "#ffffff";

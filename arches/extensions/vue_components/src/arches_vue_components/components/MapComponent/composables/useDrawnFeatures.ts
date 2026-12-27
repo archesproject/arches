@@ -12,6 +12,9 @@ import {
     BUFFER_FILL_COLOR,
     BUFFER_FILL_OPACITY,
     BUFFER_LAYER_ID,
+    BUFFER_OUTLINE_COLOR,
+    BUFFER_OUTLINE_LAYER_ID,
+    BUFFER_OUTLINE_WIDTH,
     DIRECT_SELECT,
     DRAW_LAYER_ID_PREFIX,
     DRAW_LINE_STRING,
@@ -351,6 +354,18 @@ export function useDrawnFeatures(
                 paint: {
                     "fill-color": BUFFER_FILL_COLOR,
                     "fill-opacity": BUFFER_FILL_OPACITY,
+                },
+            });
+        }
+        if (!map.value!.getLayer(BUFFER_OUTLINE_LAYER_ID)) {
+            map.value!.addLayer({
+                id: BUFFER_OUTLINE_LAYER_ID,
+                type: "line",
+                source: BUFFER_LAYER_ID,
+                layout: { "line-join": "round" },
+                paint: {
+                    "line-color": BUFFER_OUTLINE_COLOR,
+                    "line-width": BUFFER_OUTLINE_WIDTH,
                 },
             });
         }
