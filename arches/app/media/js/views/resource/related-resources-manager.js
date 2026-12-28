@@ -144,21 +144,6 @@ const viewModel = Backbone.View.extend({
             }
         };
 
-        var getNodeData = function(nodeid, relationship) {
-            $.ajax({
-                url: arches.urls.api_nodes(nodeid),
-                context: this,
-                dataType: 'json'
-            })
-                .done(function(data) {
-                    relationship.node.name(data[0].name);
-                    relationship.node.ontologyclass(data[0].ontologyclass);
-                })
-                .fail(function(data) {
-                    console.log('Failed to get Node data', data);
-                });
-        };
-
         this.createResource = function(resourceinstanceid) {
             var self = this;
             return {
@@ -178,14 +163,6 @@ const viewModel = Backbone.View.extend({
                             }
                         });
                         relationship = koMapping.fromJS(relationship);
-                        // `node` carries the id of the resource-instance node that holds
-                        // the relationship; keep it before `node` becomes the holder of
-                        // that node's name and ontology class.
-                        relationship.nodeid = relationship.node;
-                        relationship.node = {
-                            'name': ko.observable(),
-                            'ontologyclass': ko.observable()
-                        };
                         relationship.reset = function() {
                             koMapping.fromJS(JSON.parse(this._json()), relationship);
                         };
@@ -205,9 +182,6 @@ const viewModel = Backbone.View.extend({
                                 }
                             };
                         };
-                        if (!!relationship.nodeid()) {
-                            getNodeData(relationship.nodeid(), relationship);
-                        }
                         relationship['resource'] = res.length > 0 ? res[0] : '';
                         if (!!relationship['resource']) {
                             relationship.iconclass = viewModel.graphNameLookup[relationship.resource.graph_id].icon;
@@ -521,7 +495,7 @@ const viewModel = Backbone.View.extend({
             .then(function(tile) {
                 var newResourceRelations = [];
                 var tiledata = tile.data;
-                var resourceRelations = tiledata[relationship.nodeid()];
+                var resourceRelations = tiledata[relationship.node()];
                 resourceRelations.forEach(function(relation) {
                     if (relation.resourceXresourceId === relationship.resourcexid()) {
                         relation.ontologyProperty = relationship.relationshiptype();
@@ -531,7 +505,7 @@ const viewModel = Backbone.View.extend({
                     }
                 });
                 if (!!options.delete) {
-                    tiledata[relationship.nodeid()] = newResourceRelations;
+                    tiledata[relationship.node()] = newResourceRelations;
                 }
 
                 window.fetch(arches.urls.api_tiles(relationship.tile()), {
