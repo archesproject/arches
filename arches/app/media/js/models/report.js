@@ -202,7 +202,10 @@ export default AbstractModel.extend({
                         relatedResources.push({
                             'displayName': relatedResource.displayname,
                             'resourceinstanceid': relatedResource.resourceinstanceid,
-                            'relationship': resourceRelationship.relationshiptype_label,
+                            /* a relation from the related resource to this one reads from its inverse side */
+                            'relationship': resourceRelationship.from_resource === relatedResource.resourceinstanceid
+                                ? resourceRelationship.inverserelationshiptype_label
+                                : resourceRelationship.relationshiptype_label,
                             'link': arches.urls.resource_report + relatedResource.resourceinstanceid,
                         });
                     }
