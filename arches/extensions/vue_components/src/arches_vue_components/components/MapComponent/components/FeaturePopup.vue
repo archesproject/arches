@@ -40,6 +40,9 @@ const total = computed(() => features.length);
 const isFirstLoad = computed(
     () => isLoading.value && descriptor.value === null,
 );
+const hasBadges = computed(() =>
+    Boolean(descriptor.value?.graph_name || descriptor.value?.lifecycle_state),
+);
 const isShowingStaleContent = computed(
     () => isLoading.value && descriptor.value !== null,
 );
@@ -104,31 +107,43 @@ function navigateToNextFeature(): void {
 <template>
     <div class="popup">
         <div class="popup-pager">
-            <span class="popup-pager-count">
-                {{
-                    $gettext("%{current} of %{total}", {
-                        current: String(index + 1),
-                        total: String(total),
-                    })
-                }}
-            </span>
+            <Skeleton
+                v-if="isFirstLoad"
+                class="popup-title-skeleton"
+                height="var(--popup-skeleton-height)"
+                width="60%"
+            />
+            <div
+                v-else
+                class="popup-title"
+            >
+                {{ descriptor?.displayname ?? resourceId }}
+            </div>
             <div class="popup-pager-actions">
-                <template v-if="total > 1">
-                    <Button
-                        class="popup-pager-button"
-                        icon="pi pi-chevron-left"
-                        :rounded="true"
-                        :aria-label="$gettext('Previous feature')"
-                        @click="navigateToPreviousFeature"
-                    />
-                    <Button
-                        class="popup-pager-button"
-                        icon="pi pi-chevron-right"
-                        :rounded="true"
-                        :aria-label="$gettext('Next feature')"
-                        @click="navigateToNextFeature"
-                    />
-                </template>
+                <Button
+                    v-if="total > 1"
+                    class="popup-pager-button"
+                    icon="pi pi-chevron-left"
+                    :rounded="true"
+                    :aria-label="$gettext('Previous feature')"
+                    @click="navigateToPreviousFeature"
+                />
+                <span class="popup-pager-count">
+                    {{
+                        $gettext("%{current} of %{total}", {
+                            current: String(index + 1),
+                            total: String(total),
+                        })
+                    }}
+                </span>
+                <Button
+                    v-if="total > 1"
+                    class="popup-pager-button"
+                    icon="pi pi-chevron-right"
+                    :rounded="true"
+                    :aria-label="$gettext('Next feature')"
+                    @click="navigateToNextFeature"
+                />
                 <Button
                     v-if="resolvedContext"
                     class="popup-pager-button"
@@ -145,37 +160,27 @@ function navigateToNextFeature(): void {
             :class="{ 'popup-content-stale': isShowingStaleContent }"
             :aria-busy="isLoading"
         >
-            <div class="popup-header">
-                <Skeleton
-                    v-if="isFirstLoad"
-                    height="var(--popup-skeleton-height)"
-                    width="60%"
-                />
-                <template v-else>
-                    <div class="popup-title">
-                        {{ descriptor?.displayname ?? resourceId }}
-                    </div>
-                    <div
-                        v-if="descriptor"
-                        class="popup-badges"
-                    >
-                        <Tag
-                            v-if="descriptor.graph_name"
-                            class="popup-model-badge"
-                            severity="secondary"
-                            :icon="descriptor.graph_iconclass ?? undefined"
-                            :value="descriptor.graph_name"
-                            :rounded="true"
-                        />
-                        <Tag
-                            v-if="descriptor.lifecycle_state"
-                            class="popup-status-badge"
-                            severity="info"
-                            :value="descriptor.lifecycle_state"
-                            :rounded="true"
-                        />
-                    </div>
-                </template>
+            <div
+                v-if="hasBadges"
+                class="popup-header"
+            >
+                <div class="popup-badges">
+                    <Tag
+                        v-if="descriptor?.graph_name"
+                        class="popup-model-badge"
+                        severity="secondary"
+                        :icon="descriptor.graph_iconclass ?? undefined"
+                        :value="descriptor.graph_name"
+                        :rounded="true"
+                    />
+                    <Tag
+                        v-if="descriptor?.lifecycle_state"
+                        class="popup-status-badge"
+                        severity="info"
+                        :value="descriptor.lifecycle_state"
+                        :rounded="true"
+                    />
+                </div>
             </div>
 
             <div
@@ -231,16 +236,31 @@ function navigateToNextFeature(): void {
     font-size: 1.35rem;
 }
 
+/* The title takes the free space, pushing the count and buttons to the end.
+   A mid slate band rather than the primary color, so the header separates
+   from the body without outweighing the record it introduces. */
 .popup-pager {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 0.95rem;
     min-block-size: 3rem;
     padding-block: 0.55rem;
     padding-inline: 0.95rem;
-    background: var(--p-primary-color);
-    color: var(--p-primary-contrast-color);
+    background: var(--p-surface-200);
+    color: var(--p-surface-800);
+}
+
+.popup-pager .popup-title,
+.popup-pager .popup-title-skeleton {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.popup-pager .popup-title {
+    overflow-wrap: anywhere;
+    font-size: 1.5rem;
+    font-weight: 500;
+    line-height: 1.25;
 }
 
 .popup-pager-count {
@@ -250,15 +270,22 @@ function navigateToNextFeature(): void {
 
 .popup-pager-actions {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.35rem;
 }
 
+/* Plain icons on the slate band, shaded only on hover and press */
 .popup-pager-button {
-    --p-button-primary-background: var(--p-primary-hover-color);
-    --p-button-primary-border-color: var(--p-primary-hover-color);
-    --p-button-primary-hover-background: var(--p-primary-active-color);
-    --p-button-primary-hover-border-color: var(--p-primary-active-color);
+    --p-button-primary-background: transparent;
+    --p-button-primary-border-color: transparent;
+    --p-button-primary-color: var(--p-surface-800);
+    --p-button-primary-hover-background: var(--p-surface-300);
+    --p-button-primary-hover-border-color: var(--p-surface-300);
+    --p-button-primary-hover-color: var(--p-surface-900);
+    --p-button-primary-active-background: var(--p-surface-400);
+    --p-button-primary-active-border-color: var(--p-surface-400);
+    --p-button-primary-active-color: var(--p-surface-900);
     inline-size: 2.4rem;
     block-size: 2.4rem;
     padding: 0;
@@ -285,18 +312,11 @@ function navigateToNextFeature(): void {
     padding-inline: 1.45rem;
 }
 
-.popup-title {
-    color: var(--p-primary-color);
-    font-size: 1.6rem;
-    font-weight: 700;
-    line-height: 1.25;
-}
-
 .popup-badges {
     --popup-badge-font-size: 1.1rem;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.55rem;
+    gap: 0.25rem;
 }
 
 .popup-model-badge,
