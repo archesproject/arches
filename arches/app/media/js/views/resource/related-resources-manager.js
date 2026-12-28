@@ -144,21 +144,6 @@ const viewModel = Backbone.View.extend({
             }
         };
 
-        var getNodeData = function(nodeid, relationship) {
-            $.ajax({
-                url: arches.urls.api_nodes(nodeid),
-                context: this,
-                dataType: 'json'
-            })
-                .done(function(data) {
-                    relationship.node.name(data[0].name);
-                    relationship.node.ontologyclass(data[0].ontologyclass);
-                })
-                .fail(function(data) {
-                    console.log('Failed to get Node data', data);
-                });
-        };
-
         this.createResource = function(resourceinstanceid) {
             var self = this;
             return {
@@ -178,10 +163,6 @@ const viewModel = Backbone.View.extend({
                             }
                         });
                         relationship = koMapping.fromJS(relationship);
-                        relationship.node = {
-                            'name': ko.observable(),
-                            'ontologyclass': ko.observable()
-                        };
                         relationship.reset = function() {
                             koMapping.fromJS(JSON.parse(this._json()), relationship);
                         };
@@ -201,9 +182,6 @@ const viewModel = Backbone.View.extend({
                                 }
                             };
                         };
-                        if (!!relationship.nodeid()) {
-                            getNodeData(relationship.nodeid(), relationship);
-                        }
                         relationship['resource'] = res.length > 0 ? res[0] : '';
                         if (!!relationship['resource']) {
                             relationship.iconclass = viewModel.graphNameLookup[relationship.resource.graph_id].icon;
@@ -318,8 +296,6 @@ const viewModel = Backbone.View.extend({
 
             this.relationshipTypePlaceholder = ko.observable('Select a Relationship Type');
             this.relatedProperties = koMapping.fromJS({
-                datestarted: '',
-                dateended: '',
                 relationshiptype: undefined,
                 notes: ''
             });
@@ -504,7 +480,7 @@ const viewModel = Backbone.View.extend({
     updateTile: function(options, relationship) {
         var self = this;
         self.loading(true);
-        window.fetch(arches.urls.api_tiles(relationship.tileid()), {
+        window.fetch(arches.urls.api_tiles(relationship.tile()), {
             method: 'GET',
             credentials: 'include',
             headers: {
@@ -519,7 +495,7 @@ const viewModel = Backbone.View.extend({
             .then(function(tile) {
                 var newResourceRelations = [];
                 var tiledata = tile.data;
-                var resourceRelations = tiledata[relationship.nodeid()];
+                var resourceRelations = tiledata[relationship.node()];
                 resourceRelations.forEach(function(relation) {
                     if (relation.resourceXresourceId === relationship.resourcexid()) {
                         relation.ontologyProperty = relationship.relationshiptype();
@@ -529,10 +505,10 @@ const viewModel = Backbone.View.extend({
                     }
                 });
                 if (!!options.delete) {
-                    tiledata[relationship.nodeid()] = newResourceRelations;
+                    tiledata[relationship.node()] = newResourceRelations;
                 }
 
-                window.fetch(arches.urls.api_tiles(relationship.tileid()), {
+                window.fetch(arches.urls.api_tiles(relationship.tile()), {
                     method: 'POST',
                     credentials: 'include',
                     body: JSON.stringify(tile),
@@ -541,14 +517,17 @@ const viewModel = Backbone.View.extend({
                     },
                 })
                     .then(function(response) {
-                        if (response.ok) {
-                            relationship._json(JSON.stringify(koMapping.toJS(relationship)));
-                            if (!!options.delete) {
-                                window.setTimeout(function() {
-                                    self.newPage(1);
-                                    self.loading(false);
-                                }, 1000);
-                            }
+                        if (!response.ok) {
+                            throw new Error(response.statusText);
+                        }
+                        relationship._json(JSON.stringify(koMapping.toJS(relationship)));
+                        if (!!options.delete) {
+                            window.setTimeout(function() {
+                                self.newPage(1);
+                                self.loading(false);
+                            }, 1000);
+                        } else {
+                            self.loading(false);
                         }
                     })
                     .catch(function(err) {
