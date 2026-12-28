@@ -20,6 +20,7 @@ import {
 } from "@/arches_vue_components/components/MapComponent/constants.ts";
 
 import { useResolvedMapContext } from "@/arches_vue_components/components/MapComponent/composables/useMapContext.ts";
+import { useOverlayAppendTarget } from "@/arches_vue_components/components/MapComponent/composables/useOverlayAppendTarget.ts";
 
 import type { Feature } from "geojson";
 import type { InputNumberInputEvent } from "openvue/inputnumber";
@@ -54,6 +55,7 @@ const {
 } = useResolvedMapContext(context, "GeometryRow");
 
 const { $gettext } = useGettext();
+const overlayAppendTarget = useOverlayAppendTarget();
 
 const bufferControlsId = useId();
 
@@ -239,8 +241,10 @@ function editFeature(): void {
                 class="geometry-buffer-units"
                 option-label="label"
                 option-value="value"
-                append-to="self"
+                overlay-class="map-component-select-overlay"
+                scroll-height="20rem"
                 size="small"
+                :append-to="overlayAppendTarget"
                 :options="unitOptions"
                 :aria-label="$gettext('Buffer unit for %{label}', { label })"
             />

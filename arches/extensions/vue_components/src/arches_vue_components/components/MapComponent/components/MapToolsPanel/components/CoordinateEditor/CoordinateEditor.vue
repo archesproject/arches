@@ -19,6 +19,7 @@ import {
 import { useDrawnFeatureLabels } from "@/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useDrawnFeatureLabels.ts";
 import { useGeometryKindOptions } from "@/arches_vue_components/components/MapComponent/components/MapToolsPanel/composables/useGeometryKindOptions.ts";
 import { useResolvedMapContext } from "@/arches_vue_components/components/MapComponent/composables/useMapContext.ts";
+import { useOverlayAppendTarget } from "@/arches_vue_components/components/MapComponent/composables/useOverlayAppendTarget.ts";
 import { useCoordinateEditor } from "@/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateEditor.ts";
 import { useCoordinateGeoJsonText } from "@/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinateGeoJsonText.ts";
 import { useCoordinatePreview } from "@/arches_vue_components/components/MapComponent/components/MapToolsPanel/components/CoordinateEditor/composables/useCoordinatePreview.ts";
@@ -46,6 +47,7 @@ const vertexTable =
     useTemplateRef<InstanceType<typeof VertexTable>>("vertexTable");
 
 const { $gettext } = useGettext();
+const overlayAppendTarget = useOverlayAppendTarget();
 
 const resolvedContext = useResolvedMapContext(context, "CoordinateEditor");
 const { coordinateSystems, drawnFeatures, allowedGeometryTypes } =
@@ -262,8 +264,9 @@ function handleSubmit(): void {
                 <Select
                     option-label="name"
                     option-value="srid"
-                    append-to="self"
+                    overlay-class="map-component-select-overlay"
                     size="small"
+                    :append-to="overlayAppendTarget"
                     :model-value="srid"
                     :input-id="sridSelectId"
                     :options="coordinateSystems"
@@ -357,8 +360,8 @@ function handleSubmit(): void {
 <style scoped>
 .coordinate-editor {
     display: flex;
+    flex: 0 1 auto;
     flex-direction: column;
-    height: 100%;
     min-height: 0;
 }
 
@@ -373,7 +376,7 @@ function handleSubmit(): void {
 }
 
 .coordinate-editor-scroll-section {
-    flex: 1;
+    flex: 0 1 auto;
     min-height: 0;
     overflow-y: auto;
     border-block-end: none;
@@ -423,7 +426,10 @@ function handleSubmit(): void {
     gap: 0.4rem;
 }
 
+/* Not shrunk when the vertex list scrolls: the button hides its overflow, so
+   it could otherwise be squeezed below its height and look cut off. */
 .coordinate-editor-add-vertex {
+    flex-shrink: 0;
     align-self: flex-start;
 }
 

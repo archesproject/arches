@@ -343,6 +343,13 @@ async function closePanel(): Promise<void> {
 .feature-info-popup-container {
     block-size: 100%;
 }
+
+/* Dropdown lists in map panels are appended outside the map (to the page, or
+   to a host while fullscreen; see useOverlayAppendTarget), so they no longer
+   inherit the map's control size. */
+.map-component-select-overlay .p-select-option {
+    font-size: var(--map-component-control-font-size, 1.25rem);
+}
 </style>
 
 <style scoped>
