@@ -342,6 +342,9 @@ async function closePanel(): Promise<void> {
 
 .feature-info-popup-container {
     block-size: 100%;
+    border: 0.1rem solid var(--p-surface-800);
+    /* The popup clips to its rounded corners, which the border follows */
+    border-radius: inherit;
 }
 </style>
 
