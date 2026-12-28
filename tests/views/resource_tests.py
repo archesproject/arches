@@ -371,6 +371,46 @@ class ResourceViewTests(ArchesTestCase):
         relationship = ret["resource_relationships"][0]["relationshiptype_label"]
         self.assertEqual(relationship, en_preflabel)
 
+    def test_get_related_resources_pages_only_relations_the_user_can_read(self):
+        user = self.test_users["ben"]
+        reference_resource = Resource(graph_id=self.reference_graphid)
+        reference_resource.save()
+        visible_person = Resource(graph_id=self.person_graphid)
+        visible_person.save()
+        hidden_person = Resource(graph_id=self.person_graphid)
+        hidden_person.save()
+        reference_tile = Tile.get_blank_tile(
+            self.reference_nodeid, str(reference_resource.pk)
+        )
+        reference_tile.data[self.reference_nodeid] = [
+            {
+                "resourceName": "",
+                "ontologyProperty": "is related to",
+                "inverseOntologyProperty": "is related to",
+                "resourceId": str(person.pk),
+            }
+            for person in (visible_person, hidden_person)
+        ]
+        reference_tile.save()
+        assign_perm("no_access_to_resourceinstance", user, hidden_person)
+        hidden_person.index()
+        sync_es(SearchEngineFactory().create())
+
+        with (
+            self.settings(RELATED_RESOURCES_PER_PAGE=1),
+            sync_overridden_test_settings_to_arches(),
+        ):
+            ret = reference_resource.get_related_resources(user=user, page=1)
+
+        self.assertEqual(ret["total"]["value"], 1)
+        self.assertEqual(
+            [
+                str(relation["to_resource"])
+                for relation in ret["resource_relationships"]
+            ],
+            [str(visible_person.pk)],
+        )
+
     def test_resource_report_good(self):
         self.client.login(username="admin", password="admin")
         url = reverse(
