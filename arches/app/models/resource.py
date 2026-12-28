@@ -859,6 +859,12 @@ class Resource(models.ResourceInstance):
             start = number_per_page * int(page - 1)
             limit = number_per_page * page
 
+        readable_graphids = set(
+            permission_backend.get_resource_types_by_perm(
+                user, ["models.read_nodegroup"]
+            )
+        )
+
         def get_relations(
             resourceinstanceid,
             start,
@@ -878,16 +884,38 @@ class Resource(models.ResourceInstance):
                 ) & Q(to_resource_graph_id=str(self.graph_id))
                 final_query = final_query & (to_graph_id_filter | from_graph_id_filter)
 
-            return (
-                {  # resourceinstance_graphid = "00000000-886a-374a-94a5-984f10715e3a"
-                    "total": models.ResourceXResource.objects.filter(
-                        final_query
-                    ).count(),
-                    "relations": models.ResourceXResource.objects.filter(final_query)[
-                        start:limit
-                    ],
-                }
+            relations = models.ResourceXResource.objects.filter(final_query)
+
+            # Only relations whose both ends the user can read are counted and
+            # paged, so that the total matches the relations returned.
+            all_resource_ids = set()
+            for to_resource_id, from_resource_id in relations.values_list(
+                "to_resource_id", "from_resource_id"
+            ):
+                all_resource_ids.add(str(to_resource_id))
+                all_resource_ids.add(str(from_resource_id))
+            exclusive_set, filtered_instances = get_filtered_instances(
+                user, se, resources=list(all_resource_ids)
             )
+            filtered_instances = filtered_instances if user is not None else []
+
+            permitted_query = Q(to_resource_graph_id__in=readable_graphids) & Q(
+                from_resource_graph_id__in=readable_graphids
+            )
+            if exclusive_set:
+                permitted_query &= Q(to_resource_id__in=filtered_instances) & Q(
+                    from_resource_id__in=filtered_instances
+                )
+            else:
+                permitted_query &= ~Q(to_resource_id__in=filtered_instances) & ~Q(
+                    from_resource_id__in=filtered_instances
+                )
+            relations = relations.filter(permitted_query)
+
+            return {
+                "total": relations.count(),
+                "relations": relations[start:limit],
+            }
 
         resource_relations = get_relations(
             resourceinstanceid=self.resourceinstanceid,
@@ -899,44 +927,9 @@ class Resource(models.ResourceInstance):
         ret["total"] = {"value": resource_relations["total"]}
         instanceids = set()
 
-        readable_graphids = set(
-            permission_backend.get_resource_types_by_perm(
-                user, ["models.read_nodegroup"]
-            )
-        )
-        all_resource_ids = set()
-        for relation in resource_relations["relations"]:
-            all_resource_ids.add(str(relation.to_resource_id))
-            all_resource_ids.add(str(relation.from_resource_id))
-        exclusive_set, filtered_instances = get_filtered_instances(
-            user, se, resources=list(all_resource_ids)
-        )
-        filtered_instances = filtered_instances if user is not None else []
-        permitted_relation_dicts = []
-
-        for relation in resource_relations["relations"]:
-            relation = model_to_dict(relation)
-            to_resource = relation["to_resource"]
-            from_resource = relation["from_resource"]
-            to_resource_graph = relation["to_resource_graph"]
-            from_resource_graph = relation["from_resource_graph"]
-
-            resourceid_to_permission = str(to_resource) not in filtered_instances
-            resourceid_from_permission = str(from_resource) not in filtered_instances
-
-            if exclusive_set:
-                resourceid_to_permission = not (resourceid_to_permission)
-                resourceid_from_permission = not (resourceid_from_permission)
-
-            if (
-                resourceid_to_permission
-                and resourceid_from_permission
-                and str(to_resource_graph) in readable_graphids
-                and str(from_resource_graph) in readable_graphids
-            ):
-                permitted_relation_dicts.append(relation)
-            else:
-                ret["total"]["value"] -= 1
+        permitted_relation_dicts = [
+            model_to_dict(relation) for relation in resource_relations["relations"]
+        ]
 
         # Fetch pref labels for relationship types in bulk.
         relationship_types = {
