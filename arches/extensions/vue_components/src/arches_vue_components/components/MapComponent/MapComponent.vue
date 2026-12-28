@@ -106,6 +106,7 @@ const {
     popupFeatures,
     popupFeatureIndex,
     geocoderControls,
+    isActivelyDrawingOrEditing,
 } = useMapContext(
     {
         value: () => value ?? null,
@@ -225,6 +226,28 @@ function toggleTool(toolName: string): void {
     }
 }
 
+// Escape closes the innermost open thing: the popup, then the tool panel. An
+// Escape it uses, or one pressed while drawing (which the drawing library
+// cancels on key up), is marked handled so the page around the map leaves it.
+function onEscapeKey(event: KeyboardEvent): void {
+    if (event.defaultPrevented) {
+        return;
+    }
+    if (isActivelyDrawingOrEditing()) {
+        event.preventDefault();
+        return;
+    }
+    if (popupFeatures.value.length > 0) {
+        event.preventDefault();
+        context.closeFeaturePopup();
+        return;
+    }
+    if (activeToolName.value !== null) {
+        event.preventDefault();
+        void closePanel();
+    }
+}
+
 async function closePanel(): Promise<void> {
     const previousToolName = activeToolName.value;
     activeToolName.value = null;
@@ -246,7 +269,7 @@ async function closePanel(): Promise<void> {
             class="map-component"
             :class="{ 'map-component-expanded': isExpanded }"
             v-bind="$attrs"
-            @keydown.esc="closePanel"
+            @keydown.esc="onEscapeKey"
         >
             <MapHeader
                 v-if="isHeaderVisible"

@@ -130,6 +130,7 @@ export interface UseMapContextReturn
     > {
     context: MapContext;
     geocoderControls: GeocoderControls;
+    isActivelyDrawingOrEditing: () => boolean;
 }
 
 export function useMapContext(
@@ -398,5 +399,7 @@ export function useMapContext(
         popupFeatures,
         popupFeatureIndex,
         geocoderControls,
+        isActivelyDrawingOrEditing:
+            drawnFeatureControls.isActivelyDrawingOrEditing,
     };
 }
