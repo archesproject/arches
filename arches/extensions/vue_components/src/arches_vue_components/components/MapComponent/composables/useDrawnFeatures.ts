@@ -377,9 +377,12 @@ export function useDrawnFeatures(
     async function updateDrawnFeatures({
         shouldEmitValueChange = true,
         shouldFitBounds = false,
+        featureToFitWithBuffer = null,
     }: {
         shouldEmitValueChange?: boolean;
         shouldFitBounds?: boolean;
+        // Fits the map to this feature and its buffer once that is worked out
+        featureToFitWithBuffer?: Feature | null;
     } = {}): Promise<void> {
         const updateToken = ++latestUpdateDrawnFeaturesToken;
 
@@ -425,6 +428,17 @@ export function useDrawnFeatures(
                 ...drawnFeatureCollection.features,
                 ...bufferedFeatures,
             ]);
+        } else if (featureToFitWithBuffer) {
+            // The server returns one buffer per feature, in the order sent
+            const bufferIndex = featuresToBuffer.findIndex(
+                (feature) => feature.id === featureToFitWithBuffer.id,
+            );
+            const buffer = bufferedFeatures[bufferIndex];
+            fitToFeatures(
+                buffer
+                    ? [featureToFitWithBuffer, buffer]
+                    : [featureToFitWithBuffer],
+            );
         }
 
         if (shouldEmitValueChange) {
@@ -532,7 +546,9 @@ export function useDrawnFeatures(
         feature.properties!.buffer_units = units;
 
         draw.add(feature);
-        updateDrawnFeatures();
+        updateDrawnFeatures({
+            featureToFitWithBuffer: distance > 0 ? feature : null,
+        });
     }
 
     function addFeatures(features: Feature[]): boolean {
