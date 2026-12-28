@@ -156,6 +156,8 @@ export interface MapContext {
     setOverlayOpacity: (overlay: MapLayer, opacityPercent: number) => void;
     showFeatureHighlight: (geometries: Geometry[]) => void;
     clearFeatureHighlight: () => void;
+    showFocusedFeature: (geometries: Geometry[]) => void;
+    clearFocusedFeature: () => void;
     closeFeaturePopup: () => void;
     popupFeature: ComputedRef<Feature | null>;
 }
