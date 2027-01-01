@@ -38,7 +38,7 @@
         "@tiptap/extension-superscript": "3.31.4",
         "@tiptap/extension-table": "3.31.4",
         "@tiptap/pm": "3.31.4",
-        "@tiptap/starter-kit": "3.31.4",
+        "@tiptap/starter-kit": "3.35.3",
         "@tmcw/togeojson": "4.7.0",
         "@turf/turf": "6.5.0",
         "@types/geojson": "7946.0.16",
